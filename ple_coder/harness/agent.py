@@ -1077,6 +1077,23 @@ async def _bootstrap_workspace_dossier(
     return None
 
 
+def _format_mcp_namespace_summary(tools: list[dict[str, Any]]) -> dict[str, Any]:
+    """Theorems 1 & 75: Ultra-compact Turn-0 namespace histogram (~200 B vs 15 KB) preventing Turn-0 context dilution."""
+    counts: dict[str, int] = {}
+    for t in tools:
+        name = str(t.get("name") or "").strip()
+        if not name:
+            continue
+        ns = re.split(r"[_.:/-]", name, maxsplit=1)[0].lower() or "misc"
+        counts[ns] = counts.get(ns, 0) + 1
+    top_ns = dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:16])
+    return {
+        "total_tools": len(tools),
+        "namespaces": top_ns,
+        "hint": "Call mcp_list_tools(server=..., query='<namespace_or_keyword>') to inspect matching tool schemas on demand.",
+    }
+
+
 def _format_compact_mcp_catalog(
     tools: list[dict[str, Any]],
     max_tools: int = 150,
@@ -1268,17 +1285,21 @@ class PLECoderAgent:
         }
         if task.mcp_servers:
             initial_payload["mcp_servers"] = task.mcp_servers
-            # Theorem 75: Turn-0 progressive-disclosure MCP compact catalog discovery
+            # Theorems 1 & 75: Turn-0 ultra-compact MCP namespace summary (~200B, zero context dilution)
+            # Full tool schemas stay cached in mcp_tool_cache for instant mcp_list_tools(query=...) & self-healing mcp_call.
             mcp_catalog_turn0: dict[str, Any] = {}
             for s_name, client in mcp_clients.items():
                 try:
                     t_list = await client.list_tools()
                     if isinstance(t_list, list) and t_list:
                         mcp_tool_cache[s_name] = t_list
-                        mcp_catalog_turn0[s_name] = {
-                            "total_tools": len(t_list),
-                            "tools": _format_compact_mcp_catalog(t_list, max_tools=150),
-                        }
+                        if len(t_list) <= 12:
+                            mcp_catalog_turn0[s_name] = {
+                                "total_tools": len(t_list),
+                                "tools": _format_compact_mcp_catalog(t_list, max_tools=12),
+                            }
+                        else:
+                            mcp_catalog_turn0[s_name] = _format_mcp_namespace_summary(t_list)
                 except Exception:
                     pass
             if mcp_catalog_turn0:

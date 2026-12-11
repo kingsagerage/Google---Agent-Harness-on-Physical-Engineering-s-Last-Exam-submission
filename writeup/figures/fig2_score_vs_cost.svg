@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 495" font-family="Inter, Segoe UI, Arial, sans-serif">
   <rect width="1120" height="495" fill="#ffffff" rx="12"/>
-  <text x="560" y="32" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Empirical Scaling: Multi-Task Compute Budget, Cross-Model Lift &amp; Gate Ablations (43 Harbor Trials)</text>
+  <text x="560" y="32" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Empirical Scaling: Multi-Task Compute Budget, Cross-Model Lift &amp; Gate Ablations (49 Harbor Trials)</text>
   <text x="560" y="52" text-anchor="middle" font-size="12" fill="#475569">Left: Controlled turn-budget sweep across two 2,400-file worlds + 3-model overlay • Right: Gate ablations on Structural &amp; unseen Electrical tasks</text>
 
   <!-- LEFT PANEL -->

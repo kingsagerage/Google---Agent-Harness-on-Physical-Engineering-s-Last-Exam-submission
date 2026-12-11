@@ -18,6 +18,7 @@ from ple_coder.harness.agent import (
     _bootstrap_workspace_dossier,
     _compact_messages_for_llm,
     _format_compact_mcp_catalog,
+    _format_mcp_namespace_summary,
     _has_deferral_language,
     _resolve_visual_tile_crop,
     _suggest_mcp_tools,
@@ -296,6 +297,18 @@ class TestIterations55To57(unittest.TestCase):
             self.assertEqual(res.status, "completed")
             vis_steps = [s for s in res.trace.steps if s.action == "inspect_visual"]
             self.assertEqual([s.ok for s in vis_steps], [True, True, False])
+
+    def test_turn0_mcp_namespace_summary_prevents_context_dilution(self) -> None:
+        tools = (
+            [{"name": f"calendar_op_{i}", "description": "Cal"} for i in range(40)]
+            + [{"name": f"mail_op_{i}", "description": "Mail"} for i in range(15)]
+            + [{"name": f"rfi_op_{i}", "description": "RFI"} for i in range(8)]
+        )
+        summary = _format_mcp_namespace_summary(tools)
+        self.assertEqual(summary["total_tools"], 63)
+        self.assertEqual(summary["namespaces"], {"calendar": 40, "mail": 15, "rfi": 8})
+        # Ultra-compact: < 300 bytes for 63 tools vs ~15 KB flat catalog!
+        self.assertLess(len(json.dumps(summary)), 300)
 
 
 if __name__ == "__main__":

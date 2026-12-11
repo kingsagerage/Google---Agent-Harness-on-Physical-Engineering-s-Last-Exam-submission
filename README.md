@@ -78,7 +78,7 @@ An autonomous agent harness for **Google – Agent Harness on Physical-Engineeri
 # Install editable package (plus pytest for dev)
 pip install -e ".[dev]"
 
-# Run full 98-test unit & theoretical regression suite
+# Run full 100-test unit & theoretical regression suite
 py -m unittest discover -s tests -v
 
 # Run final 50-iteration structural, mathematical, and Harbor Sleep audit
