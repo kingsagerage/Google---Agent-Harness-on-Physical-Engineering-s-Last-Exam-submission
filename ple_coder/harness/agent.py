@@ -821,14 +821,15 @@ async def _render_visual_via_bridge(
         "      raw_mime = 'image/jpeg'\n"
         "    elif low.endswith('.webp'):\n"
         "      raw_mime = 'image/webp'\n"
-        "w, h, ow, oh = 0, 0, 0, 0\n"
+        "w, h, ow, oh, cw, ch = 0, 0, 0, 0, 0, 0\n"
         "if img is not None:\n"
         "  img = img.convert('RGB')\n"
         "  ow, oh = img.size\n"
         "  if crop is not None:\n"
         "    box = (int(crop[0]*ow), int(crop[1]*oh), max(int(crop[0]*ow)+1, int(crop[2]*ow)), max(int(crop[1]*oh)+1, int(crop[3]*oh)))\n"
         "    img = img.crop(box)\n"
-        "  w, h = img.size\n"
+        "  cw, ch = img.size\n"
+        "  w, h = cw, ch\n"
         "  if max(w, h) > max_dim:\n"
         "    scale = max_dim / float(max(w, h))\n"
         "    img = img.resize((max(1, int(w*scale)), max(1, int(h*scale))))\n"
@@ -851,7 +852,7 @@ async def _render_visual_via_bridge(
         "  out_tmp = os.path.join(tempfile.gettempdir(), f'.ple_vis_{uuid.uuid4().hex[:12]}{ext}')\n"
         "  with open(out_tmp, 'wb') as f_out:\n"
         "    f_out.write(raw_bytes)\n"
-        "  ds = round(max(ow, oh) / float(max(1, max(w, h))), 2) if (ow and w) else 1.0\n"
+        "  ds = round(max(cw, ch) / float(max(1, max(w, h))), 2) if (cw and w) else 1.0\n"
         "  out_obj = {'ok': True, 'path': path, 'tmp_path': out_tmp, 'page': page, 'num_pages': num_pages, 'crop': crop, 'orig_width': ow, 'orig_height': oh, 'width': w, 'height': h, 'downscale_factor': ds, 'mime': raw_mime, 'bytes': len(raw_bytes)}\n"
         "  if crop is None and ds >= 1.5:\n"
         "    g_rec = 3 if ds >= 2.6 else 2\n"
@@ -1341,6 +1342,7 @@ class PLECoderAgent:
         highres_fullpage_visuals: list[str] = []
         cropped_visual_views = 0
         visual_zoom_audit_prompted = False
+        seen_visual_keys: dict[tuple[str, int, tuple[float, ...] | None], int] = {}
 
         is_tight_tpm = "gemma" in getattr(self.llm, "model", "").lower()
         comp_keep = 2 if is_tight_tpm else 8
@@ -1907,35 +1909,53 @@ class PLECoderAgent:
                 v_crop = action.args.get("crop")
                 v_tile = str(action.args.get("tile") or "").strip() or None
                 v_max_dim = int(action.args.get("max_dim") or 1536)
-                inspected_refs.append(v_path)
-                vis = await _render_visual_via_bridge(
-                    bridge=bridge,
-                    path=v_path,
-                    page=v_page,
+                resolved_crop = _resolve_visual_tile_crop(
+                    tile_spec=v_tile,
                     crop=v_crop if isinstance(v_crop, list) else None,
-                    max_dim=v_max_dim,
-                    tile=v_tile,
                 )
-                if vis.get("ok") and vis.get("b64"):
-                    if vis.get("crop") is not None:
-                        cropped_visual_views += 1
-                    elif float(vis.get("downscale_factor") or 1.0) >= 1.5 and v_path not in highres_fullpage_visuals:
-                        highres_fullpage_visuals.append(v_path)
-                    b64_img = str(vis.pop("b64"))
-                    mime = str(vis.get("mime") or "image/png")
-                    trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=True))
-                    messages.append(
-                        {
-                            "role": "user",
-                            "content": [
-                                {"type": "text", "text": json.dumps({"observation": vis})},
-                                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}"}},
-                            ],
-                        }
+                vis_key = (v_path, v_page, tuple(round(x, 3) for x in resolved_crop) if resolved_crop else None)
+                seen_cnt = seen_visual_keys.get(vis_key, 0)
+                if seen_cnt >= 2:
+                    obs = {
+                        "ok": False,
+                        "error": (
+                            f"Duplicate visual view ({Path(v_path).name}, page={v_page}, crop={resolved_crop}) already "
+                            "inspected 2 times; do NOT loop on the same tile. Inspect a DIFFERENT tile/drawing or proceed "
+                            "to calculations and deliverable generation."
+                        ),
+                    }
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
+                else:
+                    seen_visual_keys[vis_key] = seen_cnt + 1
+                    inspected_refs.append(v_path)
+                    vis = await _render_visual_via_bridge(
+                        bridge=bridge,
+                        path=v_path,
+                        page=v_page,
+                        crop=resolved_crop,
+                        max_dim=v_max_dim,
+                        tile=None,
                     )
-                    continue
-                obs = vis
-                trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
+                    if vis.get("ok") and vis.get("b64"):
+                        if vis.get("crop") is not None:
+                            cropped_visual_views += 1
+                        elif float(vis.get("downscale_factor") or 1.0) >= 1.5 and v_path not in highres_fullpage_visuals:
+                            highres_fullpage_visuals.append(v_path)
+                        b64_img = str(vis.pop("b64"))
+                        mime = str(vis.get("mime") or "image/png")
+                        trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=True))
+                        messages.append(
+                            {
+                                "role": "user",
+                                "content": [
+                                    {"type": "text", "text": json.dumps({"observation": vis})},
+                                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}"}},
+                                ],
+                            }
+                        )
+                        continue
+                    obs = vis
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
 
             elif action.action == "mcp_list_tools":
                 srv_name = str(action.args.get("server") or "").strip()

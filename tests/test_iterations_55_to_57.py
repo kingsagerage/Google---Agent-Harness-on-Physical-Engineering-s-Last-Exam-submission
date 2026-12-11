@@ -278,6 +278,25 @@ class TestIterations55To57(unittest.TestCase):
             self.assertFalse(finish_steps[0].ok)
             self.assertTrue(finish_steps[1].ok)
 
+    def test_duplicate_visual_loop_guard_blocks_third_repeat(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "plan_E001.png").write_bytes(_make_minimal_png(600, 400))
+            llm = _RecordingMockLLM(
+                [
+                    AgentAction(action="inspect_visual", args={"path": "plan_E001.png", "tile": "2x2:1", "max_dim": 256}),
+                    AgentAction(action="inspect_visual", args={"path": "plan_E001.png", "tile": "2x2:1", "max_dim": 256}),
+                    AgentAction(action="inspect_visual", args={"path": "plan_E001.png", "tile": "2x2:1", "max_dim": 256}),
+                    AgentAction(action="finish", args={"summary": "Stopped looping and finalized takeoff."}),
+                ]
+            )
+            agent = PLECoderAgent(registry=self.registry, llm=llm, max_steps=6, require_post_write_audit=False)
+            task = TaskMessage(session="vis-loop-test", instruction="Inspect plan_E001.png.", workdir=str(root))
+            res = asyncio.run(agent.solve(task=task, bridge=LocalWorkspaceBridge(root)))
+            self.assertEqual(res.status, "completed")
+            vis_steps = [s for s in res.trace.steps if s.action == "inspect_visual"]
+            self.assertEqual([s.ok for s in vis_steps], [True, True, False])
+
 
 if __name__ == "__main__":
     unittest.main()

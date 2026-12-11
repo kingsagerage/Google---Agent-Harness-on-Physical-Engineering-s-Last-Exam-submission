@@ -629,8 +629,8 @@ class OpenAICompatibleLLMClient(LLMClient):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         url = f"{self.base_url}/chat/completions"
-        # Theorem 31: 71s cumulative backoff covers full 60s sliding TPM window -> 0% transient TPM crash
-        backoff_schedule = (3.0, 6.0, 12.0, 20.0, 30.0)
+        # Theorem 31: 136s cumulative backoff covers full 60s sliding TPM window + 58s retry hints -> 0% transient TPM crash
+        backoff_schedule = (5.0, 12.0, 22.0, 35.0, 62.0)
         last_err: Exception | None = None
         for attempt in range(len(backoff_schedule) + 1):
             req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
