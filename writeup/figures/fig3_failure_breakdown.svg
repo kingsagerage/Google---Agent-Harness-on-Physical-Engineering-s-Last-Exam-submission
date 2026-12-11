@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 455" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <rect width="1120" height="455" fill="#ffffff" rx="12"/>
+  <text x="560" y="34" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Dev-Set Failure Breakdown Across All 43 Real Official PLE Harbor Trials</text>
+  <text x="560" y="55" text-anchor="middle" font-size="11.8" fill="#475569">15 of 29 Dev Tasks (51.7%) • All 4 Disciplines (5 Civil, 4 Struct, 3 Mech, 3 Elec) • All 3 Grading Modes (checks, checks-judge, rubric)</text>
+
+  <rect x="24" y="76" width="1072" height="322" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <line x1="425" y1="96" x2="425" y2="386" stroke="#334155" stroke-width="1.5"/>
+  <text x="413" y="136" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Cross-Channel Provenance &amp; [h=1] Multi-Constraint Cliff</text><rect x="425" y="119" width="373" height="26" rx="5" fill="#d97706"/><text x="808" y="137" font-size="11.5" font-weight="700" fill="#d97706">14 trials (32.6%) • Primary Frontier Headroom</text><text x="413" y="194" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Stub / Ungrounded / Missing Register Forfeits (CSV &amp; XLSX)</text><rect x="425" y="177" width="240" height="26" rx="5" fill="#059669"/><text x="675" y="195" font-size="11.5" font-weight="700" fill="#059669">9 trials (20.9%) • Mitigated (Thm 53/61/71)</text><text x="413" y="252" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Local Free-Tier API Limits (16k TPM Gemma / 20–500 RPD)</text><rect x="425" y="235" width="213" height="26" rx="5" fill="#2563eb"/><text x="648" y="253" font-size="11.5" font-weight="700" fill="#2563eb">8 trials (18.6%) • 62s TPM Pacer &amp; Hosted Cloud</text><text x="413" y="310" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Turn-Budget Truncation (≤60 steps before synthesis)</text><rect x="425" y="293" width="160" height="26" rx="5" fill="#059669"/><text x="595" y="311" font-size="11.5" font-weight="700" fill="#059669">6 trials (14.0%) • Mitigated (max_steps=160)</text><text x="413" y="368" text-anchor="end" font-size="12" font-weight="600" fill="#1e293b">Binary/Vision-Stdout, Pad Schema &amp; 3D IFC Geometry Bugs</text><rect x="425" y="351" width="160" height="26" rx="5" fill="#059669"/><text x="595" y="369" font-size="11.5" font-weight="700" fill="#059669">6 trials (14.0%) • OOB Vision &amp; Schema Gates Fixed</text>
+
+  <!-- Legend -->
+  <rect x="135" y="418" width="14" height="12" rx="2" fill="#059669"/>
+  <text x="155" y="428" font-size="11.5" fill="#334155">Eliminated / Mitigated by Harness Gates (21 trials)</text>
+  <rect x="495" y="418" width="14" height="12" rx="2" fill="#2563eb"/>
+  <text x="515" y="428" font-size="11.5" fill="#334155">Local Quota/TPM (8 trials; 0 on Hosted Cloud)</text>
+  <rect x="835" y="418" width="14" height="12" rx="2" fill="#d97706"/>
+  <text x="855" y="428" font-size="11.5" fill="#334155">Frontier Reasoning Headroom (14 trials)</text>
+</svg>

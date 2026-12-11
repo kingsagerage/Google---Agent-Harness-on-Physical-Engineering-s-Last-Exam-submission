@@ -1,0 +1,13 @@
+# PLE Competition Submission Manifest (Physical-Engineering's Last Exam)
+# Local validation with official google-research/ple kit (from ../ple):
+#   uv run python -m kit check ../Google---Agent-Harness-on-Physical-Engineering-s-Last-Exam-submission
+#   uv run python eval/run.py ../Google---Agent-Harness-on-Physical-Engineering-s-Last-Exam-submission
+# Offline validation without Docker:
+#   py -m ple_coder.kit_check
+name: ple-coder-v1
+model_api: google-cloud/gemini-4-argon
+install: >-
+  uv venv --python 3.12 /opt/harness/venv
+  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
+  && uv pip install --python /opt/harness/venv/bin/python --no-deps -e {src}
+serve: /opt/harness/venv/bin/python {src}/serve.py

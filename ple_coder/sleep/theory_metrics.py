@@ -1,0 +1,1545 @@
+"""Exact computational realization of Iteration 0 Theorems 1, 2, and 3.
+
+Every function here corresponds 1-to-1 with a proved statement in
+`theory/iteration_0_skill_tree_theory.md`.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Sequence
+
+
+# ---------------------------------------------------------------------------
+# Theorem 1: Sublinear Context Scaling & Optimal Branching Factor
+# ---------------------------------------------------------------------------
+
+def branching_efficiency_factor(b: float) -> float:
+    """h(b) = b / ln(b) from Theorem 1 (unique minimum at b* = e ~ 2.71828; integer min at b = 3)."""
+    if b <= 1.0:
+        raise ValueError(f"Branching factor b must be > 1, got {b}")
+    return b / math.log(b)
+
+
+def flat_context_tokens(n_leaves: int, c_leaf: int) -> int:
+    """Context token cost of flat skill injection: C_flat(N) = N * c_leaf."""
+    if n_leaves < 0 or c_leaf < 0:
+        raise ValueError("n_leaves and c_leaf must be non-negative")
+    return n_leaves * c_leaf
+
+
+def tree_context_tokens_upper_bound(
+    n_leaves: int,
+    b: int,
+    k_targets: int = 1,
+    c_root: int = 100,
+    c_int: int = 40,
+    c_leaf: int = 120,
+) -> int:
+    """Upper bound C_tree(N, b, k) <= c_0 + k * b * ((D - 1) * c_int + c_leaf) from Theorem 1."""
+    if n_leaves <= 0:
+        return c_root
+    if b < 2:
+        raise ValueError(f"Branching factor b must be >= 2, got {b}")
+    if k_targets <= 0:
+        return c_root
+    depth = max(1, math.ceil(math.log(max(2, n_leaves), b)))
+    return int(c_root + k_targets * b * ((depth - 1) * c_int + c_leaf))
+
+
+def max_per_hop_error_for_dominance(
+    p_succ_flat: float,
+    p_succ_tree: float,
+    depth: int,
+) -> float:
+    """Exact threshold on per-hop routing error epsilon_hop for tree dominance (Theorem 1.3)."""
+    if not (0.0 < p_succ_flat <= 1.0 and 0.0 < p_succ_tree <= 1.0):
+        raise ValueError("Success probabilities must lie in (0, 1]")
+    if depth < 1:
+        raise ValueError("depth must be >= 1")
+    ratio = p_succ_flat / p_succ_tree
+    if ratio >= 1.0:
+        return 0.0
+    return 1.0 - (ratio ** (1.0 / depth))
+
+
+# ---------------------------------------------------------------------------
+# Theorem 2: Safety-Gate Multiplicative Leverage & Harm Threshold
+# ---------------------------------------------------------------------------
+
+def is_leaf_non_harmful(
+    q_route: float,
+    delta_llm: float,
+    delta_leaf: float,
+    eta_misroute: float = 0.0,
+    delta_mis: float = 1.0,
+) -> bool:
+    """Theorem 2.1 exact criterion: q * (delta_llm - delta_leaf) > eta * (delta_mis - delta_llm)."""
+    if not (0.0 <= q_route <= 1.0 and 0.0 <= eta_misroute <= 1.0 and q_route + eta_misroute <= 1.0 + 1e-12):
+        raise ValueError("Routing probabilities must satisfy q >= 0, eta >= 0, q + eta <= 1")
+    benefit = q_route * (delta_llm - delta_leaf)
+    harm = eta_misroute * (delta_mis - delta_llm)
+    return benefit > harm
+
+
+def safety_gate_leverage_ratio(
+    k_leaves: int,
+    q_route: float,
+    delta_llm: float,
+    delta_leaf: float,
+    eta_misroute: float = 0.0,
+    delta_mis: float = 1.0,
+) -> float:
+    """Exact multiplicative safety-gate pass ratio P(S_x=1 | K leaves) / P(S_x=1 | baseline)."""
+    if k_leaves < 0:
+        raise ValueError("k_leaves must be >= 0")
+    if not (0.0 <= delta_llm < 1.0 and 0.0 <= delta_leaf <= 1.0):
+        raise ValueError("Error probabilities out of bounds")
+    delta_prime = (
+        q_route * delta_leaf
+        + (1.0 - q_route - eta_misroute) * delta_llm
+        + eta_misroute * delta_mis
+    )
+    return ((1.0 - delta_prime) / (1.0 - delta_llm)) ** k_leaves
+
+
+# ---------------------------------------------------------------------------
+# Theorem 3: Finite-Sample MDL Generalization Bound & Paired Ablation Gate
+# ---------------------------------------------------------------------------
+
+def mdl_generalization_penalty(
+    dl_bits: float,
+    n_tasks: int,
+    delta: float = 0.05,
+    complexity_scale: float = 1.0,
+) -> float:
+    """Psi_n(T; delta) = sqrt((complexity_scale * DL(T) * ln(2) + ln(1/delta)) / (2n)).
+
+    Setting complexity_scale=1.0 computes the exact distribution-free Occam/Kraft-Hoeffding
+    penalty of Theorem 3. Setting complexity_scale in (0, 1) computes the calibrated
+    generalized-MDL penalty (Corollary 3.1) for small-n development iterations.
+    """
+    if dl_bits < 0.0:
+        raise ValueError("dl_bits must be >= 0")
+    if n_tasks <= 0:
+        raise ValueError("n_tasks must be > 0")
+    if not (0.0 < delta < 1.0):
+        raise ValueError("delta must be in (0, 1)")
+    if complexity_scale < 0.0:
+        raise ValueError("complexity_scale must be >= 0")
+    numerator = complexity_scale * dl_bits * math.log(2.0) + math.log(1.0 / delta)
+    return math.sqrt(numerator / (2.0 * n_tasks))
+
+
+def certified_generalization_score(
+    empirical_reward: float,
+    dl_bits: float,
+    n_tasks: int,
+    delta: float = 0.05,
+    complexity_scale: float = 1.0,
+) -> float:
+    """Theorem 3 Certified Generalization Score: G_n(T; delta) = R_hat_n(T) - Psi_n(T; delta)."""
+    return empirical_reward - mdl_generalization_penalty(
+        dl_bits=dl_bits,
+        n_tasks=n_tasks,
+        delta=delta,
+        complexity_scale=complexity_scale,
+    )
+
+
+@dataclass(frozen=True)
+class AblationDecision:
+    accepted: bool
+    mean_gain: float
+    min_diff: float
+    delta_dl_bits: float
+    delta_generalization_score: float
+    reason: str
+
+
+def evaluate_paired_mutation(
+    rewards_current: Sequence[float],
+    rewards_candidate: Sequence[float],
+    dl_current_bits: float,
+    dl_candidate_bits: float,
+    delta: float = 0.05,
+    complexity_scale: float = 1e-4,
+    max_single_task_regression: float = 0.05,
+) -> AblationDecision:
+    """Sleep-phase acceptance rule combining Theorem 3 (delta G_n > 0) and regression guard.
+
+    Accepts a candidate tree mutation iff:
+    1. No single task suffers a catastrophic regression > `max_single_task_regression`
+       (protecting PLE hard safety gates).
+    2. Certified Generalization Score strictly improves: G_n(T') > G_n(T).
+    """
+    if len(rewards_current) != len(rewards_candidate) or len(rewards_current) == 0:
+        raise ValueError("Paired reward sequences must be non-empty and equal length")
+
+    n = len(rewards_current)
+    diffs = [float(c) - float(b) for b, c in zip(rewards_current, rewards_candidate)]
+    mean_curr = sum(rewards_current) / n
+    mean_cand = sum(rewards_candidate) / n
+    mean_gain = mean_cand - mean_curr
+    min_diff = min(diffs)
+    delta_dl = dl_candidate_bits - dl_current_bits
+
+    g_curr = certified_generalization_score(
+        mean_curr, dl_current_bits, n_tasks=n, delta=delta, complexity_scale=complexity_scale
+    )
+    g_cand = certified_generalization_score(
+        mean_cand, dl_candidate_bits, n_tasks=n, delta=delta, complexity_scale=complexity_scale
+    )
+    delta_g = g_cand - g_curr
+
+    if min_diff < -abs(max_single_task_regression):
+        return AblationDecision(
+            accepted=False,
+            mean_gain=mean_gain,
+            min_diff=min_diff,
+            delta_dl_bits=delta_dl,
+            delta_generalization_score=delta_g,
+            reason=f"Rejected: single-task regression {min_diff:.4f} exceeds guard -{max_single_task_regression:.4f}",
+        )
+
+    if delta_g <= 0.0:
+        return AblationDecision(
+            accepted=False,
+            mean_gain=mean_gain,
+            min_diff=min_diff,
+            delta_dl_bits=delta_dl,
+            delta_generalization_score=delta_g,
+            reason=f"Rejected: delta G_n = {delta_g:.6f} <= 0 (delta_DL = {delta_dl:+.1f} bits)",
+        )
+
+    return AblationDecision(
+        accepted=True,
+        mean_gain=mean_gain,
+        min_diff=min_diff,
+        delta_dl_bits=delta_dl,
+        delta_generalization_score=delta_g,
+        reason=f"Accepted: delta G_n = +{delta_g:.6f} (mean_gain={mean_gain:+.4f}, delta_DL={delta_dl:+.1f} bits)",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Iteration 1 — Theorem 4: Hierarchical Tree-UCB Regret Bounds
+# ---------------------------------------------------------------------------
+
+def hucb_regret_upper_bound(
+    horizon: int,
+    depth: int,
+    branching_factor: int,
+    delta_sep: float,
+    delta_max: float = 1.0,
+) -> float:
+    """Theorem 4 finite-time regret bound for H-UCB on a balanced b-ary separable tree."""
+    if horizon < 1 or depth < 1 or branching_factor < 2:
+        raise ValueError("Require horizon >= 1, depth >= 1, branching_factor >= 2")
+    if delta_sep <= 0.0 or delta_max <= 0.0:
+        raise ValueError("Require delta_sep > 0 and delta_max > 0")
+    suboptimal_siblings = depth * (branching_factor - 1)
+    per_sibling_pulls = (8.0 * math.log(max(2, horizon))) / (delta_sep ** 2) + 1.0 + (math.pi ** 2) / 3.0
+    return suboptimal_siblings * delta_max * per_sibling_pulls
+
+
+def flat_ucb_regret_upper_bound(
+    horizon: int,
+    n_leaves: int,
+    delta_sep: float,
+    delta_max: float = 1.0,
+) -> float:
+    """Standard UCB1 finite-time regret upper bound over N flat arms for comparison to Theorem 4."""
+    if horizon < 1 or n_leaves < 2:
+        raise ValueError("Require horizon >= 1 and n_leaves >= 2")
+    if delta_sep <= 0.0 or delta_max <= 0.0:
+        raise ValueError("Require delta_sep > 0 and delta_max > 0")
+    per_arm_pulls = (8.0 * math.log(max(2, horizon))) / (delta_sep ** 2) + 1.0 + (math.pi ** 2) / 3.0
+    return (n_leaves - 1) * delta_max * per_arm_pulls
+
+
+# ---------------------------------------------------------------------------
+# Iteration 1 — Theorem 5: Coherence Variance Reduction & Empirical-Bernstein LCB
+# ---------------------------------------------------------------------------
+
+def branch_variance_reduction(
+    rewards_a: Sequence[float],
+    rewards_b: Sequence[float],
+) -> float:
+    """Theorem 5.1 exact within-branch variance reduction: w_A * w_B * (mu_A - mu_B)^2."""
+    n_a, n_b = len(rewards_a), len(rewards_b)
+    if n_a == 0 or n_b == 0:
+        return 0.0
+    total = n_a + n_b
+    w_a = n_a / total
+    w_b = n_b / total
+    mu_a = sum(rewards_a) / n_a
+    mu_b = sum(rewards_b) / n_b
+    return w_a * w_b * ((mu_a - mu_b) ** 2)
+
+
+def empirical_bernstein_paired_lcb(
+    diffs: Sequence[float],
+    alpha: float = 0.05,
+    range_width: float = 2.0,
+) -> float:
+    """Theorem 5.2 Maurer-Pontil (2009) Empirical-Bernstein LCB for paired diffs of range width B."""
+    n = len(diffs)
+    if n < 2:
+        raise ValueError("Empirical-Bernstein bound requires n >= 2 paired observations")
+    if not (0.0 < alpha < 1.0) or range_width <= 0.0:
+        raise ValueError("Require alpha in (0, 1) and range_width > 0")
+    mean_d = sum(diffs) / n
+    sample_var = sum((float(d) - mean_d) ** 2 for d in diffs) / (n - 1)
+    log_term = math.log(2.0 / alpha)
+    rad = math.sqrt((2.0 * sample_var * log_term) / n) + (7.0 * range_width * log_term) / (3.0 * (n - 1))
+    return mean_d - rad
+
+
+def hoeffding_paired_lcb(
+    diffs: Sequence[float],
+    alpha: float = 0.05,
+    range_width: float = 2.0,
+) -> float:
+    """One-sided Hoeffding LCB for paired differences with range width B (tighter for n < n_0*)."""
+    n = len(diffs)
+    if n < 1:
+        raise ValueError("Hoeffding bound requires n >= 1")
+    if not (0.0 < alpha < 1.0) or range_width <= 0.0:
+        raise ValueError("Require alpha in (0, 1) and range_width > 0")
+    mean_d = sum(diffs) / n
+    rad = range_width * math.sqrt(math.log(1.0 / alpha) / (2.0 * n))
+    return mean_d - rad
+
+
+def empirical_bernstein_crossover_n(alpha: float = 0.05) -> int:
+    """Corollary 5.3 exact minimum n where Maurer-Pontil EB can beat Hoeffding (independent of B)."""
+    if not (0.0 < alpha < 1.0):
+        raise ValueError("alpha must lie in (0, 1)")
+    log2 = math.log(2.0 / alpha)
+    log1 = math.log(1.0 / alpha)
+    n = 2
+    while (7.0 * log2) / (3.0 * (n - 1)) >= math.sqrt(log1 / (2.0 * n)):
+        n += 1
+    return n
+
+
+def adaptive_paired_lcb(
+    diffs: Sequence[float],
+    alpha: float = 0.05,
+    range_width: float = 2.0,
+) -> tuple[float, str]:
+    """Corollary 5.3 regime-optimal LCB: chooses Hoeffding for n < n_0*(alpha), EB for n >= n_0*(alpha).
+
+    Because selection depends solely on deterministic sample size n and alpha (not on observed data),
+    it preserves exact (1 - alpha) coverage without a union-bound penalty.
+    """
+    n = len(diffs)
+    if n < empirical_bernstein_crossover_n(alpha):
+        return hoeffding_paired_lcb(diffs, alpha=alpha, range_width=range_width), "hoeffding"
+    return empirical_bernstein_paired_lcb(diffs, alpha=alpha, range_width=range_width), "empirical_bernstein"
+
+
+def paired_effective_correlation(
+    rewards_0: Sequence[float],
+    rewards_1: Sequence[float],
+) -> float:
+    """Compute rho_eff = 2 * Cov(R_1, R_0) / (Var(R_1) + Var(R_0)) from Theorem 5.2."""
+    if len(rewards_0) != len(rewards_1) or len(rewards_0) < 2:
+        raise ValueError("Need equal-length sequences with n >= 2")
+    n = len(rewards_0)
+    m0 = sum(rewards_0) / n
+    m1 = sum(rewards_1) / n
+    v0 = sum((x - m0) ** 2 for x in rewards_0) / (n - 1)
+    v1 = sum((y - m1) ** 2 for y in rewards_1) / (n - 1)
+    if v0 + v1 <= 1e-15:
+        return 0.0
+    cov = sum((x - m0) * (y - m1) for x, y in zip(rewards_0, rewards_1)) / (n - 1)
+    return (2.0 * cov) / (v0 + v1)
+
+
+# ---------------------------------------------------------------------------
+# Iteration 1 — Theorem 6: Parametric Abstraction Reuse Threshold m* & Delta DL
+# ---------------------------------------------------------------------------
+
+def min_reuse_threshold_m_star(
+    routine_bits: float,
+    call_bits: float,
+    alpha_overhead: float = 1.25,
+    contract_bits: float = 120.0,
+) -> float:
+    """Theorem 6.1 minimum reuse count m* = (alpha * L + gamma) / (L - L_call) for strict compression."""
+    if routine_bits <= call_bits:
+        return float("inf")
+    if alpha_overhead < 1.0 or contract_bits < 0.0:
+        raise ValueError("Require alpha_overhead >= 1.0 and contract_bits >= 0.0")
+    return (alpha_overhead * routine_bits + contract_bits) / (routine_bits - call_bits)
+
+
+def abstraction_dl_savings(
+    routine_bits_list: Sequence[float],
+    abstracted_bits: float,
+    call_bits: float,
+) -> float:
+    """Exact net bit savings Delta DL = sum(L_j) - (L_abs + m * L_call) from Theorem 6.1."""
+    m = len(routine_bits_list)
+    return float(sum(routine_bits_list)) - (abstracted_bits + m * call_bits)
+
+
+def required_dl_savings_for_lossy_abstraction(
+    psi_current: float,
+    eps_abs: float,
+    n_tasks: int,
+    complexity_scale: float = 1.0,
+) -> float:
+    """Theorem 6.2 exact Delta DL threshold guaranteeing G_n(T') > G_n(T) under reward loss eps_abs."""
+    if eps_abs <= 0.0:
+        return 0.0
+    if eps_abs >= psi_current:
+        return float("inf")
+    if n_tasks <= 0 or complexity_scale <= 0.0:
+        raise ValueError("Require n_tasks > 0 and complexity_scale > 0")
+    return (2.0 * n_tasks / (complexity_scale * math.log(2.0))) * (
+        2.0 * psi_current * eps_abs - (eps_abs ** 2)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Iteration 2 — Theorem 7: Prior-Guided Contextual H-UCB (PS-HUCB) Regret Bound
+# ---------------------------------------------------------------------------
+
+def ps_hucb_regret_upper_bound(
+    horizon: int,
+    depth: int,
+    branching_factor: int,
+    delta_sep: float,
+    kappa: float,
+    prior_overhang: float = 1.0,
+    n_contexts: int = 1,
+    delta_max: float = 1.0,
+) -> float:
+    """Theorem 7 finite-time regret upper bound for PS-HUCB across K_C contexts."""
+    if horizon < 1 or depth < 1 or branching_factor < 2 or n_contexts < 1:
+        raise ValueError("Invalid horizon/depth/branching_factor/n_contexts")
+    if delta_sep <= 0.0 or delta_max <= 0.0 or kappa < 0.0 or prior_overhang < 0.0:
+        raise ValueError("Require delta_sep > 0, delta_max > 0, kappa >= 0, prior_overhang >= 0")
+    suboptimal_siblings = n_contexts * depth * (branching_factor - 1)
+    per_sibling_pulls = (
+        (2.0 * kappa * prior_overhang) / delta_sep
+        + (32.0 * math.log(max(2, horizon))) / (delta_sep ** 2)
+        + 1.0
+        + (math.pi ** 2) / 3.0
+    )
+    return suboptimal_siblings * delta_max * per_sibling_pulls
+
+
+# ---------------------------------------------------------------------------
+# Iteration 2 — Theorem 8: Compositional Leaf Chains & Macro Compilation Gate
+# ---------------------------------------------------------------------------
+
+def atomic_chain_success_prob(
+    route_errors: Sequence[float],
+    glue_errors: Sequence[float],
+) -> float:
+    """Theorem 8.1 exact success probability P_atom(L) = prod_{k=1}^L (1 - eps_k)(1 - delta_k)."""
+    if len(route_errors) != len(glue_errors) or len(route_errors) == 0:
+        raise ValueError("route_errors and glue_errors must be non-empty and equal length")
+    prob = 1.0
+    for eps, dg in zip(route_errors, glue_errors):
+        if not (0.0 <= eps < 1.0 and 0.0 <= dg < 1.0):
+            raise ValueError("Error probabilities must lie in [0, 1)")
+        prob *= (1.0 - eps) * (1.0 - dg)
+    return prob
+
+
+def macro_chain_success_prob(
+    route_errors: Sequence[float],
+    glue_errors: Sequence[float],
+) -> float:
+    """Theorem 8.1 compiled macro-leaf success probability P_macro(L) = (1 - eps_1)(1 - delta_1)."""
+    if len(route_errors) != len(glue_errors) or len(route_errors) == 0:
+        raise ValueError("route_errors and glue_errors must be non-empty and equal length")
+    eps0, dg0 = route_errors[0], glue_errors[0]
+    if not (0.0 <= eps0 < 1.0 and 0.0 <= dg0 < 1.0):
+        raise ValueError("Error probabilities must lie in [0, 1)")
+    return (1.0 - eps0) * (1.0 - dg0)
+
+
+def macro_compilation_reliability_ratio(
+    route_errors: Sequence[float],
+    glue_errors: Sequence[float],
+) -> float:
+    """Theorem 8.1 exact reliability ratio P_macro(L) / P_atom(L)."""
+    p_atom = atomic_chain_success_prob(route_errors, glue_errors)
+    p_macro = macro_chain_success_prob(route_errors, glue_errors)
+    return p_macro / p_atom
+
+
+@dataclass(frozen=True)
+class MacroCompilationDecision:
+    compile_macro: bool
+    expected_reward_gain: float
+    mdl_penalty_increase: float
+    net_generalization_gain: float
+    reliability_ratio: float
+    reason: str
+
+
+def evaluate_macro_compilation(
+    chain_freq: float,
+    expected_utility: float,
+    route_errors: Sequence[float],
+    glue_errors: Sequence[float],
+    dl_current_bits: float,
+    delta_dl_macro_bits: float,
+    n_tasks: int,
+    delta: float = 0.05,
+    complexity_scale: float = 1e-4,
+) -> MacroCompilationDecision:
+    """Theorem 8.2 exact Sleep-phase MDL compilation criterion for an L-step leaf chain."""
+    if not (0.0 <= chain_freq <= 1.0) or not (0.0 <= expected_utility <= 1.0):
+        raise ValueError("chain_freq and expected_utility must lie in [0, 1]")
+    if delta_dl_macro_bits < 0.0:
+        raise ValueError("delta_dl_macro_bits must be >= 0")
+
+    p_atom = atomic_chain_success_prob(route_errors, glue_errors)
+    p_macro = macro_chain_success_prob(route_errors, glue_errors)
+    ratio = p_macro / p_atom
+    reward_gain = chain_freq * expected_utility * (p_macro - p_atom)
+
+    psi_curr = mdl_generalization_penalty(
+        dl_current_bits, n_tasks=n_tasks, delta=delta, complexity_scale=complexity_scale
+    )
+    psi_new = mdl_generalization_penalty(
+        dl_current_bits + delta_dl_macro_bits,
+        n_tasks=n_tasks,
+        delta=delta,
+        complexity_scale=complexity_scale,
+    )
+    mdl_inc = psi_new - psi_curr
+    net_gain = reward_gain - mdl_inc
+    compile_ok = net_gain > 0.0
+
+    reason = (
+        f"Compile macro: reward_gain={reward_gain:+.5f} > mdl_inc={mdl_inc:.5f} (ratio={ratio:.2f}x)"
+        if compile_ok
+        else f"Skip macro: reward_gain={reward_gain:+.5f} <= mdl_inc={mdl_inc:.5f} (ratio={ratio:.2f}x)"
+    )
+    return MacroCompilationDecision(
+        compile_macro=compile_ok,
+        expected_reward_gain=reward_gain,
+        mdl_penalty_increase=mdl_inc,
+        net_generalization_gain=net_gain,
+        reliability_ratio=ratio,
+        reason=reason,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Iteration 2 — Theorem 9: Prerequisite DAG Closure Savings
+# ---------------------------------------------------------------------------
+
+def prereq_closure_token_savings(
+    n_prereqs: int,
+    depth: int,
+    branching_factor: int,
+    c_int: int,
+) -> int:
+    """Theorem 9.1 exact internal-branch context tokens saved: r * b * (D - 1) * c_int."""
+    if n_prereqs < 0 or depth < 1 or branching_factor < 1 or c_int < 0:
+        raise ValueError("Invalid non-negative parameters")
+    return n_prereqs * branching_factor * max(0, depth - 1) * c_int
+
+
+def prereq_closure_routing_gain(
+    n_prereqs: int,
+    depth: int,
+    eps_hop: float,
+) -> float:
+    """Theorem 9.2 exact multiplicative routing success gain: (1 - eps_hop)^(-r * D)."""
+    if n_prereqs < 0 or depth < 1 or not (0.0 <= eps_hop < 1.0):
+        raise ValueError("Require n_prereqs >= 0, depth >= 1, eps_hop in [0, 1)")
+    p_hop = 1.0 - eps_hop
+    return p_hop ** (-n_prereqs * depth)
+
+
+# ---------------------------------------------------------------------------
+# Iteration 3 — Theorems 10, 11, 12: Test-Time Skill Crystallization
+# ---------------------------------------------------------------------------
+
+def crystallization_breakeven_calls(
+    t_setup: float,
+    t_llm: float,
+    t_exec: float,
+) -> float:
+    """Theorem 10.1 exact wall-clock break-even call count M*_time = T_setup / (t_LLM - t_exec)."""
+    if t_setup < 0.0 or t_llm <= 0.0 or t_exec < 0.0:
+        raise ValueError("Times must be non-negative (t_llm > 0)")
+    if t_exec >= t_llm:
+        return float("inf")
+    return t_setup / (t_llm - t_exec)
+
+
+def posterior_bug_probability(
+    p_bug_prior: float,
+    test_power_theta: float,
+    k_tests: int,
+) -> float:
+    """Theorem 11.1 exact Bayesian posterior latent-bug probability p_bug(k) after k independent tests."""
+    if not (0.0 <= p_bug_prior <= 1.0):
+        raise ValueError("p_bug_prior must lie in [0, 1]")
+    if not (0.0 <= test_power_theta <= 1.0):
+        raise ValueError("test_power_theta must lie in [0, 1]")
+    if k_tests < 0:
+        raise ValueError("k_tests must be >= 0")
+    if p_bug_prior == 0.0:
+        return 0.0
+    if p_bug_prior == 1.0:
+        return 1.0
+    false_pass = (1.0 - test_power_theta) ** k_tests
+    num = p_bug_prior * false_pass
+    denom = (1.0 - p_bug_prior) + num
+    return num / denom
+
+
+def min_unit_tests_for_crystallization(
+    m_calls: int,
+    p_bug_prior: float,
+    test_power_theta: float,
+    delta_llm: float,
+) -> float:
+    """Theorem 11.2 exact minimum independent unit tests k* for reliability dominance over ad-hoc."""
+    if m_calls < 1:
+        raise ValueError("m_calls must be >= 1")
+    if not (0.0 < p_bug_prior < 1.0) or not (0.0 < delta_llm < 1.0):
+        raise ValueError("Require p_bug_prior and delta_llm in (0, 1)")
+    if not (0.0 <= test_power_theta <= 1.0):
+        raise ValueError("test_power_theta must lie in [0, 1]")
+    q_m = (1.0 - delta_llm) ** m_calls
+    odds_ratio = (p_bug_prior * q_m) / ((1.0 - p_bug_prior) * (1.0 - q_m))
+    if odds_ratio <= 1.0:
+        return 0.0
+    if test_power_theta == 0.0:
+        return float("inf")
+    if test_power_theta == 1.0:
+        return 1.0
+    return math.log(odds_ratio) / math.log(1.0 / (1.0 - test_power_theta))
+
+
+def expected_order_stat_utility_lower_bound(
+    m_evals: int,
+    dim_alpha: float = 1.0,
+    tail_const: float = 1.0,
+) -> float:
+    """Theorem 12.1 lower bound on E[U_(M)] = 1 - Gamma(1 + 1/alpha) / (c * M)^(1/alpha)."""
+    if m_evals < 1 or dim_alpha <= 0.0 or tail_const <= 0.0:
+        raise ValueError("Require m_evals >= 1, dim_alpha > 0, tail_const > 0")
+    if abs(dim_alpha - 1.0) < 1e-12 and abs(tail_const - 1.0) < 1e-12:
+        # Exact identity for Uniform[0, 1]
+        return m_evals / (m_evals + 1.0)
+    subopt = math.gamma(1.0 + 1.0 / dim_alpha) / ((tail_const * m_evals) ** (1.0 / dim_alpha))
+    return max(0.0, 1.0 - subopt)
+
+
+@dataclass(frozen=True)
+class CrystallizationDecision:
+    should_crystallize: bool
+    m_time_breakeven: float
+    k_tests_required: float
+    posterior_bug_prob: float
+    expected_reward_cryst: float
+    expected_reward_adhoc: float
+    reason: str
+
+
+def evaluate_crystallization_decision(
+    expected_calls: int,
+    k_tests: int,
+    t_setup: float = 60.0,
+    t_llm: float = 15.0,
+    t_exec: float = 0.01,
+    p_bug_prior: float = 0.35,
+    test_power_theta: float = 0.55,
+    delta_llm: float = 0.12,
+    dim_alpha: float = 1.0,
+    remaining_budget_sec: float = 600.0,
+) -> CrystallizationDecision:
+    """Combined Theorems 10, 11, 12 gate deciding whether test-time crystallization is worthwhile."""
+    m_star = crystallization_breakeven_calls(t_setup=t_setup, t_llm=t_llm, t_exec=t_exec)
+    k_star = min_unit_tests_for_crystallization(
+        m_calls=expected_calls,
+        p_bug_prior=p_bug_prior,
+        test_power_theta=test_power_theta,
+        delta_llm=delta_llm,
+    )
+    p_bug_post = posterior_bug_probability(
+        p_bug_prior=p_bug_prior, test_power_theta=test_power_theta, k_tests=k_tests
+    )
+
+    # Compare achievable search sweeps under remaining_budget_sec (Theorem 12)
+    m_adhoc = max(1, min(expected_calls, int(remaining_budget_sec // t_llm)))
+    if remaining_budget_sec <= t_setup:
+        m_cryst = 0
+    else:
+        m_cryst = max(1, min(max(expected_calls, 200), int((remaining_budget_sec - t_setup) // max(1e-6, t_exec))))
+
+    u_adhoc = expected_order_stat_utility_lower_bound(m_adhoc, dim_alpha=dim_alpha)
+    u_cryst = expected_order_stat_utility_lower_bound(m_cryst, dim_alpha=dim_alpha) if m_cryst > 0 else 0.0
+
+    # Conservative ad-hoc reliability (only final selected candidate risks delta_llm)
+    r_adhoc = (1.0 - delta_llm) * u_adhoc
+    r_cryst = (1.0 - p_bug_post) * u_cryst
+
+    if expected_calls <= m_star:
+        return CrystallizationDecision(
+            should_crystallize=False,
+            m_time_breakeven=m_star,
+            k_tests_required=k_star,
+            posterior_bug_prob=p_bug_post,
+            expected_reward_cryst=r_cryst,
+            expected_reward_adhoc=r_adhoc,
+            reason=f"Skip: expected_calls={expected_calls} <= M*_time={m_star:.2f}",
+        )
+    if k_tests < math.ceil(k_star) or test_power_theta <= 0.0:
+        return CrystallizationDecision(
+            should_crystallize=False,
+            m_time_breakeven=m_star,
+            k_tests_required=k_star,
+            posterior_bug_prob=p_bug_post,
+            expected_reward_cryst=r_cryst,
+            expected_reward_adhoc=r_adhoc,
+            reason=f"Skip: k_tests={k_tests} < k*={k_star:.2f} (p_bug_post={p_bug_post:.3f})",
+        )
+    if r_cryst <= r_adhoc:
+        return CrystallizationDecision(
+            should_crystallize=False,
+            m_time_breakeven=m_star,
+            k_tests_required=k_star,
+            posterior_bug_prob=p_bug_post,
+            expected_reward_cryst=r_cryst,
+            expected_reward_adhoc=r_adhoc,
+            reason=f"Skip: E[R_cryst]={r_cryst:.4f} <= E[R_adhoc]={r_adhoc:.4f}",
+        )
+    return CrystallizationDecision(
+        should_crystallize=True,
+        m_time_breakeven=m_star,
+        k_tests_required=k_star,
+        posterior_bug_prob=p_bug_post,
+        expected_reward_cryst=r_cryst,
+        expected_reward_adhoc=r_adhoc,
+        reason=(
+            f"Crystallize: E[R_cryst]={r_cryst:.4f} > E[R_adhoc]={r_adhoc:.4f} "
+            f"(p_bug_post={p_bug_post:.3f}, M={expected_calls} > M*={m_star:.1f})"
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Iteration 4 — Theorems 13 & 14: File-Modality Extraction & Entropy-Optimal Trees
+# ---------------------------------------------------------------------------
+
+def extraction_reliability_leverage(
+    n_fields: int,
+    delta_parse_llm: float,
+    p_succ_struct: float = 1.0,
+    p_succ_raw: float = 1.0,
+) -> float:
+    """Theorem 13.1 multiplicative safety-gate leverage from deterministic file-modality parsing."""
+    if n_fields < 0:
+        raise ValueError("n_fields must be >= 0")
+    if not (0.0 <= delta_parse_llm < 1.0):
+        raise ValueError("delta_parse_llm must lie in [0, 1)")
+    if not (0.0 < p_succ_raw <= 1.0 and 0.0 < p_succ_struct <= 1.0):
+        raise ValueError("p_succ_struct and p_succ_raw must lie in (0, 1]")
+    return (p_succ_struct / p_succ_raw) * ((1.0 - delta_parse_llm) ** (-n_fields))
+
+
+def shannon_tree_entropy(leaf_probs: Sequence[float], base: float = 3.0) -> float:
+    """Base-b Shannon entropy H_b(p) = -sum_i p_i log_b(p_i) from Theorem 14."""
+    if base <= 1.0:
+        raise ValueError("base must be > 1")
+    total = sum(leaf_probs)
+    if total <= 0.0:
+        raise ValueError("leaf_probs must sum to > 0")
+    ent = 0.0
+    for p in leaf_probs:
+        if p < 0.0:
+            raise ValueError("Probabilities must be non-negative")
+        if p > 0.0:
+            pn = p / total
+            ent -= pn * math.log(pn, base)
+    return ent
+
+
+def shannon_tree_cost_lower_bound(
+    leaf_probs: Sequence[float],
+    branching_factor: int = 3,
+    c_int: int = 40,
+) -> float:
+    """Theorem 14.1 Shannon-Kraft lower bound: b * c_int * H_b(p)."""
+    if branching_factor < 2 or c_int < 0:
+        raise ValueError("Require branching_factor >= 2 and c_int >= 0")
+    return branching_factor * c_int * shannon_tree_entropy(leaf_probs, base=float(branching_factor))
+
+
+def expected_tree_routing_cost(
+    leaf_probs: Sequence[float],
+    leaf_depths: Sequence[int],
+    branching_factor: int = 3,
+    c_int: int = 40,
+) -> float:
+    """Theorem 14 expected internal traversal tokens: b * c_int * sum_i p_i * d_i."""
+    if len(leaf_probs) != len(leaf_depths) or len(leaf_probs) == 0:
+        raise ValueError("leaf_probs and leaf_depths must be non-empty and equal length")
+    total = sum(leaf_probs)
+    if total <= 0.0:
+        raise ValueError("leaf_probs must sum to > 0")
+    exp_depth = sum((p / total) * d for p, d in zip(leaf_probs, leaf_depths))
+    return branching_factor * c_int * exp_depth
+
+
+# ---------------------------------------------------------------------------
+# Iteration 5 — Theorems 15, 16, 17: Guardrail Distillation & Convergence
+# ---------------------------------------------------------------------------
+
+def guardrail_net_benefit(
+    gamma: float,
+    mode_weight: float,
+    false_alarm_psi: float = 0.0,
+    current_fail_rate: float = 0.5,
+) -> float:
+    """Theorem 15.1 net expected failure reduction: gamma * w - psi * (1 - p_fail)."""
+    if not (0.0 <= gamma <= 1.0 and 0.0 <= mode_weight <= 1.0):
+        raise ValueError("gamma and mode_weight must lie in [0, 1]")
+    if not (0.0 <= false_alarm_psi <= 1.0 and 0.0 <= current_fail_rate <= 1.0):
+        raise ValueError("false_alarm_psi and current_fail_rate must lie in [0, 1]")
+    return gamma * mode_weight - false_alarm_psi * (1.0 - current_fail_rate)
+
+
+def exact_expected_residual_failure(
+    mode_weights: Sequence[float],
+    gamma: float,
+    n_tasks: int,
+    rounds: int,
+) -> float:
+    """Theorem 15.2 exact expected residual failure rate after R rounds of n i.i.d. episodes."""
+    if not (0.0 <= gamma <= 1.0) or n_tasks < 1 or rounds < 0:
+        raise ValueError("Invalid gamma, n_tasks, or rounds")
+    total_eps = n_tasks * rounds
+    return sum(w * ((1.0 - gamma) + gamma * ((1.0 - w) ** total_eps)) for w in mode_weights)
+
+
+def distribution_free_residual_failure_bound(
+    p_fail_init: float,
+    k_modes: int,
+    gamma: float,
+    n_tasks: int,
+    rounds: int,
+) -> float:
+    """Theorem 15.2 distribution-free upper bound: (1 - gamma) * p_fail_0 + (gamma * K) / (e * n * R)."""
+    if not (0.0 <= p_fail_init <= 1.0) or not (0.0 <= gamma <= 1.0):
+        raise ValueError("p_fail_init and gamma must lie in [0, 1]")
+    if k_modes < 0 or n_tasks < 1 or rounds < 1:
+        raise ValueError("Require k_modes >= 0, n_tasks >= 1, rounds >= 1")
+    return (1.0 - gamma) * p_fail_init + (gamma * k_modes) / (math.e * n_tasks * rounds)
+
+
+def max_mdl_evolution_steps(g_init: float, min_step_eta: float) -> int:
+    """Theorem 16.1 Lyapunov upper bound on accepted mutations: floor((1 - G_n(T_0)) / eta)."""
+    if min_step_eta <= 0.0:
+        raise ValueError("min_step_eta must be > 0")
+    if g_init >= 1.0:
+        return 0
+    return math.floor((1.0 - g_init) / min_step_eta)
+
+
+def max_tree_dl_ceiling(
+    g_init: float,
+    n_tasks: int,
+    delta: float = 0.05,
+    complexity_scale: float = 1.0,
+) -> float:
+    """Theorem 16.2 hard a-priori ceiling DL_max on description length along any monotone trajectory."""
+    if n_tasks <= 0 or not (0.0 < delta < 1.0) or complexity_scale <= 0.0:
+        raise ValueError("Require n_tasks > 0, delta in (0, 1), complexity_scale > 0")
+    margin = max(0.0, 1.0 - g_init)
+    num = 2.0 * n_tasks * (margin ** 2) - math.log(1.0 / delta)
+    if num <= 0.0:
+        return 0.0
+    return num / (complexity_scale * math.log(2.0))
+
+
+@dataclass(frozen=True)
+class BudgetedItem:
+    item_id: str
+    value: float
+    token_cost: int
+
+
+def pack_budgeted_knapsack(
+    items: Sequence[BudgetedItem],
+    token_budget: int,
+) -> tuple[list[BudgetedItem], float, int]:
+    """Theorem 17 density-greedy 0-1 knapsack packer (1/2-approx worst-case, (1-eps)-approx compact).
+
+    Returns `(selected_items, total_value, total_tokens)`.
+    """
+    if token_budget <= 0 or not items:
+        return [], 0.0, 0
+
+    feasible = [it for it in items if it.token_cost > 0 and it.token_cost <= token_budget and it.value > 0.0]
+    if not feasible:
+        return [], 0.0, 0
+
+    # Density-ordered greedy prefix
+    by_density = sorted(feasible, key=lambda it: (-(it.value / it.token_cost), -it.value, it.item_id))
+    greedy_sel: list[BudgetedItem] = []
+    greedy_tok = 0
+    greedy_val = 0.0
+    for it in by_density:
+        if greedy_tok + it.token_cost <= token_budget:
+            greedy_sel.append(it)
+            greedy_tok += it.token_cost
+            greedy_val += it.value
+
+    # Best single feasible item
+    best_single = max(feasible, key=lambda it: (it.value, -it.token_cost, it.item_id))
+    if best_single.value > greedy_val:
+        return [best_single], best_single.value, best_single.token_cost
+    return greedy_sel, greedy_val, greedy_tok
+
+
+# ---------------------------------------------------------------------------
+# Iteration 6 — Theorems 18, 19, 20: Economic Descent, Disambiguation & Escalation
+# ---------------------------------------------------------------------------
+
+def monotone_binary_search_queries(catalog_size: int) -> int:
+    """Theorem 18.1 exact worst-case query count ceil(log2(M + 1)) for monotone catalogs."""
+    if catalog_size < 1:
+        raise ValueError("catalog_size must be >= 1")
+    return math.ceil(math.log2(catalog_size + 1))
+
+
+def hallucination_blind_overhead(p_hal: float, d_rem: float) -> float:
+    """Theorem 19.1 expected wasted steps under blind error feedback: p/(1-p) * (1 + D_rem)."""
+    if not (0.0 <= p_hal < 1.0) or d_rem < 0.0:
+        raise ValueError("Require p_hal in [0, 1) and d_rem >= 0")
+    return (p_hal / (1.0 - p_hal)) * (1.0 + d_rem)
+
+
+def hallucination_disambig_overhead(p_hal: float, d_rem: float, q_hit_k: float) -> float:
+    """Theorem 19.1 expected wasted steps under top-k disambiguation suggestions."""
+    if not (0.0 <= p_hal < 1.0) or d_rem < 0.0 or not (0.0 <= q_hit_k <= 1.0):
+        raise ValueError("Require p_hal in [0, 1), d_rem >= 0, q_hit_k in [0, 1]")
+    return p_hal * (1.0 + (1.0 - q_hit_k) * ((1.0 + d_rem) / (1.0 - p_hal)))
+
+
+@dataclass(frozen=True)
+class EscalationPortfolioMetrics:
+    expected_reward: float
+    expected_safety_pass_rate: float
+    expected_cost: float
+    cost_savings_vs_strong_pct: float
+    beats_strong_in_safety: bool
+
+
+def evaluate_escalation_portfolio(
+    p1: float,
+    u1: float,
+    c1: float,
+    p2: float,
+    u2: float,
+    c2: float,
+    det_recall: float = 1.0,
+) -> EscalationPortfolioMetrics:
+    """Theorem 20 exact reward, safety pass rate, and cost of safety-gated M1 -> M2 escalation."""
+    for name, val in (("p1", p1), ("u1", u1), ("p2", p2), ("u2", u2), ("det_recall", det_recall)):
+        if not (0.0 <= val <= 1.0):
+            raise ValueError(f"{name} must lie in [0, 1], got {val}")
+    if c1 < 0.0 or c2 <= 0.0:
+        raise ValueError("Require c1 >= 0 and c2 > 0")
+
+    esc_prob = (1.0 - p1) * det_recall
+    exp_safety = p1 + esc_prob * p2
+    exp_reward = p1 * u1 + esc_prob * p2 * u2
+    exp_cost = c1 + esc_prob * c2
+    savings_pct = 100.0 * (c2 - exp_cost) / c2
+    return EscalationPortfolioMetrics(
+        expected_reward=exp_reward,
+        expected_safety_pass_rate=exp_safety,
+        expected_cost=exp_cost,
+        cost_savings_vs_strong_pct=savings_pct,
+        beats_strong_in_safety=exp_safety > max(p1, p2),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Iteration 7 — Theorems 21-23: Two-Container Modality & Completion Gates
+# ---------------------------------------------------------------------------
+
+def binary_modality_token_savings(
+    raw_bytes: int,
+    struct_bytes: int,
+    recovery_turns: int = 2,
+    tokens_per_turn: float = 600.0,
+    bytes_per_bin_token: float = 2.1,
+    bytes_per_txt_token: float = 4.0,
+) -> dict[str, float]:
+    """Theorem 21.1 exact binary-read token savings from transparent container-side extraction."""
+    if raw_bytes <= 0 or struct_bytes <= 0:
+        raise ValueError("raw_bytes and struct_bytes must be strictly positive")
+    if recovery_turns < 0 or tokens_per_turn < 0.0:
+        raise ValueError("recovery_turns and tokens_per_turn must be >= 0")
+    t_raw = math.ceil(raw_bytes / bytes_per_bin_token)
+    t_struct = math.ceil(struct_bytes / bytes_per_txt_token)
+    kappa = t_raw / max(1, t_struct)
+    net_savings = t_raw * (1.0 - 1.0 / kappa) + recovery_turns * tokens_per_turn
+    pct_reduction = 100.0 * net_savings / max(1.0, t_raw + recovery_turns * tokens_per_turn)
+    return {
+        "t_raw": float(t_raw),
+        "t_struct": float(t_struct),
+        "compression_ratio": kappa,
+        "net_token_savings": net_savings,
+        "pct_reduction": pct_reduction,
+    }
+
+
+def should_dispatch_to_task_container(
+    raw_bytes: int,
+    struct_bytes: int,
+    cmd_overhead_bytes: int = 220,
+) -> bool:
+    """Theorem 21.2 optimal two-container dispatch rule: execute parser in C_task iff 4/3 B_raw > B_struct + B_cmd."""
+    return (4.0 / 3.0) * raw_bytes > (struct_bytes + cmd_overhead_bytes)
+
+
+def premature_stop_survival_prob(
+    work_steps: int,
+    stop_prob: float,
+    gate_budget: int,
+) -> float:
+    """Theorem 22.1 exact NegBin survival probability Pr[X <= G] of finishing L steps before >G premature stops."""
+    if work_steps < 1 or gate_budget < 0 or not (0.0 <= stop_prob < 1.0):
+        raise ValueError("Require work_steps >= 1, gate_budget >= 0, stop_prob in [0, 1)")
+    if stop_prob == 0.0:
+        return 1.0
+    p_work = 1.0 - stop_prob
+    total = 0.0
+    for j in range(gate_budget + 1):
+        total += math.comb(work_steps + j - 1, j) * (p_work ** work_steps) * (stop_prob ** j)
+    return min(1.0, total)
+
+
+def optimal_gate_budget(
+    work_steps: int,
+    stop_prob: float,
+    max_steps: int = 80,
+) -> int:
+    """Theorem 22.2 / Corollary 22.1 gate budget G* = min(floor((T_max - L)/2), ceil(mu + 2*sigma))."""
+    if work_steps < 1 or not (0.0 <= stop_prob < 1.0):
+        raise ValueError("Require work_steps >= 1 and stop_prob in [0, 1)")
+    if stop_prob == 0.0:
+        return 0
+    p_work = 1.0 - stop_prob
+    mu = (work_steps * stop_prob) / p_work
+    sigma = math.sqrt(work_steps * stop_prob) / p_work
+    g_tail = math.ceil(mu + 2.0 * sigma)
+    g_cap = max(1, (max_steps - work_steps) // 2)
+    return min(g_cap, g_tail)
+
+
+def deliverable_coverage_lift(
+    weights: Sequence[float],
+    omit_probs: Sequence[float],
+    pass_given_written: Sequence[float],
+    recovery_alpha: float = 0.9,
+) -> dict[str, float]:
+    """Theorem 23 exact expected score lift and full-coverage probability jump under checklist gating."""
+    if not (len(weights) == len(omit_probs) == len(pass_given_written)) or not weights:
+        raise ValueError("All deliverable sequences must be non-empty and equal length")
+    if not (0.0 <= recovery_alpha <= 1.0):
+        raise ValueError("recovery_alpha must be in [0, 1]")
+    exp_before = sum(w * (1.0 - po) * ps for w, po, ps in zip(weights, omit_probs, pass_given_written))
+    tilde_omits = [(1.0 - recovery_alpha) * po for po in omit_probs]
+    exp_after = sum(w * (1.0 - pt) * ps for w, pt, ps in zip(weights, tilde_omits, pass_given_written))
+    cov_before = math.prod(1.0 - po for po in omit_probs)
+    cov_after = math.prod(1.0 - pt for pt in tilde_omits)
+    return {
+        "expected_score_before": exp_before,
+        "expected_score_after": exp_after,
+        "expected_score_lift": exp_after - exp_before,
+        "full_coverage_before": cov_before,
+        "full_coverage_after": cov_after,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Iteration 8 — Theorems 24-26: Packaging Gate, Template Parity, Anti-Deferral
+# ---------------------------------------------------------------------------
+
+def packaging_gate_expected_lift(
+    internal_quality: float,
+    pkg_omit_prob: float,
+    gate_recovery_alpha: float = 0.95,
+) -> dict[str, float]:
+    """Theorem 24 exact expected reward lift from a deterministic archive/entrypoint packaging gate."""
+    for name, val in (
+        ("internal_quality", internal_quality),
+        ("pkg_omit_prob", pkg_omit_prob),
+        ("gate_recovery_alpha", gate_recovery_alpha),
+    ):
+        if not (0.0 <= val <= 1.0):
+            raise ValueError(f"{name} must lie in [0, 1], got {val}")
+    r_before = (1.0 - pkg_omit_prob) * internal_quality
+    r_after = (1.0 - (1.0 - gate_recovery_alpha) * pkg_omit_prob) * internal_quality
+    mult = r_after / r_before if r_before > 1e-12 else float("inf")
+    return {
+        "expected_before": r_before,
+        "expected_after": r_after,
+        "expected_lift": r_after - r_before,
+        "score_multiplier": mult,
+    }
+
+
+def template_parity_unachieved_bound(
+    template_weights: Sequence[float],
+    present_flags: Sequence[bool],
+    sheet_coverages: Sequence[float],
+) -> float:
+    """Theorem 25 exact lower bound on unachieved score gap 1 - R from missing/partial templates."""
+    if not (len(template_weights) == len(present_flags) == len(sheet_coverages)) or not template_weights:
+        raise ValueError("All template sequences must be non-empty and equal length")
+    gap = 0.0
+    for w, pres, cov in zip(template_weights, present_flags, sheet_coverages):
+        if w < 0.0 or not (0.0 <= cov <= 1.0):
+            raise ValueError("Require w >= 0 and sheet coverage in [0, 1]")
+        gap += w * (1.0 - ((1.0 if pres else 0.0) * cov))
+    return gap
+
+
+def anti_deferral_gate_gain(
+    delta_def: float,
+    p_resume: float,
+    reward_given_complete: float = 0.85,
+) -> float:
+    """Theorem 26 exact conditional expected reward gain when blocking self-admitted deferral finish."""
+    for name, val in (
+        ("delta_def", delta_def),
+        ("p_resume", p_resume),
+        ("reward_given_complete", reward_given_complete),
+    ):
+        if not (0.0 <= val <= 1.0):
+            raise ValueError(f"{name} must lie in [0, 1], got {val}")
+    return (p_resume - delta_def) * reward_given_complete
+
+
+# ---------------------------------------------------------------------------
+# Iteration 9 — Theorems 27-29: Anti-Shortcut, Input Coverage, Stage Offload
+# ---------------------------------------------------------------------------
+
+def anti_shortcut_gate_lift(
+    shortcut_prob_theta: float,
+    recovery_alpha: float,
+    real_expected_score: float,
+) -> dict[str, float]:
+    """Theorem 27 exact expected score lift from cryptographic anti-shortcut gating."""
+    for name, val in (
+        ("shortcut_prob_theta", shortcut_prob_theta),
+        ("recovery_alpha", recovery_alpha),
+        ("real_expected_score", real_expected_score),
+    ):
+        if not (0.0 <= val <= 1.0):
+            raise ValueError(f"{name} must lie in [0, 1], got {val}")
+    r_before = (1.0 - shortcut_prob_theta) * real_expected_score
+    r_after = (1.0 - (1.0 - recovery_alpha) * shortcut_prob_theta) * real_expected_score
+    return {
+        "expected_before": r_before,
+        "expected_after": r_after,
+        "expected_lift": r_after - r_before,
+    }
+
+
+def hypergeometric_all_critical_prob(
+    n_inputs: int,
+    k_critical: int,
+    m_read: int,
+) -> float:
+    """Theorem 28 exact probability of reading all K_crit binding project files in m reads."""
+    if n_inputs < 1 or not (0 <= k_critical <= n_inputs) or not (0 <= m_read <= n_inputs):
+        raise ValueError("Require n_inputs >= 1, 0 <= k_critical <= n_inputs, 0 <= m_read <= n_inputs")
+    if k_critical == 0:
+        return 1.0
+    if m_read < k_critical:
+        return 0.0
+    return math.comb(n_inputs - k_critical, m_read - k_critical) / math.comb(n_inputs, m_read)
+
+
+def pipeline_reliability_with_skill_offload(
+    stage_fidelity: float,
+    total_stages: int,
+    deterministic_stages: int,
+) -> dict[str, float]:
+    """Theorem 29 exact end-to-end reliability and offload multiplier p^(-s)."""
+    if not (0.0 < stage_fidelity <= 1.0):
+        raise ValueError("stage_fidelity must lie in (0, 1]")
+    if total_stages < 1 or not (0 <= deterministic_stages <= total_stages):
+        raise ValueError("Require total_stages >= 1 and 0 <= deterministic_stages <= total_stages")
+    baseline = stage_fidelity ** total_stages
+    with_offload = stage_fidelity ** (total_stages - deterministic_stages)
+    return {
+        "baseline_reliability": baseline,
+        "offloaded_reliability": with_offload,
+        "offload_multiplier": with_offload / baseline,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Iteration 10 — Theorems 30-32: Sliding-Window Compaction & TPM Survival
+# ---------------------------------------------------------------------------
+
+def sliding_window_compaction_tokens(
+    turns: int,
+    base_tokens: float,
+    pinned_tokens: float,
+    mean_obs_tokens: float,
+    window_w: int,
+    compacted_obs_tokens: float,
+) -> dict[str, float]:
+    """Theorem 30 exact cumulative input tokens with vs. without sliding-window compaction."""
+    if turns < 1 or window_w < 1:
+        raise ValueError("Require turns >= 1 and window_w >= 1")
+    fixed = turns * (base_tokens + pinned_tokens)
+    c_uncomp = fixed + (turns * (turns - 1) / 2.0) * mean_obs_tokens
+    if turns <= window_w:
+        c_comp = c_uncomp
+    else:
+        w_eff = window_w
+        verbatim_obs = (w_eff * (w_eff - 1) / 2.0) + w_eff * (turns - w_eff)
+        compacted_obs = ((turns - w_eff) * (turns - w_eff - 1)) / 2.0
+        c_comp = fixed + verbatim_obs * mean_obs_tokens + compacted_obs * compacted_obs_tokens
+    savings = c_uncomp - c_comp
+    pct_saved = 100.0 * savings / max(1.0, c_uncomp)
+    return {
+        "uncompacted_tokens": c_uncomp,
+        "compacted_tokens": c_comp,
+        "tokens_saved": savings,
+        "pct_saved": pct_saved,
+    }
+
+
+def tpm_window_crash_prob(
+    backoff_delays_sec: Sequence[float],
+    window_sec: float = 60.0,
+) -> float:
+    """Theorem 31 exact transient TPM crash probability under Uniform(0, P] residual expiry."""
+    if window_sec <= 0.0:
+        raise ValueError("window_sec must be > 0")
+    total_backoff = sum(max(0.0, float(d)) for d in backoff_delays_sec)
+    if total_backoff >= window_sec:
+        return 0.0
+    return 1.0 - (total_backoff / window_sec)
+
+
+def sustainable_turn_horizon(
+    tpm_cap: float,
+    turn_latency_sec: float,
+    base_tokens: float,
+    mean_obs_tokens: float,
+    window_w: int,
+    compacted_obs_tokens: float,
+) -> dict[str, float]:
+    """Theorem 32 sustainable turn index T_crit before hitting TPM saturation."""
+    if tpm_cap <= 0.0 or turn_latency_sec <= 0.0 or mean_obs_tokens <= 0.0 or compacted_obs_tokens <= 0.0:
+        raise ValueError("Rates and token sizes must be strictly positive")
+    budget_per_turn = tpm_cap * (turn_latency_sec / 60.0)
+    t_uncomp = max(1.0, 1.0 + (budget_per_turn - base_tokens) / mean_obs_tokens)
+    rem_after_w = budget_per_turn - base_tokens - window_w * mean_obs_tokens
+    if rem_after_w <= 0.0:
+        t_comp = t_uncomp
+    else:
+        t_comp = 1.0 + window_w + (rem_after_w / compacted_obs_tokens)
+    return {
+        "budget_tokens_per_turn": budget_per_turn,
+        "t_crit_uncompacted": t_uncomp,
+        "t_crit_compacted": t_comp,
+        "horizon_expansion_ratio": t_comp / max(1.0, t_uncomp),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Iteration 11 — Theorems 33-35: Format Magic, Diaphragm Physics, Schema Parity
+# ---------------------------------------------------------------------------
+
+def format_magic_gate_lift(
+    corrupt_prob: float,
+    recovery_alpha: float,
+    real_expected_score: float,
+) -> float:
+    """Theorem 33 exact expected reward lift from strict binary/format magic validation."""
+    for name, v in (("corrupt_prob", corrupt_prob), ("recovery_alpha", recovery_alpha), ("real_expected_score", real_expected_score)):
+        if not (0.0 <= v <= 1.0):
+            raise ValueError(f"{name} must lie in [0, 1], got {v}")
+    return recovery_alpha * corrupt_prob * real_expected_score
+
+
+def header_corruption_score_ceiling(total_columns: int, corrupted_columns: int) -> float:
+    """Theorem 35 exact upper bound on parsed score 1 - k/C under header schema drift."""
+    if total_columns < 1 or not (0 <= corrupted_columns <= total_columns):
+        raise ValueError("Require total_columns >= 1 and 0 <= corrupted_columns <= total_columns")
+    return 1.0 - (corrupted_columns / total_columns)
+
+
+# ---------------------------------------------------------------------------
+# Iterations 16-19 — Theorems 41-47: Tool Calling, Caching, Turn-0 Dossier
+# ---------------------------------------------------------------------------
+
+def native_tool_call_parse_gain(
+    script_lines: int,
+    eps_json_escape: float = 0.004,
+    eps_native_tool: float = 0.0002,
+) -> dict[str, float]:
+    """Theorem 41 exact single-shot valid script emission lift from native tool calling."""
+    if script_lines < 1:
+        raise ValueError("script_lines must be >= 1")
+    p_raw = (1.0 - eps_json_escape) ** script_lines
+    p_nat = (1.0 - eps_native_tool) ** script_lines
+    return {
+        "p_valid_json_string": p_raw,
+        "p_valid_native_tool": p_nat,
+        "reliability_gain": p_nat - p_raw,
+    }
+
+
+def prompt_cache_cost_reduction(cached_fraction: float, cache_read_multiplier: float = 0.10) -> float:
+    """Theorem 42 exact fractional billing reduction gamma * (1 - c_cache)."""
+    if not (0.0 <= cached_fraction <= 1.0) or not (0.0 <= cache_read_multiplier <= 1.0):
+        raise ValueError("cached_fraction and cache_read_multiplier must lie in [0, 1]")
+    return cached_fraction * (1.0 - cache_read_multiplier)
+
+
+def turn0_dossier_savings(
+    discovery_turns_saved: int,
+    mean_llm_turn_sec: float,
+    bootstrap_sec: float,
+    base_prompt_tokens: float,
+    mean_disc_obs_tokens: float,
+) -> dict[str, float]:
+    """Theorem 44 exact latency and cumulative token savings from Turn-0 workspace dossier bootstrap."""
+    if discovery_turns_saved < 0:
+        raise ValueError("discovery_turns_saved must be >= 0")
+    dt = discovery_turns_saved * mean_llm_turn_sec - bootstrap_sec
+    d_tok = discovery_turns_saved * base_prompt_tokens + (
+        discovery_turns_saved * max(0, discovery_turns_saved - 1) / 2.0
+    ) * mean_disc_obs_tokens
+    return {"time_saved_sec": dt, "tokens_saved": d_tok}
+
+
+# ---------------------------------------------------------------------------
+# Iterations 26-30 — Theorems 53-56: Register Forfeit, Formula Collapse, Lexicographic Rule
+# ---------------------------------------------------------------------------
+
+def register_forfeit_survival_prob(
+    n_rows: int,
+    blank_fraction: float,
+    row_forfeit_hazard: float = 0.25,
+) -> float:
+    """Theorem 53 exact probability of avoiding register forfeit: (1 - q)^(rho * N_r)."""
+    if n_rows < 0 or not (0.0 <= blank_fraction <= 1.0) or not (0.0 <= row_forfeit_hazard <= 1.0):
+        raise ValueError("Invalid parameters for register_forfeit_survival_prob")
+    return (1.0 - row_forfeit_hazard) ** (blank_fraction * n_rows)
+
+
+def unevaluated_formula_score_ceiling(true_score: float, formula_fraction: float) -> float:
+    """Theorem 54 exact score ceiling (1 - phi_f) * R_true under data_only=True graders."""
+    if not (0.0 <= true_score <= 1.0) or not (0.0 <= formula_fraction <= 1.0):
+        raise ValueError("true_score and formula_fraction must lie in [0, 1]")
+    return (1.0 - formula_fraction) * true_score
+
+
+def ple_official_score(p_partial: float, feasible_all: bool, econ_opt: float) -> float:
+    """Theorem 56 exact official PLE scoring rule: 0.4 * p + 0.6 * [h=1] * O'."""
+    if not (0.0 <= p_partial <= 1.0) or not (0.0 <= econ_opt <= 1.0):
+        raise ValueError("p_partial and econ_opt must lie in [0, 1]")
+    return 0.4 * p_partial + (0.6 * econ_opt if feasible_all else 0.0)
+
+
+# ---------------------------------------------------------------------------
+# Iterations 36-50 — Theorems 61-64: Blank Register Recall & Sub-Branch Refactoring
+# ---------------------------------------------------------------------------
+
+def blank_register_credited_fraction(rows_filed: int, required_rows: int) -> float:
+    """Theorem 61 exact upper bound on register recall min(1, m / R_req)."""
+    if rows_filed < 0 or required_rows < 1:
+        raise ValueError("Require rows_filed >= 0 and required_rows >= 1")
+    return min(1.0, rows_filed / required_rows)
+
+
+def register_cardinality_gate_lift(
+    p_phys: float,
+    rows_stub: int,
+    rows_full: int,
+    required_rows: int,
+    recovery_alpha: float = 0.85,
+) -> float:
+    """Theorem 61 exact expected score lift from blocking stub registers."""
+    if not (0.0 <= p_phys <= 1.0) or not (0.0 <= recovery_alpha <= 1.0):
+        raise ValueError("p_phys and recovery_alpha must lie in [0, 1]")
+    r_stub = blank_register_credited_fraction(rows_stub, required_rows)
+    r_full = blank_register_credited_fraction(rows_full, required_rows)
+    return max(0.0, 0.4 * p_phys * recovery_alpha * (r_full - r_stub))
+
+
+def subbranch_refactor_savings(old_branch_size: int, subbranch_sizes: Sequence[int]) -> dict[str, float]:
+    """Theorem 64 exact per-hop inspection token ratio after splitting a wide branch."""
+    if old_branch_size < 2 or not subbranch_sizes:
+        raise ValueError("Require old_branch_size >= 2 and non-empty subbranch_sizes")
+    k = len(subbranch_sizes)
+    mean_sub = sum(subbranch_sizes) / k
+    new_cost = k + mean_sub
+    return {
+        "old_hop_units": float(old_branch_size),
+        "new_hop_units": float(new_cost),
+        "fractional_reduction": (old_branch_size - new_cost) / old_branch_size,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Forensic Deep Optimization — Theorems 71 & 73: Grounded Register & Self-Audit Lift
+# ---------------------------------------------------------------------------
+
+def grounded_register_recall_bound(
+    rows_filed: int,
+    grounding_ratio: float,
+    required_rows: int,
+) -> float:
+    """Theorem 71 exact hard-register recall upper bound min(1, g_doc * m / R_req)."""
+    if rows_filed < 0 or required_rows < 1 or not (0.0 <= grounding_ratio <= 1.0):
+        raise ValueError("Invalid parameters for grounded_register_recall_bound")
+    return min(1.0, (grounding_ratio * rows_filed) / required_rows)
+
+
+def self_audit_feasibility_lift(
+    k_hard: int,
+    eps_raw: float,
+    repair_efficacy_beta: float,
+    econ_opt: float = 0.80,
+) -> dict[str, float]:
+    """Theorem 73 exact PLE score lift from mandatory post-write self-audit & repair."""
+    if k_hard < 1 or not (0.0 <= eps_raw <= 1.0) or not (0.0 <= repair_efficacy_beta <= 1.0):
+        raise ValueError("Invalid parameters for self_audit_feasibility_lift")
+    p_feas_before = (1.0 - eps_raw) ** k_hard
+    eps_after = (1.0 - repair_efficacy_beta) * eps_raw
+    p_feas_after = (1.0 - eps_after) ** k_hard
+    s_before = 0.4 * (1.0 - eps_raw) + 0.6 * p_feas_before * econ_opt
+    s_after = 0.4 * (1.0 - eps_after) + 0.6 * p_feas_after * econ_opt
+    return {
+        "p_feas_before": p_feas_before,
+        "p_feas_after": p_feas_after,
+        "score_before": s_before,
+        "score_after": s_after,
+        "score_lift": s_after - s_before,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Iterations 55-57 — Theorems 75-77: Progressive MCP, Ephemeral Vision & Schema Parity
+# ---------------------------------------------------------------------------
+
+def mcp_catalog_reachability(
+    num_tools: int,
+    full_schema_bytes: int = 1200,
+    compact_index_bytes: int = 90,
+    obs_cap_bytes: int = 12000,
+) -> dict[str, float]:
+    """Theorem 75: Compare flat vs. two-stage progressive-disclosure MCP tool reachability."""
+    if num_tools < 1 or full_schema_bytes < 1 or compact_index_bytes < 1 or obs_cap_bytes < 1:
+        raise ValueError("All parameters must be >= 1")
+    rho_flat = min(1.0, obs_cap_bytes / (num_tools * full_schema_bytes))
+    rho_prog = min(1.0, obs_cap_bytes / (num_tools * compact_index_bytes))
+    return {
+        "rho_flat": rho_flat,
+        "rho_progressive": rho_prog,
+        "reachability_gain": rho_prog - rho_flat,
+        "compression_ratio": full_schema_bytes / compact_index_bytes,
+    }
+
+
+def ephemeral_vision_savings(
+    num_views: int,
+    horizon_steps: int,
+    tokens_per_image: int = 1000,
+    crop_area_fraction: float = 0.09,
+) -> dict[str, float]:
+    """Theorem 76: Ephemeral W_img=1 vision token cost vs. persistent history + ROI crop DPI gain."""
+    if num_views < 1 or horizon_steps < 1 or tokens_per_image < 1:
+        raise ValueError("num_views, horizon_steps, tokens_per_image must be >= 1")
+    if not (0.0 < crop_area_fraction <= 1.0):
+        raise ValueError("crop_area_fraction must lie in (0, 1]")
+    # Average remaining horizon when views occur uniformly across [1..horizon_steps]
+    avg_remaining = max(1.0, (horizon_steps + 1.0) / 2.0)
+    c_persist = num_views * avg_remaining * tokens_per_image
+    c_ephem = float(num_views * tokens_per_image)
+    return {
+        "persistent_tokens": c_persist,
+        "ephemeral_tokens": c_ephem,
+        "savings_factor": c_persist / c_ephem,
+        "dpi_gain": 1.0 / math.sqrt(crop_area_fraction),
+    }
+
+
+def schema_parity_parseability_lift(
+    num_keys: int,
+    drift_prob: float,
+    repair_efficacy: float,
+) -> dict[str, float]:
+    """Theorem 77: End-to-end parseability lift from Turn-0 schema injection + pre-finish parity gate."""
+    if num_keys < 1 or not (0.0 <= drift_prob <= 1.0) or not (0.0 <= repair_efficacy <= 1.0):
+        raise ValueError("Invalid parameters for schema_parity_parseability_lift")
+    p_raw = (1.0 - drift_prob) ** num_keys
+    p_gated = (1.0 - (1.0 - repair_efficacy) * drift_prob) ** num_keys
+    ratio = (p_gated / p_raw) if p_raw > 0.0 else float("inf")
+    return {
+        "p_raw": p_raw,
+        "p_gated": p_gated,
+        "absolute_lift": p_gated - p_raw,
+        "multiplicative_ratio": ratio,
+    }
+
+
+def nyquist_visual_tiling_grid(
+    orig_dim: int,
+    max_dim: int = 1536,
+    native_symbol_px: float = 18.0,
+    min_legible_px: float = 12.0,
+    overlap_delta: float = 0.05,
+) -> dict[str, float]:
+    """Theorem 78: Nyquist symbol legibility, minimum tiling grid g*, and overlap boundary-split elimination."""
+    if orig_dim < 1 or max_dim < 1 or native_symbol_px <= 0 or min_legible_px <= 0:
+        raise ValueError("Invalid dimensions for nyquist_visual_tiling_grid")
+    if not (0.0 <= overlap_delta <= 0.25):
+        raise ValueError("overlap_delta must lie in [0, 0.25]")
+    downscale = max(1.0, orig_dim / float(max_dim))
+    d_full = native_symbol_px / downscale
+    g_star = max(1, math.ceil(downscale * (min_legible_px / native_symbol_px)))
+    d_tile = min(native_symbol_px, g_star * d_full)
+    norm_s = native_symbol_px / float(orig_dim)
+    p_split_no_overlap = 1.0 - max(0.0, 1.0 - (g_star - 1) * norm_s) ** 2
+    p_split_with_overlap = 0.0 if (2.0 * overlap_delta >= norm_s) else p_split_no_overlap
+    return {
+        "downscale_factor": downscale,
+        "fullpage_symbol_px": d_full,
+        "min_grid_order": float(g_star),
+        "tile_symbol_px": d_tile,
+        "p_split_no_overlap": p_split_no_overlap,
+        "p_split_with_overlap": p_split_with_overlap,
+    }
+
+
+
+
+
+
+
+
+

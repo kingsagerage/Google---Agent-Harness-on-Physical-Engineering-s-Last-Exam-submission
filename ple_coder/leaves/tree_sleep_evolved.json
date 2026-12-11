@@ -1,0 +1,2529 @@
+{
+  "version": "0.5.0",
+  "root_id": "root",
+  "nodes": [
+    {
+      "node_id": "domains",
+      "kind": "branch",
+      "title": "Engineering Discipline Solvers (All 4 PLE Disciplines)",
+      "summary": "Deterministic domain-specific physics and building-code calculators organized across Mechanical, Electrical, Civil, and Structural engineering (b=4).",
+      "parent_id": "root",
+      "children": [
+        "domains.mechanical",
+        "domains.electrical",
+        "domains.civil",
+        "domains.structural"
+      ],
+      "tags": [
+        "domains",
+        "physics",
+        "calculators"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil",
+      "kind": "branch",
+      "title": "Civil Engineering Skills",
+      "summary": "Stormwater pipe hydraulics, emergency spillway/freeboard design, earthwork Proctor compaction, geotechnical settlement, and retaining-wall stability leaves (b=5).",
+      "parent_id": "domains",
+      "children": [
+        "domains.civil.manning_pipe_flow",
+        "domains.civil.footing_settlement",
+        "domains.civil.spillway_hydraulics",
+        "domains.civil.earthwork_compaction",
+        "domains.civil.retaining_wall_stability"
+      ],
+      "tags": [
+        "civil",
+        "drainage",
+        "stormwater",
+        "manning",
+        "geotechnical",
+        "settlement",
+        "spillway",
+        "compaction",
+        "retaining-wall",
+        "shoring"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil.earthwork_compaction",
+      "kind": "leaf",
+      "title": "Proctor Earthwork Relative Compaction & Moisture Window Checker",
+      "summary": "Computes ASTM D1557/D698 relative compaction RC%, wet density, and moisture tolerance compliance around optimum water content (Theorem 50).",
+      "parent_id": "domains.civil",
+      "callable_path": "ple_coder.leaves.civil.earthwork_compaction:run",
+      "contract": {
+        "params": [
+          {
+            "name": "field_dry_density",
+            "expected_type": "float",
+            "required": true,
+            "description": "Measured field dry density (same units as max_dry_density, e.g. pcf or kN/m^3).",
+            "min_value": 0.01
+          },
+          {
+            "name": "max_dry_density",
+            "expected_type": "float",
+            "required": true,
+            "description": "Lab Proctor maximum dry density.",
+            "min_value": 0.01
+          },
+          {
+            "name": "field_moisture_pct",
+            "expected_type": "float",
+            "required": true,
+            "description": "Measured field water content (%).",
+            "min_value": 0.0,
+            "unit": "%"
+          },
+          {
+            "name": "optimum_moisture_pct",
+            "expected_type": "float",
+            "required": true,
+            "description": "Proctor optimum moisture content (%).",
+            "min_value": 0.0,
+            "unit": "%"
+          },
+          {
+            "name": "min_relative_compaction_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum required relative compaction % (default 95.0).",
+            "min_value": 50.0,
+            "unit": "%"
+          },
+          {
+            "name": "moisture_tol_minus_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed moisture deviation below optimum % (default 2.0).",
+            "min_value": 0.0,
+            "unit": "%"
+          },
+          {
+            "name": "moisture_tol_plus_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed moisture deviation above optimum % (default 2.0).",
+            "min_value": 0.0,
+            "unit": "%"
+          }
+        ],
+        "returns": "relative_compaction_pct, compaction_margin_pct, wet_density, moisture_window_pct, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "civil",
+        "earthwork",
+        "proctor",
+        "compaction",
+        "geotechnical",
+        "soil",
+        "moisture"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil.footing_settlement",
+      "kind": "leaf",
+      "title": "Spread-Footing Elastic & 1D Clay Consolidation Settlement Checker",
+      "summary": "Computes immediate elastic settlement plus normally/overconsolidated 1D clay consolidation settlement (mm) and allowable limit DCR.",
+      "parent_id": "domains.civil",
+      "callable_path": "ple_coder.leaves.civil.footing_settlement:run",
+      "contract": {
+        "params": [
+          {
+            "name": "footing_width_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Footing width B in meters.",
+            "min_value": 0.1,
+            "unit": "m"
+          },
+          {
+            "name": "net_bearing_kpa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Net applied bearing pressure in kPa.",
+            "min_value": 0.0,
+            "unit": "kPa"
+          },
+          {
+            "name": "clay_thickness_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Compressible clay layer thickness H0 in meters.",
+            "min_value": 0.05,
+            "unit": "m"
+          },
+          {
+            "name": "initial_void_ratio",
+            "expected_type": "float",
+            "required": true,
+            "description": "Initial void ratio e0.",
+            "min_value": 0.05
+          },
+          {
+            "name": "compression_index_cc",
+            "expected_type": "float",
+            "required": true,
+            "description": "Virgin compression index Cc.",
+            "min_value": 0.001
+          },
+          {
+            "name": "initial_eff_stress_kpa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Initial effective vertical stress sigma'_0 at clay mid-depth in kPa.",
+            "min_value": 1.0,
+            "unit": "kPa"
+          },
+          {
+            "name": "stress_increment_kpa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Mid-layer stress increment delta_sigma in kPa.",
+            "min_value": 0.0,
+            "unit": "kPa"
+          },
+          {
+            "name": "recompression_index_cr",
+            "expected_type": "float",
+            "required": false,
+            "description": "Recompression index Cr (default 0.2*Cc).",
+            "min_value": 0.0
+          },
+          {
+            "name": "preconsolidation_kpa",
+            "expected_type": "float",
+            "required": false,
+            "description": "Preconsolidation pressure sigma'_p in kPa.",
+            "min_value": 1.0,
+            "unit": "kPa"
+          },
+          {
+            "name": "elastic_modulus_kpa",
+            "expected_type": "float",
+            "required": false,
+            "description": "Soil elastic modulus Es in kPa (default 15000).",
+            "min_value": 100.0,
+            "unit": "kPa"
+          },
+          {
+            "name": "allowable_settlement_mm",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowable total settlement in mm (default 25.4).",
+            "min_value": 1.0,
+            "unit": "mm"
+          }
+        ],
+        "returns": "elastic_settlement_mm, consolidation_settlement_mm, total_settlement_mm, settlement_dcr, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "civil",
+        "geotechnical",
+        "footing",
+        "settlement",
+        "clay",
+        "consolidation"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil.manning_pipe_flow",
+      "kind": "leaf",
+      "title": "Manning Stormwater Pipe Capacity & Velocity Checker",
+      "summary": "Computes full-flow capacity, hydraulic radius, velocity, and capacity/cleansing/scour compliance for circular drainage pipes via Manning's equation (SI).",
+      "parent_id": "domains.civil",
+      "callable_path": "ple_coder.leaves.civil.manning_pipe_flow:run",
+      "contract": {
+        "params": [
+          {
+            "name": "diameter_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Internal circular pipe diameter in meters.",
+            "min_value": 0.05,
+            "unit": "m"
+          },
+          {
+            "name": "slope",
+            "expected_type": "float",
+            "required": true,
+            "description": "Pipe invert slope (m/m).",
+            "min_value": 1e-06
+          },
+          {
+            "name": "manning_n",
+            "expected_type": "float",
+            "required": true,
+            "description": "Manning roughness coefficient n (e.g., 0.013 for concrete).",
+            "min_value": 0.005,
+            "max_value": 0.1
+          },
+          {
+            "name": "design_flow_m3_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design peak runoff flow in m^3/s.",
+            "min_value": 0.0,
+            "unit": "m3/s"
+          },
+          {
+            "name": "min_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum self-cleansing velocity (default 0.6 m/s).",
+            "min_value": 0.0,
+            "unit": "m/s"
+          },
+          {
+            "name": "max_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum scouring velocity (default 4.5 m/s).",
+            "min_value": 0.5,
+            "unit": "m/s"
+          }
+        ],
+        "returns": "full_capacity_m3_s, velocities, capacity_utilization, and compliance booleans.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "civil",
+        "manning",
+        "pipe",
+        "drainage",
+        "hydraulics"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil.retaining_wall_stability",
+      "kind": "leaf",
+      "title": "Cantilever Retaining-Wall / Shoring Rankine Stability & Bearing Checker",
+      "summary": "Computes Rankine Ka/Kp earth pressures, active lateral thrust, sliding FS >= 1.5, overturning FS >= 2.0, middle-third eccentricity, and toe bearing pressure (Theorem 68).",
+      "parent_id": "domains.civil",
+      "callable_path": "ple_coder.leaves.civil.retaining_wall_stability:run",
+      "contract": {
+        "params": [
+          {
+            "name": "wall_height_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Retained soil height H in feet.",
+            "min_value": 0.5,
+            "unit": "ft"
+          },
+          {
+            "name": "base_width_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Footing base width B in feet.",
+            "min_value": 0.5,
+            "unit": "ft"
+          },
+          {
+            "name": "backfill_unit_weight_pcf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Backfill unit weight gamma in pcf.",
+            "min_value": 50.0,
+            "unit": "pcf"
+          },
+          {
+            "name": "friction_angle_deg",
+            "expected_type": "float",
+            "required": true,
+            "description": "Backfill internal friction angle phi in degrees.",
+            "min_value": 5.0,
+            "max_value": 50.0,
+            "unit": "deg"
+          },
+          {
+            "name": "total_vertical_weight_plf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Total vertical stabilizing weight (wall + backfill on heel) per foot.",
+            "min_value": 1.0,
+            "unit": "plf"
+          },
+          {
+            "name": "resisting_moment_ft_lb_per_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Resisting stabilizing moment about toe in ft-lb/ft.",
+            "min_value": 1.0
+          },
+          {
+            "name": "allowable_bearing_psf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Allowable soil bearing pressure in psf.",
+            "min_value": 100.0,
+            "unit": "psf"
+          },
+          {
+            "name": "surcharge_psf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Uniform surface surcharge q in psf (default 0).",
+            "min_value": 0.0,
+            "unit": "psf"
+          },
+          {
+            "name": "base_friction_coeff",
+            "expected_type": "float",
+            "required": false,
+            "description": "Soil-concrete base friction coefficient mu (default 0.45).",
+            "min_value": 0.1
+          }
+        ],
+        "returns": "ka, active_thrust_plf, fs_sliding, fs_overturning, eccentricity_ft, middle_third_ok, q_max_psf, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "civil",
+        "geotechnical",
+        "retaining-wall",
+        "shoring",
+        "rankine",
+        "sliding",
+        "overturning",
+        "bearing"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil.spillway_hydraulics",
+      "kind": "leaf",
+      "title": "Emergency Broad-Crested Spillway Discharge & Freeboard Checker",
+      "summary": "Computes broad-crested weir capacity Q = C_w L H^(3/2), required head for peak inflow, critical depth/velocity, and dam crest freeboard compliance (Theorem 49).",
+      "parent_id": "domains.civil",
+      "callable_path": "ple_coder.leaves.civil.spillway_hydraulics:run",
+      "contract": {
+        "params": [
+          {
+            "name": "weir_length_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Effective spillway crest length L in meters.",
+            "min_value": 0.1,
+            "unit": "m"
+          },
+          {
+            "name": "design_head_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design total head H above weir crest in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "peak_inflow_m3_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design peak flood inflow in m^3/s.",
+            "min_value": 0.0,
+            "unit": "m3/s"
+          },
+          {
+            "name": "crest_height_above_weir_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Embankment crest height above spillway weir crest in meters.",
+            "min_value": 0.05,
+            "unit": "m"
+          },
+          {
+            "name": "weir_coeff_si",
+            "expected_type": "float",
+            "required": false,
+            "description": "SI broad-crested weir discharge coefficient C_w (default 1.70).",
+            "min_value": 0.5
+          },
+          {
+            "name": "min_freeboard_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum required freeboard in meters (default 0.30).",
+            "min_value": 0.0,
+            "unit": "m"
+          }
+        ],
+        "returns": "discharge_capacity_m3_s, required_head_m, actual_freeboard_m, capacity_dcr, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "civil",
+        "spillway",
+        "weir",
+        "dam",
+        "hydraulics",
+        "freeboard",
+        "flood"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical",
+      "kind": "branch",
+      "title": "Electrical Engineering Skills",
+      "summary": "Power distribution, NEC 310.15 ampacity derating, voltage drop, IEEE 1547 feeder hosting capacity, 3-phase short-circuit AIC, and transformer sizing leaves (b=5).",
+      "parent_id": "domains",
+      "children": [
+        "domains.electrical.voltage_drop",
+        "domains.electrical.cable_ampacity_derating",
+        "domains.electrical.feeder_capacity_check",
+        "domains.electrical.short_circuit_fault_current",
+        "domains.electrical.transformer_sizing_and_losses"
+      ],
+      "tags": [
+        "electrical",
+        "nec",
+        "power",
+        "feeder",
+        "cable",
+        "solar",
+        "hosting",
+        "fault",
+        "aic",
+        "transformer"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical.cable_ampacity_derating",
+      "kind": "leaf",
+      "title": "NEC 310.15 Cable Ampacity Derating & Voltage-Drop Checker",
+      "summary": "Computes ambient-temperature and conduit/duct-bank bundling derated ampacity coupled with NEC voltage drop for LV/MV cable sizing.",
+      "parent_id": "domains.electrical",
+      "callable_path": "ple_coder.leaves.electrical.cable_ampacity_derating:run",
+      "contract": {
+        "params": [
+          {
+            "name": "base_ampacity_a",
+            "expected_type": "float",
+            "required": true,
+            "description": "Base NEC Table 310.16 ampacity in Amperes.",
+            "min_value": 1.0,
+            "unit": "A"
+          },
+          {
+            "name": "load_current_a",
+            "expected_type": "float",
+            "required": true,
+            "description": "Circuit load current in Amperes.",
+            "min_value": 0.0,
+            "unit": "A"
+          },
+          {
+            "name": "one_way_length_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "One-way cable length in meters.",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "conductor_area_mm2",
+            "expected_type": "float",
+            "required": true,
+            "description": "Conductor area in mm^2.",
+            "min_value": 0.01,
+            "unit": "mm2"
+          },
+          {
+            "name": "system_voltage_v",
+            "expected_type": "float",
+            "required": true,
+            "description": "Nominal system voltage in Volts.",
+            "min_value": 1.0,
+            "unit": "V"
+          },
+          {
+            "name": "ambient_temp_c",
+            "expected_type": "float",
+            "required": false,
+            "description": "Ambient temperature in C (default 30)."
+          },
+          {
+            "name": "insulation_rating_c",
+            "expected_type": "float",
+            "required": false,
+            "description": "Insulation temperature rating in C (default 75)."
+          },
+          {
+            "name": "num_current_carrying",
+            "expected_type": "int",
+            "required": false,
+            "description": "Number of current-carrying conductors in raceway (default 3).",
+            "min_value": 1
+          },
+          {
+            "name": "continuous_load",
+            "expected_type": "bool",
+            "required": false,
+            "description": "Apply 125% continuous duty factor (default true)."
+          },
+          {
+            "name": "phases",
+            "expected_type": "int",
+            "required": false,
+            "description": "Phases (1 or 3, default 3).",
+            "allowed_values": [
+              1,
+              3
+            ]
+          },
+          {
+            "name": "material",
+            "expected_type": "str",
+            "required": false,
+            "description": "Conductor material (default copper).",
+            "allowed_values": [
+              "copper",
+              "aluminum"
+            ]
+          },
+          {
+            "name": "max_drop_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum allowed voltage drop % (default 3.0).",
+            "min_value": 0.1
+          }
+        ],
+        "returns": "adjusted_ampacity_a, required_ampacity_a, ampacity_dcr, voltage_drop_pct, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "electrical",
+        "cable",
+        "ampacity",
+        "derating",
+        "nec",
+        "ductbank"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical.feeder_capacity_check",
+      "kind": "leaf",
+      "title": "Feeder Hosting Capacity, Thermal & IEEE 1547 Voltage-Rise Checker",
+      "summary": "Computes net 3-phase feeder current, thermal utilization DCR, steady-state PV/DER voltage rise %, and estimated active-power hosting capacity (Theorem 52).",
+      "parent_id": "domains.electrical",
+      "callable_path": "ple_coder.leaves.electrical.feeder_capacity_check:run",
+      "contract": {
+        "params": [
+          {
+            "name": "active_power_kw",
+            "expected_type": "float",
+            "required": true,
+            "description": "Proposed DER/generator active power injection in kW."
+          },
+          {
+            "name": "system_voltage_kv",
+            "expected_type": "float",
+            "required": true,
+            "description": "Nominal 3-phase line-to-line feeder voltage in kV.",
+            "min_value": 0.1,
+            "unit": "kV"
+          },
+          {
+            "name": "feeder_resistance_ohm",
+            "expected_type": "float",
+            "required": true,
+            "description": "Positive-sequence feeder resistance R from substation to POI in ohms.",
+            "min_value": 0.0,
+            "unit": "ohm"
+          },
+          {
+            "name": "feeder_reactance_ohm",
+            "expected_type": "float",
+            "required": true,
+            "description": "Positive-sequence feeder reactance X from substation to POI in ohms.",
+            "min_value": 0.0,
+            "unit": "ohm"
+          },
+          {
+            "name": "feeder_rated_ampacity_a",
+            "expected_type": "float",
+            "required": true,
+            "description": "Feeder thermal current rating in Amperes.",
+            "min_value": 1.0,
+            "unit": "A"
+          },
+          {
+            "name": "reactive_power_kvar",
+            "expected_type": "float",
+            "required": false,
+            "description": "Net reactive power injection (+ inductive / - absorbing) in kVAR (default 0)."
+          },
+          {
+            "name": "existing_load_kw",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum daytime existing feeder load offsetting reverse flow in kW (default 0).",
+            "min_value": 0.0
+          },
+          {
+            "name": "max_voltage_rise_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowable steady-state voltage rise % (default 3.0).",
+            "min_value": 0.1,
+            "unit": "%"
+          }
+        ],
+        "returns": "net_current_a, thermal_dcr, voltage_rise_pct, voltage_dcr, estimated_hosting_capacity_kw, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "electrical",
+        "feeder",
+        "hosting",
+        "solar",
+        "pv",
+        "ieee1547",
+        "voltage-rise"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical.short_circuit_fault_current",
+      "kind": "leaf",
+      "title": "3-Phase Short-Circuit Bolted Fault Current & Breaker AIC Checker",
+      "summary": "Computes utility + transformer + feeder Thevenin impedance, 3-phase symmetrical bolted fault current (kA), X/R ratio, and breaker AIC compliance (Theorem 60).",
+      "parent_id": "domains.electrical",
+      "callable_path": "ple_coder.leaves.electrical.short_circuit_fault_current:run",
+      "contract": {
+        "params": [
+          {
+            "name": "secondary_voltage_v",
+            "expected_type": "float",
+            "required": true,
+            "description": "Nominal 3-phase line-to-line secondary voltage in Volts.",
+            "min_value": 100.0,
+            "unit": "V"
+          },
+          {
+            "name": "transformer_kva",
+            "expected_type": "float",
+            "required": true,
+            "description": "Supply transformer kVA rating.",
+            "min_value": 5.0,
+            "unit": "kVA"
+          },
+          {
+            "name": "transformer_pct_z",
+            "expected_type": "float",
+            "required": true,
+            "description": "Transformer nameplate percent impedance %Z.",
+            "min_value": 0.5,
+            "unit": "%"
+          },
+          {
+            "name": "breaker_aic_ka",
+            "expected_type": "float",
+            "required": true,
+            "description": "Panel/breaker symmetrical interrupting rating AIC in kA.",
+            "min_value": 1.0,
+            "unit": "kA"
+          },
+          {
+            "name": "utility_sc_mva",
+            "expected_type": "float",
+            "required": false,
+            "description": "Upstream utility short-circuit MVA (default 500).",
+            "min_value": 1.0,
+            "unit": "MVA"
+          },
+          {
+            "name": "feeder_r_ohm",
+            "expected_type": "float",
+            "required": false,
+            "description": "Feeder resistance from transformer to fault bus in ohms (default 0).",
+            "min_value": 0.0,
+            "unit": "ohm"
+          },
+          {
+            "name": "feeder_x_ohm",
+            "expected_type": "float",
+            "required": false,
+            "description": "Feeder reactance from transformer to fault bus in ohms (default 0).",
+            "min_value": 0.0,
+            "unit": "ohm"
+          }
+        ],
+        "returns": "bolted_fault_current_ka, breaker_aic_ka, aic_dcr, x_over_r_total, z_total_ohm, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "electrical",
+        "short-circuit",
+        "fault-current",
+        "aic",
+        "breaker",
+        "transformer"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical.transformer_sizing_and_losses",
+      "kind": "leaf",
+      "title": "3-Phase Transformer Loading, Losses, Efficiency & Voltage Regulation Leaf",
+      "summary": "Computes transformer kVA loading DCR, no-load + load (I^2 R) losses, efficiency %, annual energy loss kWh, and impedance-based voltage regulation % (Theorem 69).",
+      "parent_id": "domains.electrical",
+      "callable_path": "ple_coder.leaves.electrical.transformer_sizing_and_losses:run",
+      "contract": {
+        "params": [
+          {
+            "name": "load_kva",
+            "expected_type": "float",
+            "required": true,
+            "description": "Applied 3-phase apparent load in kVA.",
+            "min_value": 0.0,
+            "unit": "kVA"
+          },
+          {
+            "name": "rated_kva",
+            "expected_type": "float",
+            "required": true,
+            "description": "Transformer nameplate rating in kVA.",
+            "min_value": 1.0,
+            "unit": "kVA"
+          },
+          {
+            "name": "no_load_loss_kw",
+            "expected_type": "float",
+            "required": true,
+            "description": "Core / no-load loss P0 in kW.",
+            "min_value": 0.0,
+            "unit": "kW"
+          },
+          {
+            "name": "full_load_copper_loss_kw",
+            "expected_type": "float",
+            "required": true,
+            "description": "Full-load winding copper loss Pcu in kW.",
+            "min_value": 0.0,
+            "unit": "kW"
+          },
+          {
+            "name": "power_factor",
+            "expected_type": "float",
+            "required": false,
+            "description": "Lagging load power factor (default 0.90).",
+            "min_value": 0.1,
+            "max_value": 1.0
+          },
+          {
+            "name": "pct_r",
+            "expected_type": "float",
+            "required": false,
+            "description": "Percent resistance %R (default 1.0).",
+            "min_value": 0.0,
+            "unit": "%"
+          },
+          {
+            "name": "pct_x",
+            "expected_type": "float",
+            "required": false,
+            "description": "Percent reactance %X (default 5.5).",
+            "min_value": 0.0,
+            "unit": "%"
+          },
+          {
+            "name": "max_loading_dcr",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum allowable continuous loading DCR (default 0.85).",
+            "min_value": 0.1
+          }
+        ],
+        "returns": "loading_dcr, total_loss_kw, efficiency_pct, annual_loss_kwh, voltage_regulation_pct, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "electrical",
+        "transformer",
+        "losses",
+        "efficiency",
+        "voltage-regulation",
+        "power"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical.voltage_drop",
+      "kind": "leaf",
+      "title": "NEC Conductor Voltage Drop Calculator",
+      "summary": "Computes 1-phase or 3-phase conductor voltage drop (V and %) and checks compliance against NEC branch (3%) or feeder (5%) limits.",
+      "parent_id": "domains.electrical",
+      "callable_path": "ple_coder.leaves.electrical.voltage_drop:run",
+      "contract": {
+        "params": [
+          {
+            "name": "current_a",
+            "expected_type": "float",
+            "required": true,
+            "description": "Load current in Amperes.",
+            "min_value": 0.0,
+            "unit": "A"
+          },
+          {
+            "name": "one_way_length_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "One-way circuit length in meters.",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "conductor_area_mm2",
+            "expected_type": "float",
+            "required": true,
+            "description": "Conductor cross-sectional area in mm^2.",
+            "min_value": 0.01,
+            "unit": "mm2"
+          },
+          {
+            "name": "system_voltage_v",
+            "expected_type": "float",
+            "required": true,
+            "description": "Nominal system voltage in Volts.",
+            "min_value": 1.0,
+            "unit": "V"
+          },
+          {
+            "name": "phases",
+            "expected_type": "int",
+            "required": true,
+            "description": "Number of phases (1 or 3).",
+            "allowed_values": [
+              1,
+              3
+            ]
+          },
+          {
+            "name": "material",
+            "expected_type": "str",
+            "required": false,
+            "description": "Conductor material (default copper).",
+            "allowed_values": [
+              "copper",
+              "aluminum"
+            ]
+          },
+          {
+            "name": "power_factor",
+            "expected_type": "float",
+            "required": false,
+            "description": "Load power factor in (0, 1] (default 1.0).",
+            "min_value": 0.01,
+            "max_value": 1.0
+          },
+          {
+            "name": "max_drop_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed maximum voltage drop percent (default 3.0).",
+            "min_value": 0.1,
+            "max_value": 20.0,
+            "unit": "%"
+          }
+        ],
+        "returns": "voltage_drop_v, voltage_drop_pct, compliant bool, margin_pct, and one_way_resistance_ohm.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "electrical",
+        "voltage",
+        "drop",
+        "nec",
+        "conductor"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical",
+      "kind": "branch",
+      "title": "Mechanical Engineering Skills",
+      "summary": "HVAC ductwork, cooling-water pipe flushing, cooling-tower heat rejection, psychrometric cooling coils, and life-cycle cost leaves (b=5).",
+      "parent_id": "domains",
+      "children": [
+        "domains.mechanical.duct_pressure_drop",
+        "domains.mechanical.cooling_lcc_analyzer",
+        "domains.mechanical.pipe_flushing_velocity",
+        "domains.mechanical.cooling_tower_heat_rejection",
+        "domains.mechanical.psychrometric_cooling_coil"
+      ],
+      "tags": [
+        "mechanical",
+        "hvac",
+        "fluid",
+        "duct",
+        "lcc",
+        "cooling",
+        "flushing",
+        "piping",
+        "tower",
+        "psychrometrics"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical.cooling_lcc_analyzer",
+      "kind": "leaf",
+      "title": "Heat-Rejection & Equipment Life-Cycle Cost (NPV/LCC) Analyzer",
+      "summary": "Computes exact discounted NPV life-cycle cost, escalated UPW factor, annual energy/water OPEX, and equivalent annual cost for HVAC/cooling alternatives.",
+      "parent_id": "domains.mechanical",
+      "callable_path": "ple_coder.leaves.mechanical.cooling_lcc_analyzer:run",
+      "contract": {
+        "params": [
+          {
+            "name": "capital_cost_usd",
+            "expected_type": "float",
+            "required": true,
+            "description": "Initial installed capital cost in USD.",
+            "min_value": 0.0
+          },
+          {
+            "name": "annual_electric_kwh",
+            "expected_type": "float",
+            "required": true,
+            "description": "Annual electrical consumption in kWh.",
+            "min_value": 0.0
+          },
+          {
+            "name": "electric_rate_usd_per_kwh",
+            "expected_type": "float",
+            "required": true,
+            "description": "Blended electricity tariff in USD/kWh.",
+            "min_value": 0.0
+          },
+          {
+            "name": "annual_water_kgal",
+            "expected_type": "float",
+            "required": false,
+            "description": "Annual make-up water consumption in kgal.",
+            "min_value": 0.0
+          },
+          {
+            "name": "water_rate_usd_per_kgal",
+            "expected_type": "float",
+            "required": false,
+            "description": "Water+sewer rate in USD/kgal.",
+            "min_value": 0.0
+          },
+          {
+            "name": "annual_maintenance_usd",
+            "expected_type": "float",
+            "required": false,
+            "description": "Annual O&M cost in USD.",
+            "min_value": 0.0
+          },
+          {
+            "name": "discount_rate",
+            "expected_type": "float",
+            "required": false,
+            "description": "Real discount rate (default 0.05).",
+            "min_value": 0.0001
+          },
+          {
+            "name": "escalation_rate",
+            "expected_type": "float",
+            "required": false,
+            "description": "Annual operating cost escalation rate (default 0.02).",
+            "min_value": 0.0
+          },
+          {
+            "name": "horizon_years",
+            "expected_type": "int",
+            "required": false,
+            "description": "Study period in years (default 20).",
+            "min_value": 1
+          },
+          {
+            "name": "salvage_value_usd",
+            "expected_type": "float",
+            "required": false,
+            "description": "End-of-horizon salvage value in USD.",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "annual_total_opex_usd, upw_factor, pv_opex_usd, npv_lcc_usd, and equivalent_annual_cost_usd.",
+        "safety_critical": false
+      },
+      "tags": [
+        "mechanical",
+        "cooling",
+        "lcc",
+        "npv",
+        "hvac",
+        "economics"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical.cooling_tower_heat_rejection",
+      "kind": "leaf",
+      "title": "Cooling Tower Heat Rejection & Make-Up Water Mass-Balance Leaf",
+      "summary": "Computes condenser-water heat rejection (BTU/h, tons, kW), range/approach feasibility, evaporation, drift, blowdown, and annual make-up water kgal (Theorem 59).",
+      "parent_id": "domains.mechanical",
+      "callable_path": "ple_coder.leaves.mechanical.cooling_tower_heat_rejection:run",
+      "contract": {
+        "params": [
+          {
+            "name": "flow_gpm",
+            "expected_type": "float",
+            "required": true,
+            "description": "Condenser water circulation flow rate in GPM.",
+            "min_value": 1.0,
+            "unit": "GPM"
+          },
+          {
+            "name": "entering_water_f",
+            "expected_type": "float",
+            "required": true,
+            "description": "Hot entering water temperature (EWT) in F.",
+            "unit": "F"
+          },
+          {
+            "name": "leaving_water_f",
+            "expected_type": "float",
+            "required": true,
+            "description": "Cold leaving water temperature (LWT) in F.",
+            "unit": "F"
+          },
+          {
+            "name": "ambient_wet_bulb_f",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design ambient wet-bulb temperature in F.",
+            "unit": "F"
+          },
+          {
+            "name": "cycles_of_concentration",
+            "expected_type": "float",
+            "required": false,
+            "description": "Water treatment cycles of concentration COC (default 4.0).",
+            "min_value": 1.1
+          },
+          {
+            "name": "drift_fraction",
+            "expected_type": "float",
+            "required": false,
+            "description": "Drift loss fraction of circulation flow (default 0.00005).",
+            "min_value": 0.0
+          },
+          {
+            "name": "min_approach_f",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum feasible wet-bulb approach in F (default 5.0).",
+            "min_value": 1.0,
+            "unit": "F"
+          },
+          {
+            "name": "operating_hours_per_yr",
+            "expected_type": "float",
+            "required": false,
+            "description": "Equivalent full-load operating hours/year (default 4000).",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "range_f, approach_f, heat_rejection_tons, evaporation_gpm, blowdown_gpm, makeup_gpm, annual_makeup_kgal, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "mechanical",
+        "cooling-tower",
+        "hvac",
+        "heat-rejection",
+        "makeup-water",
+        "blowdown"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical.duct_pressure_drop",
+      "kind": "leaf",
+      "title": "HVAC Duct Sizing & Pressure-Drop Calculator",
+      "summary": "Computes velocity, Reynolds number, Darcy-Weisbach friction factor, and pressure drop for circular or rectangular HVAC ducts in SI units.",
+      "parent_id": "domains.mechanical",
+      "callable_path": "ple_coder.leaves.mechanical.duct_pressure_drop:run",
+      "contract": {
+        "params": [
+          {
+            "name": "shape",
+            "expected_type": "str",
+            "required": true,
+            "description": "Duct cross-section shape.",
+            "allowed_values": [
+              "circular",
+              "rectangular"
+            ]
+          },
+          {
+            "name": "flow_m3_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Volumetric airflow rate in m^3/s.",
+            "min_value": 1e-06,
+            "unit": "m3/s"
+          },
+          {
+            "name": "length_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Duct run length in meters.",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "diameter_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Circular duct diameter in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "width_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Rectangular duct width in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "height_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Rectangular duct height in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "roughness_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Absolute wall roughness in meters (default 0.00015).",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "max_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed maximum air velocity (default 8.0 m/s).",
+            "min_value": 0.1,
+            "unit": "m/s"
+          },
+          {
+            "name": "max_pressure_drop_pa",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed maximum friction pressure drop (default 120.0 Pa).",
+            "min_value": 0.1,
+            "unit": "Pa"
+          }
+        ],
+        "returns": "Velocity, Reynolds number, friction factor, pressure_drop_pa, and compliance flags.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "mechanical",
+        "hvac",
+        "duct",
+        "pressure",
+        "velocity"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical.pipe_flushing_velocity",
+      "kind": "leaf",
+      "title": "Cooling-Water Pipe Flushing Velocity, Reynolds & Head-Loss Checker",
+      "summary": "Computes pipe flushing velocity (m/s & ft/s), turbulent Reynolds number, minimum flush pump flow (GPM), volume turnover time, and Darcy head loss (Theorem 51).",
+      "parent_id": "domains.mechanical",
+      "callable_path": "ple_coder.leaves.mechanical.pipe_flushing_velocity:run",
+      "contract": {
+        "params": [
+          {
+            "name": "pipe_id_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Pipe internal diameter in meters.",
+            "min_value": 0.005,
+            "unit": "m"
+          },
+          {
+            "name": "flow_m3_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Flushing volumetric flow rate in m^3/s.",
+            "min_value": 0.0,
+            "unit": "m3/s"
+          },
+          {
+            "name": "min_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum scouring/flushing velocity in m/s (default 1.5).",
+            "min_value": 0.1,
+            "unit": "m/s"
+          },
+          {
+            "name": "max_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum erosion-safe velocity in m/s (default 3.5).",
+            "min_value": 0.5,
+            "unit": "m/s"
+          },
+          {
+            "name": "min_reynolds",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum turbulent Reynolds number (default 4000).",
+            "min_value": 100.0
+          },
+          {
+            "name": "pipe_length_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Flushed circuit length in meters (default 100.0).",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "roughness_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Internal wall roughness in meters (default 0.000045).",
+            "min_value": 0.0,
+            "unit": "m"
+          }
+        ],
+        "returns": "velocity_m_s, velocity_ft_s, reynolds_number, required_min_flow_gpm, single_volume_flush_time_s, head_loss_m, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "mechanical",
+        "piping",
+        "flushing",
+        "cooling",
+        "velocity",
+        "reynolds",
+        "pump"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical.psychrometric_cooling_coil",
+      "kind": "leaf",
+      "title": "Moist-Air Psychrometrics & Cooling-Coil Load / Condensate Calculator",
+      "summary": "Computes humidity ratios, moist-air enthalpies, sensible/latent/total cooling-coil BTU/h & tons, sensible heat ratio (SHR), and condensate GPM (Theorem 67).",
+      "parent_id": "domains.mechanical",
+      "callable_path": "ple_coder.leaves.mechanical.psychrometric_cooling_coil:run",
+      "contract": {
+        "params": [
+          {
+            "name": "airflow_cfm",
+            "expected_type": "float",
+            "required": true,
+            "description": "Supply airflow rate in standard CFM.",
+            "min_value": 1.0,
+            "unit": "CFM"
+          },
+          {
+            "name": "entering_db_f",
+            "expected_type": "float",
+            "required": true,
+            "description": "Entering dry-bulb temperature in F.",
+            "unit": "F"
+          },
+          {
+            "name": "entering_rh_pct",
+            "expected_type": "float",
+            "required": true,
+            "description": "Entering relative humidity in %.",
+            "min_value": 0.0,
+            "max_value": 100.0,
+            "unit": "%"
+          },
+          {
+            "name": "leaving_db_f",
+            "expected_type": "float",
+            "required": true,
+            "description": "Leaving dry-bulb temperature in F.",
+            "unit": "F"
+          },
+          {
+            "name": "leaving_rh_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Leaving relative humidity in % (default 90).",
+            "min_value": 0.0,
+            "max_value": 100.0,
+            "unit": "%"
+          },
+          {
+            "name": "atm_pressure_psi",
+            "expected_type": "float",
+            "required": false,
+            "description": "Barometric atmospheric pressure in psia (default 14.696).",
+            "min_value": 8.0,
+            "unit": "psi"
+          }
+        ],
+        "returns": "sensible_load_btuh, latent_load_btuh, total_load_btuh, total_cooling_tons, sensible_heat_ratio, and condensate_gpm.",
+        "safety_critical": true
+      },
+      "tags": [
+        "mechanical",
+        "hvac",
+        "psychrometrics",
+        "cooling-coil",
+        "enthalpy",
+        "condensate",
+        "shr"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural",
+      "kind": "branch",
+      "title": "Structural Engineering Skills",
+      "summary": "Beam bending, SDI roof-diaphragm shear/drift, steel roof-deck design, ASCE 7 seismic ELF base shear, and ACI 318 concrete beam flexure/shear leaves (b=5).",
+      "parent_id": "domains",
+      "children": [
+        "domains.structural.beam_bending",
+        "domains.structural.diaphragm_shear",
+        "domains.structural.steel_deck_design",
+        "domains.structural.seismic_base_shear",
+        "domains.structural.concrete_beam_flexure"
+      ],
+      "tags": [
+        "structural",
+        "beam",
+        "diaphragm",
+        "deck",
+        "seismic",
+        "concrete",
+        "aci318",
+        "asce7"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural.beam_bending",
+      "kind": "leaf",
+      "title": "Simply-Supported Beam Bending & Deflection Checker",
+      "summary": "Computes max moment, shear, bending stress, deflection, and compliance ratios for a uniformly loaded simply-supported beam in SI units.",
+      "parent_id": "domains.structural",
+      "callable_path": "ple_coder.leaves.structural.beam_bending:run",
+      "contract": {
+        "params": [
+          {
+            "name": "span_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Clear span length in meters.",
+            "min_value": 0.001,
+            "unit": "m"
+          },
+          {
+            "name": "uniform_load_n_per_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Uniform distributed load in N/m.",
+            "min_value": 0.0,
+            "unit": "N/m"
+          },
+          {
+            "name": "section_modulus_m3",
+            "expected_type": "float",
+            "required": true,
+            "description": "Elastic section modulus S in m^3.",
+            "min_value": 1e-12,
+            "unit": "m3"
+          },
+          {
+            "name": "moment_of_inertia_m4",
+            "expected_type": "float",
+            "required": true,
+            "description": "Moment of inertia I in m^4.",
+            "min_value": 1e-12,
+            "unit": "m4"
+          },
+          {
+            "name": "youngs_modulus_pa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Young's modulus E in Pascals.",
+            "min_value": 1.0,
+            "unit": "Pa"
+          },
+          {
+            "name": "allowable_stress_pa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Allowable bending stress in Pascals.",
+            "min_value": 1.0,
+            "unit": "Pa"
+          },
+          {
+            "name": "deflection_limit_ratio",
+            "expected_type": "float",
+            "required": false,
+            "description": "Span-to-deflection denominator (default 360 for L/360).",
+            "min_value": 10.0
+          }
+        ],
+        "returns": "Moment, shear, bending stress, deflection, utilization ratios, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "structural",
+        "beam",
+        "bending",
+        "deflection",
+        "stress"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural.concrete_beam_flexure",
+      "kind": "leaf",
+      "title": "ACI 318 Rectangular Concrete Beam Flexure & One-Way Shear Checker",
+      "summary": "Computes Whitney stress-block depth, tensile strain, ACI 318 phi*Mn, As,min, concrete shear phi*Vc, and unity DCR checks (Theorem 58).",
+      "parent_id": "domains.structural",
+      "callable_path": "ple_coder.leaves.structural.concrete_beam_flexure:run",
+      "contract": {
+        "params": [
+          {
+            "name": "width_in",
+            "expected_type": "float",
+            "required": true,
+            "description": "Beam web width b in inches.",
+            "min_value": 1.0,
+            "unit": "in"
+          },
+          {
+            "name": "eff_depth_in",
+            "expected_type": "float",
+            "required": true,
+            "description": "Effective depth d to tension steel centroid in inches.",
+            "min_value": 1.0,
+            "unit": "in"
+          },
+          {
+            "name": "fc_psi",
+            "expected_type": "float",
+            "required": true,
+            "description": "Specified concrete compressive strength f'c in psi.",
+            "min_value": 2000.0,
+            "unit": "psi"
+          },
+          {
+            "name": "fy_psi",
+            "expected_type": "float",
+            "required": true,
+            "description": "Reinforcement yield strength fy in psi.",
+            "min_value": 20000.0,
+            "unit": "psi"
+          },
+          {
+            "name": "steel_area_in2",
+            "expected_type": "float",
+            "required": true,
+            "description": "Tension reinforcement area As in in^2.",
+            "min_value": 0.05,
+            "unit": "in2"
+          },
+          {
+            "name": "mu_kip_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Factored bending moment Mu in kip-ft.",
+            "min_value": 0.0,
+            "unit": "kip-ft"
+          },
+          {
+            "name": "vu_kips",
+            "expected_type": "float",
+            "required": false,
+            "description": "Factored shear Vu in kips (default 0).",
+            "min_value": 0.0,
+            "unit": "kips"
+          },
+          {
+            "name": "lambda_lw",
+            "expected_type": "float",
+            "required": false,
+            "description": "Lightweight concrete modification factor lambda (default 1.0).",
+            "min_value": 0.75,
+            "max_value": 1.0
+          }
+        ],
+        "returns": "phi_mn_kip_ft, flexure_dcr, tensile_strain_eps_t, tension_controlled, phi_vc_kips, as_min_in2, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "structural",
+        "concrete",
+        "aci318",
+        "beam",
+        "flexure",
+        "shear",
+        "rebar"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural.diaphragm_shear",
+      "kind": "leaf",
+      "title": "SDI/AISI Roof Diaphragm Shear, Chord & Drift Checker",
+      "summary": "Computes factored unit diaphragm shear (plf), chord tension/compression (kips), coupled flexural+web midspan deflection (in), and unity DCR.",
+      "parent_id": "domains.structural",
+      "callable_path": "ple_coder.leaves.structural.diaphragm_shear:run",
+      "contract": {
+        "params": [
+          {
+            "name": "span_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Diaphragm span L in feet.",
+            "min_value": 1.0,
+            "unit": "ft"
+          },
+          {
+            "name": "depth_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Diaphragm depth B parallel to load in feet.",
+            "min_value": 1.0,
+            "unit": "ft"
+          },
+          {
+            "name": "uniform_load_plf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Factored uniform lateral load w in plf.",
+            "min_value": 0.0,
+            "unit": "plf"
+          },
+          {
+            "name": "nominal_shear_plf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Nominal deck diaphragm shear strength Sn in plf.",
+            "min_value": 1.0,
+            "unit": "plf"
+          },
+          {
+            "name": "phi_shear",
+            "expected_type": "float",
+            "required": false,
+            "description": "Resistance factor phi_v (default 0.70).",
+            "min_value": 0.1,
+            "max_value": 1.0
+          },
+          {
+            "name": "chord_area_in2",
+            "expected_type": "float",
+            "required": false,
+            "description": "Perimeter chord area Ac in in^2 (default 4.0).",
+            "min_value": 0.1,
+            "unit": "in2"
+          },
+          {
+            "name": "chord_allowable_kips",
+            "expected_type": "float",
+            "required": false,
+            "description": "Design chord capacity in kips (default 100).",
+            "min_value": 1.0,
+            "unit": "kips"
+          },
+          {
+            "name": "g_prime_kip_per_in",
+            "expected_type": "float",
+            "required": false,
+            "description": "Effective shear stiffness G' in kip/in (default 25.0).",
+            "min_value": 0.5,
+            "unit": "kip/in"
+          },
+          {
+            "name": "allowable_drift_in",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowable midspan drift in inches (default 1.5).",
+            "min_value": 0.05,
+            "unit": "in"
+          }
+        ],
+        "returns": "end_reaction_kips, max_unit_shear_plf, chord_force_kips, delta_total_in, max_dcr, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "structural",
+        "diaphragm",
+        "wind",
+        "seismic",
+        "shear",
+        "chord",
+        "drift"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural.seismic_base_shear",
+      "kind": "leaf",
+      "title": "ASCE 7 Seismic ELF Base Shear, Story Forces & Diaphragm Fpx Leaf",
+      "summary": "Computes ASCE 7 seismic response coefficient Cs, total base shear V, vertical force distribution Fx, and story diaphragm design forces Fpx with equilibrium check (Theorem 57).",
+      "parent_id": "domains.structural",
+      "callable_path": "ple_coder.leaves.structural.seismic_base_shear:run",
+      "contract": {
+        "params": [
+          {
+            "name": "sds",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design spectral response acceleration parameter S_DS.",
+            "min_value": 0.001
+          },
+          {
+            "name": "sd1",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design spectral response acceleration parameter S_D1.",
+            "min_value": 0.001
+          },
+          {
+            "name": "r_factor",
+            "expected_type": "float",
+            "required": true,
+            "description": "Response modification coefficient R.",
+            "min_value": 1.0
+          },
+          {
+            "name": "period_t_sec",
+            "expected_type": "float",
+            "required": true,
+            "description": "Fundamental structural period T in seconds.",
+            "min_value": 0.01,
+            "unit": "s"
+          },
+          {
+            "name": "story_weights_kips",
+            "expected_type": "list",
+            "required": true,
+            "description": "List of story seismic weights w_x in kips (bottom to top)."
+          },
+          {
+            "name": "story_heights_ft",
+            "expected_type": "list",
+            "required": true,
+            "description": "List of story elevations h_x above base in feet (bottom to top)."
+          },
+          {
+            "name": "importance_ie",
+            "expected_type": "float",
+            "required": false,
+            "description": "Seismic importance factor I_e (default 1.0).",
+            "min_value": 0.5
+          },
+          {
+            "name": "tl_sec",
+            "expected_type": "float",
+            "required": false,
+            "description": "Long-period transition period T_L in seconds (default 8.0).",
+            "min_value": 1.0,
+            "unit": "s"
+          }
+        ],
+        "returns": "cs, base_shear_kips, story_forces_kips, diaphragm_forces_kips, and equilibrium_error_kips.",
+        "safety_critical": true
+      },
+      "tags": [
+        "structural",
+        "seismic",
+        "asce7",
+        "elf",
+        "base-shear",
+        "diaphragm",
+        "fpx"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural.steel_deck_design",
+      "kind": "leaf",
+      "title": "Steel Roof Deck Gravity, Uplift & Diaphragm Checker",
+      "summary": "Checks steel roof deck gravity bending, live-load deflection, wind uplift, diaphragm unit shear, and zone installed cost across span conditions.",
+      "parent_id": "domains.structural",
+      "callable_path": "ple_coder.leaves.structural.steel_deck_design:run",
+      "contract": {
+        "params": [
+          {
+            "name": "joist_spacing_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Joist clear span spacing in feet.",
+            "min_value": 1.0,
+            "unit": "ft"
+          },
+          {
+            "name": "gravity_load_psf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Factored or ASD gravity load in psf.",
+            "min_value": 0.0,
+            "unit": "psf"
+          },
+          {
+            "name": "moment_capacity_ft_lb_per_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Deck moment capacity in ft-lb/ft.",
+            "min_value": 1.0
+          },
+          {
+            "name": "moment_of_inertia_in4_per_ft",
+            "expected_type": "float",
+            "required": true,
+            "description": "Deck effective moment of inertia in in^4/ft.",
+            "min_value": 0.001
+          },
+          {
+            "name": "design_shear_capacity_plf",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design diaphragm shear capacity in plf.",
+            "min_value": 1.0,
+            "unit": "plf"
+          },
+          {
+            "name": "live_load_psf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Unfactored live load in psf (default 20).",
+            "min_value": 0.0,
+            "unit": "psf"
+          },
+          {
+            "name": "uplift_load_psf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Net wind uplift load in psf (default 0).",
+            "min_value": 0.0,
+            "unit": "psf"
+          },
+          {
+            "name": "diaphragm_shear_plf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Applied diaphragm unit shear in plf (default 0).",
+            "min_value": 0.0,
+            "unit": "plf"
+          },
+          {
+            "name": "uplift_capacity_psf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Deck fastener uplift capacity in psf (default 60).",
+            "min_value": 1.0,
+            "unit": "psf"
+          },
+          {
+            "name": "span_condition",
+            "expected_type": "str",
+            "required": false,
+            "description": "Continuous span condition (default triple).",
+            "allowed_values": [
+              "single",
+              "double",
+              "triple"
+            ]
+          },
+          {
+            "name": "zone_area_sf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Zone roof area in sq ft (default 1000).",
+            "min_value": 0.0,
+            "unit": "sf"
+          },
+          {
+            "name": "unit_cost_usd_per_sf",
+            "expected_type": "float",
+            "required": false,
+            "description": "Installed deck cost in USD/sf (default 3.50).",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "bending_dcr, deflection_dcr, shear_dcr, uplift_dcr, max_dcr, zone_installed_cost_usd, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "structural",
+        "roof",
+        "deck",
+        "gravity",
+        "uplift",
+        "diaphragm",
+        "cost"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "root",
+      "kind": "branch",
+      "title": "PLE-Coder Trunk: Physical Engineering Skill Tree",
+      "summary": "Core protocol: (1) Inventory & parse workspace artifacts via shared modality leaves, (2) Descend the relevant discipline branch for deterministic physics/code calculations, (3) Clear all hard safety gates via verify before optimizing economics.",
+      "parent_id": null,
+      "children": [
+        "shared",
+        "verify",
+        "domains"
+      ],
+      "guardrail_lessons": [
+        "Always run verify.safety_gate_checker on all hard limits before finish."
+      ],
+      "tags": [
+        "trunk",
+        "protocol"
+      ],
+      "stats": {
+        "visits": 13,
+        "successes": 4,
+        "total_reward": 0.099999
+      }
+    },
+    {
+      "node_id": "shared",
+      "kind": "branch",
+      "title": "Cross-Cutting File-Modality & Unit Utilities",
+      "summary": "High-frequency discipline-agnostic leaves at shallow depth 2 (Theorem 14) for workspace triage, unit conversion, CSV schedules, DXF CAD clash inspection, and specification extraction (b=5).",
+      "parent_id": "root",
+      "children": [
+        "shared.workspace_manifest",
+        "shared.unit_converter",
+        "shared.csv_schedule_auditor",
+        "shared.dxf_geometry_inspector",
+        "shared.spec_text_extractor"
+      ],
+      "tags": [
+        "shared",
+        "utilities",
+        "files",
+        "units"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.csv_schedule_auditor",
+      "kind": "leaf",
+      "title": "CSV/TSV Engineering Schedule Auditor",
+      "summary": "Audits panel schedules, BOMs, and load CSVs on disk, computing exact column totals, grouped aggregates, and corrupt-cell checks with high context compression.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.csv_schedule_auditor:run",
+      "contract": {
+        "params": [
+          {
+            "name": "file_path",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to CSV/TSV file on disk."
+          },
+          {
+            "name": "numeric_columns",
+            "expected_type": "list",
+            "required": true,
+            "description": "List of numeric column names to validate and aggregate."
+          },
+          {
+            "name": "group_by",
+            "expected_type": "str",
+            "required": false,
+            "description": "Optional categorical column name for grouped totals."
+          },
+          {
+            "name": "strict",
+            "expected_type": "bool",
+            "required": false,
+            "description": "If true (default), raise ContractError on any non-numeric cell."
+          },
+          {
+            "name": "delimiter",
+            "expected_type": "str",
+            "required": false,
+            "description": "Column delimiter (default ',')."
+          }
+        ],
+        "returns": "Row count, per-column sum/min/max/mean, optional grouped_sums, and compression_ratio.",
+        "safety_critical": true
+      },
+      "tags": [
+        "csv",
+        "schedule",
+        "spreadsheet",
+        "audit"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.dxf_geometry_inspector",
+      "kind": "leaf",
+      "title": "ASCII DXF Geometry & 2D Clash Inspector",
+      "summary": "Parses ASCII DXF ENTITIES sections (LINE, LWPOLYLINE, CIRCLE, TEXT), computes per-layer lengths/bounding boxes, and performs exact 2D clash detection between layers.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.dxf_geometry_inspector:run",
+      "contract": {
+        "params": [
+          {
+            "name": "file_path",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to ASCII DXF file on disk."
+          },
+          {
+            "name": "clash_layer_a",
+            "expected_type": "str",
+            "required": false,
+            "description": "Optional first layer name for 2D clash detection."
+          },
+          {
+            "name": "clash_layer_b",
+            "expected_type": "str",
+            "required": false,
+            "description": "Optional second layer name for 2D clash detection."
+          },
+          {
+            "name": "min_clearance",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum required clearance distance between clash layers (default 0.0).",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "Layer entity counts, linear lengths, bounding box, optional clash_audit, and compression_ratio.",
+        "safety_critical": true
+      },
+      "tags": [
+        "dxf",
+        "cad",
+        "geometry",
+        "clash"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.project_requirements_miner",
+      "kind": "leaf",
+      "title": "Multi-Document Project Requirements & Normative Clause Miner",
+      "summary": "Scans all PDF, DOCX, XLSX, CSV, TXT, and MD files under project/ in a single pass, extracting deduplicated normative requirements with exact source citations and numeric thresholds (Theorem 65).",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.shared.project_requirements_miner:run",
+      "contract": {
+        "params": [
+          {
+            "name": "root_dir",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to project/ directory containing specification and reference documents."
+          },
+          {
+            "name": "max_requirements",
+            "expected_type": "int",
+            "required": false,
+            "description": "Maximum number of deduplicated requirements to return (default 80).",
+            "min_value": 1,
+            "max_value": 300
+          }
+        ],
+        "returns": "files_scanned, requirement_count, compression_ratio, and cited requirements list.",
+        "safety_critical": false
+      },
+      "tags": [
+        "shared",
+        "requirements",
+        "register",
+        "spec",
+        "pdf",
+        "docx",
+        "xlsx",
+        "citations"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.spec_text_extractor",
+      "kind": "leaf",
+      "title": "Specification & Code-Limit Extractor",
+      "summary": "Extracts explicit numerical engineering limits (<=, >=, max, min, L/360) and line citations from project specification documents.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.spec_text_extractor:run",
+      "contract": {
+        "params": [
+          {
+            "name": "file_path",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to specification text/markdown file."
+          },
+          {
+            "name": "keywords",
+            "expected_type": "list",
+            "required": false,
+            "description": "Optional lowercase keyword filter list."
+          }
+        ],
+        "returns": "Extracted constraint list, deflection limits, and compression_ratio.",
+        "safety_critical": false
+      },
+      "tags": [
+        "spec",
+        "code",
+        "limits",
+        "text"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.unit_converter",
+      "kind": "leaf",
+      "title": "Dimensionally Safe Unit Converter",
+      "summary": "Converts physical quantities across SI and Imperial units (length, area, force, pressure, power, flow_rate, temperature) and rejects cross-dimension errors.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.unit_converter:run",
+      "contract": {
+        "params": [
+          {
+            "name": "value",
+            "expected_type": "float",
+            "required": true,
+            "description": "Numeric quantity to convert."
+          },
+          {
+            "name": "from_unit",
+            "expected_type": "str",
+            "required": true,
+            "description": "Source unit symbol (e.g., ft, ksi, cfm, F)."
+          },
+          {
+            "name": "to_unit",
+            "expected_type": "str",
+            "required": true,
+            "description": "Target unit symbol in the same physical dimension."
+          }
+        ],
+        "returns": "Converted value, dimension family, and canonical SI value.",
+        "safety_critical": true
+      },
+      "tags": [
+        "units",
+        "conversion",
+        "si",
+        "imperial",
+        "dimensional"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.workspace_manifest",
+      "kind": "leaf",
+      "title": "Workspace Manifest Scanner",
+      "summary": "Inventories all files, extensions, and byte sizes inside a project workspace directory.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.workspace_manifest:run",
+      "contract": {
+        "params": [
+          {
+            "name": "root_dir",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to project workspace root directory."
+          },
+          {
+            "name": "max_entries",
+            "expected_type": "int",
+            "required": false,
+            "description": "Maximum number of file records to return.",
+            "min_value": 1,
+            "max_value": 5000
+          }
+        ],
+        "returns": "File counts, extension histogram, total bytes, and sorted entry list.",
+        "safety_critical": false
+      },
+      "tags": [
+        "workspace",
+        "files",
+        "inventory"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify",
+      "kind": "branch",
+      "title": "Safety-Gate, Requirements Mining & Compliance Verification",
+      "summary": "Mandatory hard-constraint verifiers, cost-ordered catalog optimizer, physics conservation auditor, project requirements miner, and register completeness checker (b=5, depth 2).",
+      "parent_id": "root",
+      "children": [
+        "verify.safety_gate_checker",
+        "verify.catalog_pareto_optimizer",
+        "verify.physics_conservation_checker",
+        "verify.register_completeness_checker",
+        "shared.project_requirements_miner"
+      ],
+      "tags": [
+        "verify",
+        "safety",
+        "compliance",
+        "audit",
+        "optimize",
+        "conservation",
+        "register",
+        "requirements"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify.catalog_pareto_optimizer",
+      "kind": "leaf",
+      "title": "Cost-Ordered Economic Catalog Optimizer",
+      "summary": "Finds the provably minimum-cost safe design across catalog candidates via Cost-Ordered Short-Circuit Scan (Theorem 18, exact even on non-monotone catalogs).",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.verify.catalog_pareto_optimizer:run",
+      "contract": {
+        "params": [
+          {
+            "name": "candidates",
+            "expected_type": "list",
+            "required": true,
+            "description": "Non-empty list of dicts with keys: label (str), cost (float > 0), and either safe (bool) or checks (list)."
+          }
+        ],
+        "returns": "optimal_label, optimal_cost, safety_gate_passed, candidates_checked, and optimality_certificate.",
+        "safety_critical": true
+      },
+      "tags": [
+        "optimize",
+        "economic",
+        "catalog",
+        "pareto",
+        "cost",
+        "verify"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify.physics_conservation_checker",
+      "kind": "leaf",
+      "title": "Universal Physics Conservation & Static Equilibrium Auditor",
+      "summary": "Verifies static force/moment equilibrium residuals, mass/energy/current conservation balances, and unity DCR <= 1.0 before finalization (Theorem 40).",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.verify.physics_conservation_checker:run",
+      "contract": {
+        "params": [
+          {
+            "name": "forces",
+            "expected_type": "list",
+            "required": false,
+            "description": "Signed force terms expected to sum to 0."
+          },
+          {
+            "name": "moments",
+            "expected_type": "list",
+            "required": false,
+            "description": "Signed moment terms expected to sum to 0."
+          },
+          {
+            "name": "inflows",
+            "expected_type": "list",
+            "required": false,
+            "description": "Mass/energy/current inflows expected to balance outflows."
+          },
+          {
+            "name": "outflows",
+            "expected_type": "list",
+            "required": false,
+            "description": "Mass/energy/current outflows expected to balance inflows."
+          },
+          {
+            "name": "dcr_checks",
+            "expected_type": "list",
+            "required": false,
+            "description": "List of dicts {name, demand, capacity} verifying demand/capacity <= 1.0."
+          },
+          {
+            "name": "rel_tol",
+            "expected_type": "float",
+            "required": false,
+            "description": "Relative equilibrium/balance tolerance (default 0.01).",
+            "min_value": 1e-06,
+            "max_value": 0.5
+          }
+        ],
+        "returns": "conservation_passed bool, violation_count, violations list, and normalized residual metrics.",
+        "safety_critical": true
+      },
+      "tags": [
+        "verify",
+        "physics",
+        "equilibrium",
+        "conservation",
+        "balance",
+        "dcr"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify.register_completeness_checker",
+      "kind": "leaf",
+      "title": "Requirements / Compliance Register Completeness & Citation Auditor",
+      "summary": "Verifies register cardinality (>= min_required_rows), unique IDs, source-document citation coverage, quantified limits, and compliance status before packaging (Theorem 66).",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.verify.register_completeness_checker:run",
+      "contract": {
+        "params": [
+          {
+            "name": "entries",
+            "expected_type": "list",
+            "required": true,
+            "description": "List of register row dicts with keys like req_id, source/citation, value/limit, status."
+          },
+          {
+            "name": "min_required_rows",
+            "expected_type": "int",
+            "required": false,
+            "description": "Minimum required distinct register entries (default 8).",
+            "min_value": 1
+          },
+          {
+            "name": "min_citation_ratio",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum fraction of rows carrying a non-empty source citation (default 0.70).",
+            "min_value": 0.0,
+            "max_value": 1.0
+          }
+        ],
+        "returns": "row_count, citation_ratio, quantified_ratio, status_ratio, violations, and register_passed bool.",
+        "safety_critical": true
+      },
+      "tags": [
+        "verify",
+        "register",
+        "compliance",
+        "requirements",
+        "traceability",
+        "audit"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify.safety_gate_checker",
+      "kind": "leaf",
+      "title": "Hard Safety-Gate Evaluator",
+      "summary": "Evaluates a list of engineering constraints (actual vs. limit) and returns binary gate indicator S_x in {0,1}, failing items, and minimum relative margin.",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.verify.safety_gate_checker:run",
+      "contract": {
+        "params": [
+          {
+            "name": "checks",
+            "expected_type": "list",
+            "required": true,
+            "description": "Non-empty list of dicts with keys: name, actual, limit, operator (<=,<,>=,>), optional unit."
+          }
+        ],
+        "returns": "safety_gate_passed bool, safety_gate_indicator (0/1), failing_checks, and per-check margins.",
+        "safety_critical": true
+      },
+      "tags": [
+        "safety",
+        "gate",
+        "constraints",
+        "margin"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    }
+  ]
+}

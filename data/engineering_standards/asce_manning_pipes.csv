@@ -1,0 +1,13 @@
+material,condition,n_min,n_typical,n_max
+PVC,smooth_wall,0.009,0.010,0.011
+HDPE,smooth_lined,0.009,0.010,0.012
+Ductile_Iron,cement_lined,0.010,0.012,0.015
+RCP,smooth_forms,0.011,0.012,0.014
+RCP,standard_concrete,0.011,0.013,0.017
+VCP,standard_sewer,0.011,0.014,0.017
+Ductile_Iron,uncoated,0.011,0.014,0.016
+RCP,monolithic_rough,0.015,0.016,0.017
+CMP,helical_corrugated,0.011,0.016,0.023
+CMP,paved_invert,0.018,0.020,0.022
+HDPE,corrugated_interior,0.018,0.022,0.025
+CMP,annular_corrugated,0.021,0.024,0.030

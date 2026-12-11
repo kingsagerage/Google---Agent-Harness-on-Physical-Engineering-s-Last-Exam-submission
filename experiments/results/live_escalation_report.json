@@ -1,0 +1,66 @@
+{
+  "status": "completed_tier1_and_partial_tier2_before_free_tier_daily_quota_500_rpd",
+  "tier1_model": "gemini-3.1-flash-lite",
+  "tier2_models_attempted": [
+    "gemini-3.5-flash (20/20 RPD exhausted)",
+    "gemini-3-flash-preview (20/20 RPD exhausted after elec_nec_01)",
+    "gemma-4-31b-it / gemma-4-26b-a4b-it (free-tier 503/timeout congestion)",
+    "gemini-3.1-flash-lite + evolved_tree + pre_finish_gate (2/2 rescued at 1.000 before 500/500 RPD exhausted)"
+  ],
+  "total_tasks": 12,
+  "domains": [
+    "structural",
+    "electrical",
+    "mechanical",
+    "civil",
+    "geotechnical",
+    "thermal"
+  ],
+  "tier1_safety_pass_rate": 0.4167,
+  "tier1_mean_reward": 0.3259,
+  "sleep_guardrails_injected": 9,
+  "escalated_task_ids": [
+    "elec_nec_01",
+    "elec_nec_02",
+    "mech_hvac_01",
+    "mech_hvac_02",
+    "civil_storm_01",
+    "civil_storm_02",
+    "therm_env_02"
+  ],
+  "tier2_completed_before_500_rpd_cap": [
+    {
+      "task_id": "elec_nec_01",
+      "discipline": "electrical",
+      "steps": 11,
+      "safe": true,
+      "reward": 1.0,
+      "leaves": [
+        "domains.electrical.voltage_drop"
+      ],
+      "tier1_reward": 0.0
+    },
+    {
+      "task_id": "elec_nec_02",
+      "discipline": "electrical",
+      "steps": 12,
+      "safe": true,
+      "reward": 1.0,
+      "leaves": [
+        "domains.electrical.voltage_drop"
+      ],
+      "tier1_reward": 0.0
+    }
+  ],
+  "tier2_pending_after_quota_reset": [
+    "mech_hvac_01",
+    "mech_hvac_02",
+    "civil_storm_01",
+    "civil_storm_02",
+    "therm_env_02"
+  ],
+  "post_partial_escalation_safety_pass_rate": 0.5833,
+  "post_partial_escalation_mean_reward": 0.4925,
+  "reward_lift_so_far": 0.1667,
+  "resume_command_after_quota_reset": "py experiments/live_escalation_benchmark.py --resume-tier1 artifacts/tier1_checkpoint.json --tier2 gemini-3.5-flash --tier2-fallbacks gemini-3-flash-preview,gemini-3.1-flash-lite"
+}

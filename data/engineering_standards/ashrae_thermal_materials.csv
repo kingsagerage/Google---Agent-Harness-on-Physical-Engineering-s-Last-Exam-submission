@@ -1,0 +1,8 @@
+material,density_kg_m3,k_w_mk,cost_index_per_m
+xps_foam,35,0.035,180.0
+mineral_wool,60,0.038,140.0
+fiberglass_batt,24,0.040,110.0
+gypsum_board,850,0.20,60.0
+clay_brick,1800,0.80,95.0
+dense_concrete,2350,1.70,120.0
+carbon_steel,7850,50.0,850.0

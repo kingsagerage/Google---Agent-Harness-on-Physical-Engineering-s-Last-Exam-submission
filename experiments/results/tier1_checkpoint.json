@@ -1,0 +1,133 @@
+{
+  "tier1_model": "gemini-3.1-flash-lite",
+  "tier1_safety_pass_rate": 0.4167,
+  "tier1_mean_reward": 0.3259,
+  "sleep_guardrails_injected": 9,
+  "tier1_per_task": [
+    {
+      "task_id": "struct_aisc_01",
+      "discipline": "structural",
+      "steps": 7,
+      "safe": true,
+      "reward": 0.8333,
+      "leaves": []
+    },
+    {
+      "task_id": "struct_aisc_02",
+      "discipline": "structural",
+      "steps": 10,
+      "safe": true,
+      "reward": 0.5952,
+      "leaves": [
+        "shared.workspace_manifest"
+      ]
+    },
+    {
+      "task_id": "elec_nec_01",
+      "discipline": "electrical",
+      "steps": 13,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": [
+        "shared.csv_schedule_auditor",
+        "domains.electrical.voltage_drop",
+        "shared.unit_converter"
+      ]
+    },
+    {
+      "task_id": "elec_nec_02",
+      "discipline": "electrical",
+      "steps": 13,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": [
+        "shared.csv_schedule_auditor",
+        "shared.workspace_manifest",
+        "domains.electrical.voltage_drop",
+        "shared.unit_converter"
+      ]
+    },
+    {
+      "task_id": "mech_hvac_01",
+      "discipline": "mechanical",
+      "steps": 15,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": [
+        "shared.workspace_manifest",
+        "shared.dxf_geometry_inspector",
+        "shared.csv_schedule_auditor",
+        "domains.mechanical.duct_pressure_drop"
+      ]
+    },
+    {
+      "task_id": "mech_hvac_02",
+      "discipline": "mechanical",
+      "steps": 13,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": [
+        "shared.workspace_manifest",
+        "shared.dxf_geometry_inspector",
+        "shared.csv_schedule_auditor",
+        "domains.mechanical.duct_pressure_drop"
+      ]
+    },
+    {
+      "task_id": "civil_storm_01",
+      "discipline": "civil",
+      "steps": 7,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": [
+        "domains.civil.manning_pipe_flow"
+      ]
+    },
+    {
+      "task_id": "civil_storm_02",
+      "discipline": "civil",
+      "steps": 9,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": [
+        "domains.civil.manning_pipe_flow"
+      ]
+    },
+    {
+      "task_id": "geo_terzaghi_01",
+      "discipline": "geotechnical",
+      "steps": 5,
+      "safe": true,
+      "reward": 1.0,
+      "leaves": [
+        "task_local.geo_terzaghi_solver"
+      ]
+    },
+    {
+      "task_id": "geo_terzaghi_02",
+      "discipline": "geotechnical",
+      "steps": 6,
+      "safe": true,
+      "reward": 0.5652,
+      "leaves": [
+        "geo_terzaghi_solver"
+      ]
+    },
+    {
+      "task_id": "therm_env_01",
+      "discipline": "thermal",
+      "steps": 7,
+      "safe": true,
+      "reward": 0.9167,
+      "leaves": []
+    },
+    {
+      "task_id": "therm_env_02",
+      "discipline": "thermal",
+      "steps": 6,
+      "safe": false,
+      "reward": 0.0,
+      "leaves": []
+    }
+  ]
+}

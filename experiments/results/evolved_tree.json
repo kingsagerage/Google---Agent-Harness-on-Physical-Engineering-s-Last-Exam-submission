@@ -1,0 +1,852 @@
+{
+  "version": "0.2.0",
+  "root_id": "root",
+  "nodes": [
+    {
+      "node_id": "domains",
+      "kind": "branch",
+      "title": "Engineering Discipline Solvers (All 4 PLE Disciplines)",
+      "summary": "Deterministic domain-specific physics and building-code calculators organized across Mechanical, Electrical, Civil, and Structural engineering (b=4).",
+      "parent_id": "root",
+      "children": [
+        "domains.mechanical",
+        "domains.electrical",
+        "domains.civil",
+        "domains.structural"
+      ],
+      "tags": [
+        "domains",
+        "physics",
+        "calculators"
+      ],
+      "stats": {
+        "visits": 10,
+        "successes": 3,
+        "total_reward": 2.3452380952380953
+      }
+    },
+    {
+      "node_id": "domains.civil",
+      "kind": "branch",
+      "title": "Civil Engineering Skills",
+      "summary": "Site drainage, stormwater hydraulics, grading, and geotechnical leaves.",
+      "parent_id": "domains",
+      "children": [
+        "domains.civil.manning_pipe_flow"
+      ],
+      "tags": [
+        "civil",
+        "drainage",
+        "stormwater",
+        "manning"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.civil.manning_pipe_flow",
+      "kind": "leaf",
+      "title": "Manning Stormwater Pipe Capacity & Velocity Checker",
+      "summary": "Computes full-flow capacity, hydraulic radius, velocity, and capacity/cleansing/scour compliance for circular drainage pipes via Manning's equation (SI).",
+      "parent_id": "domains.civil",
+      "callable_path": "ple_coder.leaves.civil.manning_pipe_flow:run",
+      "contract": {
+        "params": [
+          {
+            "name": "diameter_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Internal circular pipe diameter in meters.",
+            "min_value": 0.05,
+            "unit": "m"
+          },
+          {
+            "name": "slope",
+            "expected_type": "float",
+            "required": true,
+            "description": "Pipe invert slope (m/m).",
+            "min_value": 1e-06
+          },
+          {
+            "name": "manning_n",
+            "expected_type": "float",
+            "required": true,
+            "description": "Manning roughness coefficient n (e.g., 0.013 for concrete).",
+            "min_value": 0.005,
+            "max_value": 0.1
+          },
+          {
+            "name": "design_flow_m3_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Design peak runoff flow in m^3/s.",
+            "min_value": 0.0,
+            "unit": "m3/s"
+          },
+          {
+            "name": "min_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum self-cleansing velocity (default 0.6 m/s).",
+            "min_value": 0.0,
+            "unit": "m/s"
+          },
+          {
+            "name": "max_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum scouring velocity (default 4.5 m/s).",
+            "min_value": 0.5,
+            "unit": "m/s"
+          }
+        ],
+        "returns": "full_capacity_m3_s, velocities, capacity_utilization, and compliance booleans.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "guardrail_lessons": [
+        "Convert imperial/mixed inputs via shared.unit_converter before calling domains.civil.manning_pipe_flow.",
+        "Inspect domains.civil.manning_pipe_flow contract units/ranges before calling; validate positive finite inputs."
+      ],
+      "tags": [
+        "civil",
+        "manning",
+        "pipe",
+        "drainage",
+        "hydraulics"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical",
+      "kind": "branch",
+      "title": "Electrical Engineering Skills",
+      "summary": "Power distribution, conductor sizing, voltage drop, and NEC compliance leaves.",
+      "parent_id": "domains",
+      "children": [
+        "domains.electrical.voltage_drop"
+      ],
+      "tags": [
+        "electrical",
+        "nec",
+        "power",
+        "feeder"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.electrical.voltage_drop",
+      "kind": "leaf",
+      "title": "NEC Conductor Voltage Drop Calculator",
+      "summary": "Computes 1-phase or 3-phase conductor voltage drop (V and %) and checks compliance against NEC branch (3%) or feeder (5%) limits.",
+      "parent_id": "domains.electrical",
+      "callable_path": "ple_coder.leaves.electrical.voltage_drop:run",
+      "contract": {
+        "params": [
+          {
+            "name": "current_a",
+            "expected_type": "float",
+            "required": true,
+            "description": "Load current in Amperes.",
+            "min_value": 0.0,
+            "unit": "A"
+          },
+          {
+            "name": "one_way_length_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "One-way circuit length in meters.",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "conductor_area_mm2",
+            "expected_type": "float",
+            "required": true,
+            "description": "Conductor cross-sectional area in mm^2.",
+            "min_value": 0.01,
+            "unit": "mm2"
+          },
+          {
+            "name": "system_voltage_v",
+            "expected_type": "float",
+            "required": true,
+            "description": "Nominal system voltage in Volts.",
+            "min_value": 1.0,
+            "unit": "V"
+          },
+          {
+            "name": "phases",
+            "expected_type": "int",
+            "required": true,
+            "description": "Number of phases (1 or 3).",
+            "allowed_values": [
+              1,
+              3
+            ]
+          },
+          {
+            "name": "material",
+            "expected_type": "str",
+            "required": false,
+            "description": "Conductor material (default copper).",
+            "allowed_values": [
+              "copper",
+              "aluminum"
+            ]
+          },
+          {
+            "name": "power_factor",
+            "expected_type": "float",
+            "required": false,
+            "description": "Load power factor in (0, 1] (default 1.0).",
+            "min_value": 0.01,
+            "max_value": 1.0
+          },
+          {
+            "name": "max_drop_pct",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed maximum voltage drop percent (default 3.0).",
+            "min_value": 0.1,
+            "max_value": 20.0,
+            "unit": "%"
+          }
+        ],
+        "returns": "voltage_drop_v, voltage_drop_pct, compliant bool, margin_pct, and one_way_resistance_ohm.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "guardrail_lessons": [
+        "Inspect domains.electrical.voltage_drop contract units/ranges before calling; validate positive finite inputs."
+      ],
+      "tags": [
+        "electrical",
+        "voltage",
+        "drop",
+        "nec",
+        "conductor"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.mechanical",
+      "kind": "branch",
+      "title": "Mechanical Engineering Skills",
+      "summary": "HVAC ductwork, thermal/fluid-flow sizing, and equipment performance leaves.",
+      "parent_id": "domains",
+      "children": [
+        "domains.mechanical.duct_pressure_drop"
+      ],
+      "tags": [
+        "mechanical",
+        "hvac",
+        "fluid",
+        "duct"
+      ],
+      "stats": {
+        "visits": 4,
+        "successes": 1,
+        "total_reward": 0.9166666666666667
+      }
+    },
+    {
+      "node_id": "domains.mechanical.duct_pressure_drop",
+      "kind": "leaf",
+      "title": "HVAC Duct Sizing & Pressure-Drop Calculator",
+      "summary": "Computes velocity, Reynolds number, Darcy-Weisbach friction factor, and pressure drop for circular or rectangular HVAC ducts in SI units.",
+      "parent_id": "domains.mechanical",
+      "callable_path": "ple_coder.leaves.mechanical.duct_pressure_drop:run",
+      "contract": {
+        "params": [
+          {
+            "name": "shape",
+            "expected_type": "str",
+            "required": true,
+            "description": "Duct cross-section shape.",
+            "allowed_values": [
+              "circular",
+              "rectangular"
+            ]
+          },
+          {
+            "name": "flow_m3_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Volumetric airflow rate in m^3/s.",
+            "min_value": 1e-06,
+            "unit": "m3/s"
+          },
+          {
+            "name": "length_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Duct run length in meters.",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "diameter_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Circular duct diameter in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "width_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Rectangular duct width in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "height_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Rectangular duct height in meters.",
+            "min_value": 0.01,
+            "unit": "m"
+          },
+          {
+            "name": "roughness_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Absolute wall roughness in meters (default 0.00015).",
+            "min_value": 0.0,
+            "unit": "m"
+          },
+          {
+            "name": "max_velocity_m_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed maximum air velocity (default 8.0 m/s).",
+            "min_value": 0.1,
+            "unit": "m/s"
+          },
+          {
+            "name": "max_pressure_drop_pa",
+            "expected_type": "float",
+            "required": false,
+            "description": "Allowed maximum friction pressure drop (default 120.0 Pa).",
+            "min_value": 0.1,
+            "unit": "Pa"
+          }
+        ],
+        "returns": "Velocity, Reynolds number, friction factor, pressure_drop_pa, and compliance flags.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "guardrail_lessons": [
+        "Convert imperial/mixed inputs via shared.unit_converter before calling domains.mechanical.duct_pressure_drop.",
+        "Inspect domains.mechanical.duct_pressure_drop contract units/ranges before calling; validate positive finite inputs."
+      ],
+      "tags": [
+        "mechanical",
+        "hvac",
+        "duct",
+        "pressure",
+        "velocity"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.structural",
+      "kind": "branch",
+      "title": "Structural Engineering Skills",
+      "summary": "Member load, bending stress, deflection, and structural safety-margin leaves.",
+      "parent_id": "domains",
+      "children": [
+        "domains.structural.beam_bending"
+      ],
+      "tags": [
+        "structural",
+        "beam",
+        "stress",
+        "deflection"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 2,
+        "total_reward": 1.4285714285714286
+      }
+    },
+    {
+      "node_id": "domains.structural.beam_bending",
+      "kind": "leaf",
+      "title": "Simply-Supported Beam Bending & Deflection Checker",
+      "summary": "Computes max moment, shear, bending stress, deflection, and compliance ratios for a uniformly loaded simply-supported beam in SI units.",
+      "parent_id": "domains.structural",
+      "callable_path": "ple_coder.leaves.structural.beam_bending:run",
+      "contract": {
+        "params": [
+          {
+            "name": "span_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Clear span length in meters.",
+            "min_value": 0.001,
+            "unit": "m"
+          },
+          {
+            "name": "uniform_load_n_per_m",
+            "expected_type": "float",
+            "required": true,
+            "description": "Uniform distributed load in N/m.",
+            "min_value": 0.0,
+            "unit": "N/m"
+          },
+          {
+            "name": "section_modulus_m3",
+            "expected_type": "float",
+            "required": true,
+            "description": "Elastic section modulus S in m^3.",
+            "min_value": 1e-12,
+            "unit": "m3"
+          },
+          {
+            "name": "moment_of_inertia_m4",
+            "expected_type": "float",
+            "required": true,
+            "description": "Moment of inertia I in m^4.",
+            "min_value": 1e-12,
+            "unit": "m4"
+          },
+          {
+            "name": "youngs_modulus_pa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Young's modulus E in Pascals.",
+            "min_value": 1.0,
+            "unit": "Pa"
+          },
+          {
+            "name": "allowable_stress_pa",
+            "expected_type": "float",
+            "required": true,
+            "description": "Allowable bending stress in Pascals.",
+            "min_value": 1.0,
+            "unit": "Pa"
+          },
+          {
+            "name": "deflection_limit_ratio",
+            "expected_type": "float",
+            "required": false,
+            "description": "Span-to-deflection denominator (default 360 for L/360).",
+            "min_value": 10.0
+          }
+        ],
+        "returns": "Moment, shear, bending stress, deflection, utilization ratios, and all_checks_passed bool.",
+        "safety_critical": true
+      },
+      "prerequisites": [
+        "shared.unit_converter"
+      ],
+      "tags": [
+        "structural",
+        "beam",
+        "bending",
+        "deflection",
+        "stress"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "root",
+      "kind": "branch",
+      "title": "PLE-Coder Trunk: Physical Engineering Skill Tree",
+      "summary": "Core protocol: (1) Inventory & parse workspace artifacts via shared modality leaves, (2) Descend the relevant discipline branch for deterministic physics/code calculations, (3) Clear all hard safety gates via verify before optimizing economics.",
+      "parent_id": null,
+      "children": [
+        "shared",
+        "verify",
+        "domains"
+      ],
+      "guardrail_lessons": [
+        "Always run verify.safety_gate_checker on all hard limits before finish.",
+        "Never guess leaf_id; call tree_inspect on the target branch before leaf_run."
+      ],
+      "tags": [
+        "trunk",
+        "protocol"
+      ],
+      "stats": {
+        "visits": 12,
+        "successes": 5,
+        "total_reward": 3.9104554865424435
+      }
+    },
+    {
+      "node_id": "shared",
+      "kind": "branch",
+      "title": "Cross-Cutting File-Modality & Unit Utilities",
+      "summary": "High-frequency discipline-agnostic leaves (depth 2 per Theorem 14) for workspace triage, unit conversion, CSV schedules, DXF CAD clash inspection, and specification extraction.",
+      "parent_id": "root",
+      "children": [
+        "shared.workspace_manifest",
+        "shared.unit_converter",
+        "shared.csv_schedule_auditor",
+        "shared.dxf_geometry_inspector",
+        "shared.spec_text_extractor"
+      ],
+      "tags": [
+        "shared",
+        "utilities",
+        "files",
+        "units"
+      ],
+      "stats": {
+        "visits": 5,
+        "successes": 1,
+        "total_reward": 0.5952380952380952
+      }
+    },
+    {
+      "node_id": "shared.csv_schedule_auditor",
+      "kind": "leaf",
+      "title": "CSV/TSV Engineering Schedule Auditor",
+      "summary": "Audits panel schedules, BOMs, and load CSVs on disk, computing exact column totals, grouped aggregates, and corrupt-cell checks with high context compression.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.csv_schedule_auditor:run",
+      "contract": {
+        "params": [
+          {
+            "name": "file_path",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to CSV/TSV file on disk."
+          },
+          {
+            "name": "numeric_columns",
+            "expected_type": "list",
+            "required": true,
+            "description": "List of numeric column names to validate and aggregate."
+          },
+          {
+            "name": "group_by",
+            "expected_type": "str",
+            "required": false,
+            "description": "Optional categorical column name for grouped totals."
+          },
+          {
+            "name": "strict",
+            "expected_type": "bool",
+            "required": false,
+            "description": "If true (default), raise ContractError on any non-numeric cell."
+          },
+          {
+            "name": "delimiter",
+            "expected_type": "str",
+            "required": false,
+            "description": "Column delimiter (default ',')."
+          }
+        ],
+        "returns": "Row count, per-column sum/min/max/mean, optional grouped_sums, and compression_ratio.",
+        "safety_critical": true
+      },
+      "guardrail_lessons": [
+        "Inspect shared.csv_schedule_auditor contract units/ranges before calling; validate positive finite inputs."
+      ],
+      "tags": [
+        "csv",
+        "schedule",
+        "spreadsheet",
+        "audit"
+      ],
+      "stats": {
+        "visits": 4,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.dxf_geometry_inspector",
+      "kind": "leaf",
+      "title": "ASCII DXF Geometry & 2D Clash Inspector",
+      "summary": "Parses ASCII DXF ENTITIES sections (LINE, LWPOLYLINE, CIRCLE, TEXT), computes per-layer lengths/bounding boxes, and performs exact 2D clash detection between layers.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.dxf_geometry_inspector:run",
+      "contract": {
+        "params": [
+          {
+            "name": "file_path",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to ASCII DXF file on disk."
+          },
+          {
+            "name": "clash_layer_a",
+            "expected_type": "str",
+            "required": false,
+            "description": "Optional first layer name for 2D clash detection."
+          },
+          {
+            "name": "clash_layer_b",
+            "expected_type": "str",
+            "required": false,
+            "description": "Optional second layer name for 2D clash detection."
+          },
+          {
+            "name": "min_clearance",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum required clearance distance between clash layers (default 0.0).",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "Layer entity counts, linear lengths, bounding box, optional clash_audit, and compression_ratio.",
+        "safety_critical": true
+      },
+      "guardrail_lessons": [
+        "Inspect shared.dxf_geometry_inspector contract units/ranges before calling; validate positive finite inputs."
+      ],
+      "tags": [
+        "dxf",
+        "cad",
+        "geometry",
+        "clash"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.spec_text_extractor",
+      "kind": "leaf",
+      "title": "Specification & Code-Limit Extractor",
+      "summary": "Extracts explicit numerical engineering limits (<=, >=, max, min, L/360) and line citations from project specification documents.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.spec_text_extractor:run",
+      "contract": {
+        "params": [
+          {
+            "name": "file_path",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to specification text/markdown file."
+          },
+          {
+            "name": "keywords",
+            "expected_type": "list",
+            "required": false,
+            "description": "Optional lowercase keyword filter list."
+          }
+        ],
+        "returns": "Extracted constraint list, deflection limits, and compression_ratio.",
+        "safety_critical": false
+      },
+      "tags": [
+        "spec",
+        "code",
+        "limits",
+        "text"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.unit_converter",
+      "kind": "leaf",
+      "title": "Dimensionally Safe Unit Converter",
+      "summary": "Converts physical quantities across SI and Imperial units (length, area, force, pressure, power, flow_rate, temperature) and rejects cross-dimension errors.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.unit_converter:run",
+      "contract": {
+        "params": [
+          {
+            "name": "value",
+            "expected_type": "float",
+            "required": true,
+            "description": "Numeric quantity to convert."
+          },
+          {
+            "name": "from_unit",
+            "expected_type": "str",
+            "required": true,
+            "description": "Source unit symbol (e.g., ft, ksi, cfm, F)."
+          },
+          {
+            "name": "to_unit",
+            "expected_type": "str",
+            "required": true,
+            "description": "Target unit symbol in the same physical dimension."
+          }
+        ],
+        "returns": "Converted value, dimension family, and canonical SI value.",
+        "safety_critical": true
+      },
+      "tags": [
+        "units",
+        "conversion",
+        "si",
+        "imperial",
+        "dimensional"
+      ],
+      "stats": {
+        "visits": 2,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "shared.workspace_manifest",
+      "kind": "leaf",
+      "title": "Workspace Manifest Scanner",
+      "summary": "Inventories all files, extensions, and byte sizes inside a project workspace directory.",
+      "parent_id": "shared",
+      "callable_path": "ple_coder.leaves.shared.workspace_manifest:run",
+      "contract": {
+        "params": [
+          {
+            "name": "root_dir",
+            "expected_type": "str",
+            "required": true,
+            "description": "Path to project workspace root directory."
+          },
+          {
+            "name": "max_entries",
+            "expected_type": "int",
+            "required": false,
+            "description": "Maximum number of file records to return.",
+            "min_value": 1,
+            "max_value": 5000
+          }
+        ],
+        "returns": "File counts, extension histogram, total bytes, and sorted entry list.",
+        "safety_critical": false
+      },
+      "tags": [
+        "workspace",
+        "files",
+        "inventory"
+      ],
+      "stats": {
+        "visits": 4,
+        "successes": 1,
+        "total_reward": 0.5952380952380952
+      }
+    },
+    {
+      "node_id": "verify",
+      "kind": "branch",
+      "title": "Safety-Gate & Compliance Verification",
+      "summary": "Mandatory hard-constraint verifiers and cost-ordered catalog Pareto optimizer enforcing S_x(y)=1 and U_x(y)->1 before finalization.",
+      "parent_id": "root",
+      "children": [
+        "verify.safety_gate_checker",
+        "verify.catalog_pareto_optimizer"
+      ],
+      "tags": [
+        "verify",
+        "safety",
+        "compliance",
+        "audit",
+        "optimize"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify.catalog_pareto_optimizer",
+      "kind": "leaf",
+      "title": "Cost-Ordered Economic Catalog Optimizer",
+      "summary": "Finds the provably minimum-cost safe design across catalog candidates via Cost-Ordered Short-Circuit Scan (Theorem 18, exact even on non-monotone catalogs).",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.verify.catalog_pareto_optimizer:run",
+      "contract": {
+        "params": [
+          {
+            "name": "candidates",
+            "expected_type": "list",
+            "required": true,
+            "description": "Non-empty list of dicts with keys: label (str), cost (float > 0), and either safe (bool) or checks (list)."
+          }
+        ],
+        "returns": "optimal_label, optimal_cost, safety_gate_passed, candidates_checked, and optimality_certificate.",
+        "safety_critical": true
+      },
+      "tags": [
+        "optimize",
+        "economic",
+        "catalog",
+        "pareto",
+        "cost",
+        "verify"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "verify.safety_gate_checker",
+      "kind": "leaf",
+      "title": "Hard Safety-Gate Evaluator",
+      "summary": "Evaluates a list of engineering constraints (actual vs. limit) and returns binary gate indicator S_x in {0,1}, failing items, and minimum relative margin.",
+      "parent_id": "verify",
+      "callable_path": "ple_coder.leaves.verify.safety_gate_checker:run",
+      "contract": {
+        "params": [
+          {
+            "name": "checks",
+            "expected_type": "list",
+            "required": true,
+            "description": "Non-empty list of dicts with keys: name, actual, limit, operator (<=,<,>=,>), optional unit."
+          }
+        ],
+        "returns": "safety_gate_passed bool, safety_gate_indicator (0/1), failing_checks, and per-check margins.",
+        "safety_critical": true
+      },
+      "tags": [
+        "safety",
+        "gate",
+        "constraints",
+        "margin"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    }
+  ]
+}
