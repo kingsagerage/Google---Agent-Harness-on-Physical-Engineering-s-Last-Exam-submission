@@ -14,6 +14,11 @@ from typing import Any, Awaitable, Callable
 
 from ple_coder.harness.crystallizer import TaskLocalCrystallizer, VerificationTestCase
 from ple_coder.harness.llm_client import LLMClient
+from ple_coder.harness.provenance_graph import (
+    build_turn0_provenance_digest,
+    probe_mcp_provenance_channels,
+    scan_workspace_provenance_via_bridge,
+)
 from ple_coder.protocol import LocalWorkspaceBridge, MCPClient, TaskBridge, TaskMessage
 from ple_coder.sleep.trace import EpisodeTrace, ToolStep
 from ple_coder.tree.registry import SkillTreeRegistry
@@ -31,9 +36,9 @@ SKILL TREE PROTOCOL (IMPORTANT):
 - Step 4: ALWAYS clear ALL hard safety/compliance constraints first ("verify.safety_gate_checker" + "verify.physics_conservation_checker"), then optimize cost ("verify.catalog_pareto_optimizer") over feasible designs before calling "finish".
 - Whenever a task includes a requirements, compliance, or design-criteria register (`.xlsx` or `.csv`, even as a blank template), ALWAYS run "shared.project_requirements_miner" on source folders (`project/`, `criteria/`, `addenda/`, `specs/`), use the EXACT column names specified in `task.md` or `templates/` (never invent renamed headers like `requirement_id` if `task.md` asks for `requirement`), put the EXACT workspace filename (e.g. `takeoff_criteria_manual.md`, `23_25_16_flush_spec.pdf`, `ADD-02_addendum.md`) in the `document`/`source` column (never generic English titles), copy requirement/section IDs verbatim, populate every row, and verify via "verify.register_completeness_checker".
 - Populate existing template `.xlsx` rows IN-PLACE (never append duplicate rows below blank template rows), keep `.csv` and `.xlsx` deliverables 100% consistent, and ALWAYS run a Python self-verification script over your final deliverables before calling "finish" to confirm zero blank cells and zero demand > capacity self-contradictions.
-- On engineering verification, review, or memo tasks (especially when `mcp_servers` or `mcp_tool_catalog` are present), ALWAYS audit cross-channel document provenance BEFORE writing your deliverable: query email/messaging/RFI/project-register MCP tools for routing, borrow-source, or chain-of-custody anomalies, cross-check drawing title-block revision dates via `inspect_visual` (using `crop=[0.65, 0.70, 1.0, 1.0]` to zoom into revision blocks), and cite exact governing specification clause numbers.
+- On engineering verification, review, or memo tasks (especially when `mcp_servers` or `provenance_graph_digest` are present), ALWAYS audit cross-channel document provenance BEFORE writing your deliverable: inspect every entity in `provenance_graph_digest` and call `"provenance_search"` on discovered 1-hop RFIs, register items, drawing IDs, or borrow/material sources to trace superseding RFIs, email misroutings, or revision-date conflicts across BOTH files and MCP channels, cross-check drawing title-block revision dates via `inspect_visual` (`tile="title_block"`), and cite exact governing specification clause numbers.
 - Whenever a task involves engineering drawings, floor plans, CAD plots, device takeoffs, or PDF title/revision blocks, use `"inspect_visual"` to visually read the drawing directly (never invent placeholder quantities because text extraction was empty!). If a drawing has `downscale_factor >= 1.5`, ALWAYS zoom in with `tile="2x2:1"`..`"2x2:4"` (or `tile="title_block"` for revision dates) before counting symbols or concluding zero devices!
-- If `mcp_servers` is non-empty in the task payload, use the Turn-0 `mcp_tool_catalog` (or `"mcp_list_tools"` with a keyword `query`) and `"mcp_call"` to inspect the task's live project MCP servers.
+- If `mcp_servers` is non-empty in the task payload, use `"provenance_search"`, the Turn-0 `mcp_tool_catalog` (or `"mcp_list_tools"` with a keyword `query`), and `"mcp_call"` to inspect the task's live project MCP servers.
 - NEVER call "finish" with a progress update, "next steps" plan, or placeholder/mock quantities — execute every required calculation, visual/MCP check, script, and file write until all deliverables are saved in the requested output path.
 - NEVER create 0-byte/stub files (`touch`), unmodified copies of `templates/*`, dummy placeholder cells (`data`, `TODO`), unpopulated template register rows, or unevaluated raw Excel formulas (`=SUM(...)` without LibreOffice recalculation, since `data_only=True` graders read them as `None`); compute and write concrete Python numeric values into every required template row and cell matching exact `.xlsx`/`.csv`/`.json` template schemas.
 
@@ -45,9 +50,10 @@ Available actions:
 5. "read_file": {"path": "<relative_or_abs_path>"}
 6. "write_file": {"path": "<path>", "content": "<utf-8 text>"}
 7. "inspect_visual": {"path": "<pdf_dxf_or_image_path>", "page": 1, "crop": [0.0, 0.0, 1.0, 1.0]}
-8. "mcp_list_tools": {"server": "<mcp_server_name>", "query": "<optional keyword filter>"}
-9. "mcp_call": {"server": "<mcp_server_name>", "tool": "<tool_name>", "arguments": { ... }}
-10. "finish": {"summary": "<final engineering summary>"}
+8. "provenance_search": {"query": "<entity_id_rfi_drawing_or_keyword>"}
+9. "mcp_list_tools": {"server": "<mcp_server_name>", "query": "<optional keyword filter>"}
+10. "mcp_call": {"server": "<mcp_server_name>", "tool": "<tool_name>", "arguments": { ... }}
+11. "finish": {"summary": "<final engineering summary>"}
 """
 
 
@@ -1362,6 +1368,24 @@ class PLECoderAgent:
                         requested_outputs.append(full_f)
                 requested_outputs = _dedupe_output_paths(requested_outputs)
 
+        # Theorems 84 & 85: General O(M) Cross-Channel Entity Provenance Graph Digest (<=450 tokens, zero task hardcoding)
+        if os.environ.get("PLE_CODER_PROVENANCE_GRAPH", "1") != "0":
+            dossier_files = dossier.get("files") if isinstance(dossier, dict) else []
+            if mcp_clients or (isinstance(dossier_files, list) and len(dossier_files) >= 25):
+                try:
+                    tmd_blob = str(dossier.get("task_md") or "") if isinstance(dossier, dict) else ""
+                    prov_digest = await build_turn0_provenance_digest(
+                        bridge=bridge,
+                        workdir=task.workdir,
+                        instruction_and_task_md=f"{task.instruction}\n{tmd_blob}",
+                        mcp_clients=mcp_clients,
+                        mcp_tool_cache=mcp_tool_cache,
+                    )
+                    if prov_digest:
+                        initial_payload["provenance_graph_digest"] = prov_digest
+                except Exception:
+                    pass
+
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {
@@ -2003,6 +2027,43 @@ class PLECoderAgent:
                         continue
                     obs = vis
                     trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
+
+            elif action.action == "provenance_search":
+                q_term = str(action.args.get("query") or "").strip()
+                if not q_term:
+                    obs = {"ok": False, "error": "provenance_search requires a non-empty 'query' string."}
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="provenance_search", target="", ok=False))
+                else:
+                    try:
+                        ws_res = await scan_workspace_provenance_via_bridge(
+                            bridge=bridge,
+                            workdir=task.workdir,
+                            seeds=[q_term],
+                            extra_query=q_term,
+                        )
+                        mcp_res: list[dict[str, Any]] = []
+                        if mcp_clients:
+                            mcp_res = await probe_mcp_provenance_channels(
+                                mcp_clients=mcp_clients,
+                                mcp_tool_cache=mcp_tool_cache,
+                                seeds=[q_term],
+                                extra_neighbors=ws_res.get("one_hop_neighbors") if isinstance(ws_res, dict) else None,
+                                max_total_calls=6,
+                            )
+                            if mcp_res:
+                                mcp_called_count += len(mcp_res)
+                        obs = {
+                            "ok": True,
+                            "query": q_term,
+                            "workspace_hits": ws_res.get("entity_hits", {}),
+                            "discovered_1hop_entities": ws_res.get("one_hop_neighbors", []),
+                            "date_or_revision_conflicts": ws_res.get("date_conflicts", []),
+                            "mcp_channel_hits": mcp_res,
+                        }
+                        trace.steps.append(ToolStep(step_idx=step_idx, action="provenance_search", target=q_term[:80], ok=True))
+                    except Exception as exc:
+                        obs = {"ok": False, "query": q_term, "error": str(exc)}
+                        trace.steps.append(ToolStep(step_idx=step_idx, action="provenance_search", target=q_term[:80], ok=False))
 
             elif action.action == "mcp_list_tools":
                 srv_name = str(action.args.get("server") or "").strip()

@@ -416,6 +416,24 @@ PLE_CODER_OPENAI_TOOLS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "provenance_search",
+            "description": (
+                "Search both the workspace files (.md/.txt/.csv/.json/.docx/.xlsx) AND all read-only MCP channels "
+                "(mail, chat, RFIs, registers, drive) simultaneously for an entity ID, RFI number, drawing tag, or keyword "
+                "to trace 1-hop/2-hop cross-channel provenance overrides and revision conflicts."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Entity ID, RFI/Item number, drawing sheet tag, or keyword to trace across all channels."},
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "mcp_list_tools",
             "description": "List available tools on a task MCP server.",
             "parameters": {

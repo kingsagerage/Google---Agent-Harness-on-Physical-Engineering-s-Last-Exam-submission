@@ -164,6 +164,8 @@ def parse_harbor_run_dir_with_telemetry(run_dir: Path) -> tuple[list[EpisodeTrac
     telemetries: list[HarborTrialTelemetry] = []
 
     for task_entry in data.get("tasks", []):
+        if task_entry.get("measured") is False and task_entry.get("seconds") is None:
+            continue
         task_id = str(task_entry.get("id", "unknown"))
         score = float(task_entry.get("score") or 0.0)
         status = str(task_entry.get("status") or "unknown")

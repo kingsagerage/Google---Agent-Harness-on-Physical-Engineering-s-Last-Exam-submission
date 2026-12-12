@@ -1,10 +1,10 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 61,
-    "unique_dev_tasks": 18,
-    "dev_task_coverage_pct": 62.1,
-    "ok_trials": 44,
-    "positive_score_trials": 24,
+    "total_real_harbor_trials": 68,
+    "unique_dev_tasks": 20,
+    "dev_task_coverage_pct": 69.0,
+    "ok_trials": 51,
+    "positive_score_trials": 30,
     "positive_score_tasks": [
       "data-hall-device-takeoff",
       "emergency-spillway-check",
@@ -12,13 +12,15 @@
       "fire-test-validation-memo",
       "footing-settlement-verification",
       "lv-cable-sizing",
-      "roof-deck-design"
+      "roof-deck-design",
+      "shoring-design-verification"
     ],
     "tasks_list": [
       "cooling-water-flush-plan",
       "data-center-site-model",
       "data-hall-device-takeoff",
       "data-hall-mep-routing",
+      "data-hall-mep-routing-offset",
       "division-26-specifications",
       "emergency-spillway-check",
       "eor-review-corrections",
@@ -32,6 +34,7 @@
       "mv-conveyance-study",
       "roof-deck-design",
       "seismic-diaphragm-shear",
+      "shoring-design-verification",
       "wind-diaphragm-shear"
     ],
     "artifact_gate_fisher_p": 0.0
@@ -74,11 +77,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 55,
-    "cache_hit_mean": 0.5308,
+    "cache_hit_n_trials": 62,
+    "cache_hit_mean": 0.5389,
     "cache_hit_ci95": [
-      0.488,
-      0.5712
+      0.4998,
+      0.5765
     ],
     "cache_hit_max": 0.8011,
     "theory_150tools_160turns": {
@@ -123,12 +126,12 @@
       "zero": 3
     },
     "footing_sup_crit_gt60": {
-      "pos": 5,
+      "pos": 6,
       "zero": 0
     },
-    "fisher_p_cliff": 0.017857,
+    "fisher_p_cliff": 0.011905,
     "footing_sigmoid_vs_linear": {
-      "n_points": 8,
+      "n_points": 9,
       "points": [
         {
           "budget": 10.0,
@@ -141,6 +144,10 @@
         {
           "budget": 60.0,
           "score": 0.0
+        },
+        {
+          "budget": 70.0,
+          "score": 0.064516
         },
         {
           "budget": 80.0,
@@ -163,18 +170,18 @@
           "score": 0.66129
         }
       ],
-      "linear_r2": 0.5358,
-      "linear_rmse": 0.1727,
-      "sigmoid_r2": 0.7983,
-      "sigmoid_rmse": 0.1138,
-      "mu_crit_hat": 71.0,
-      "sigma_crit_hat": 4.0,
+      "linear_r2": 0.5428,
+      "linear_rmse": 0.1687,
+      "sigmoid_r2": 0.8148,
+      "sigmoid_rmse": 0.1073,
+      "mu_crit_hat": 73.5,
+      "sigma_crit_hat": 3.0,
       "s_star_hat": 0.4729,
-      "rel_width_10_90": 0.1444,
-      "r2_gain_over_linear": 0.2624
+      "rel_width_10_90": 0.1046,
+      "r2_gain_over_linear": 0.272
     },
     "fill_sigmoid_vs_linear": {
-      "n_points": 4,
+      "n_points": 5,
       "points": [
         {
           "budget": 10.0,
@@ -191,17 +198,21 @@
         {
           "budget": 160.0,
           "score": 0.175926
+        },
+        {
+          "budget": 160.0,
+          "score": 0.175926
         }
       ],
-      "linear_r2": 0.9961,
-      "linear_rmse": 0.0044,
-      "sigmoid_r2": 0.9975,
-      "sigmoid_rmse": 0.0035,
-      "mu_crit_hat": 85.0,
-      "sigma_crit_hat": 40.5,
+      "linear_r2": 0.9971,
+      "linear_rmse": 0.0041,
+      "sigmoid_r2": 0.998,
+      "sigmoid_rmse": 0.0033,
+      "mu_crit_hat": 85.5,
+      "sigma_crit_hat": 41.5,
       "s_star_hat": 0.1847,
-      "rel_width_10_90": 1.2212,
-      "r2_gain_over_linear": 0.0014
+      "rel_width_10_90": 1.2441,
+      "r2_gain_over_linear": 0.001
     }
   },
   "theorem_84_cross_channel_provenance": {
@@ -234,32 +245,41 @@
         "spec_clause_pts": "0.0/0.0"
       },
       "footing-settlement-verification": {
-        "best_score": 0.66129,
-        "physics_disposition_criteria": "14/14",
-        "provenance_criteria": "0/2",
-        "spec_clause_criteria": "0/1",
-        "physics_pts": "41.0/41.0",
-        "provenance_pts": "0.0/19.0",
-        "spec_clause_pts": "0.0/2.0"
+        "best_score": 1.0,
+        "physics_disposition_criteria": "17/17",
+        "provenance_criteria": "0/0",
+        "spec_clause_criteria": "0/0",
+        "physics_pts": "62.0/62.0",
+        "provenance_pts": "0.0/0.0",
+        "spec_clause_pts": "0.0/0.0"
+      },
+      "shoring-design-verification": {
+        "best_score": 0.065574,
+        "physics_disposition_criteria": "5/30",
+        "provenance_criteria": "0/0",
+        "spec_clause_criteria": "0/0",
+        "physics_pts": "8.0/122.0",
+        "provenance_pts": "0.0/0.0",
+        "spec_clause_pts": "0.0/0.0"
       }
     },
-    "physics_criteria_pass": 34,
-    "physics_criteria_fail": 53,
-    "physics_pass_rate": 0.3908,
+    "physics_criteria_pass": 42,
+    "physics_criteria_fail": 78,
+    "physics_pass_rate": 0.35,
     "provenance_criteria_pass": 0,
-    "provenance_criteria_fail": 14,
+    "provenance_criteria_fail": 12,
     "provenance_pass_rate": 0.0,
     "spec_clause_criteria_pass": 0,
-    "spec_clause_criteria_fail": 7,
-    "fisher_p_criteria_phys_vs_prov": 0.0022,
-    "fisher_p_criteria_phys_vs_all_forensics": 0.0001542,
-    "physics_pts_earned": 73.0,
-    "physics_pts_total": 305.0,
+    "spec_clause_criteria_fail": 6,
+    "fisher_p_criteria_phys_vs_prov": 0.00953,
+    "fisher_p_criteria_phys_vs_all_forensics": 0.00159,
+    "physics_pts_earned": 102.0,
+    "physics_pts_total": 448.0,
     "provenance_pts_earned": 0.0,
-    "provenance_pts_total": 86.0,
+    "provenance_pts_total": 67.0,
     "spec_clause_pts_earned": 0.0,
-    "spec_clause_pts_total": 24.0,
-    "fisher_p_points_phys_vs_prov": 2.485e-09,
+    "spec_clause_pts_total": 22.0,
+    "fisher_p_points_phys_vs_prov": 2.126e-07,
     "theorem_84_2400file_3hop": {
       "unguided_paths": 13824000000.0,
       "indexed_nodes": 43.0,
@@ -411,6 +431,30 @@
       "discipline": "domains.civil"
     },
     {
+      "run_name": "breadth-20-offset-data-hall-mep-routing-offset",
+      "task_id": "data-hall-mep-routing-offset",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 121,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 277367,
+      "cache_tokens": 182190,
+      "cache_rate": 0.6569,
+      "output_tokens": 4464,
+      "inferred_budget": null,
+      "failure_tags": [
+        "TURN_BUDGET_SYNTHESIS_CLIFF"
+      ],
+      "discipline": "domains.mechanical"
+    },
+    {
       "run_name": "budget-fill-10-fill-compaction-acceptance",
       "task_id": "fill-compaction-acceptance",
       "model": "gemini/gemini-3.1-flash-lite",
@@ -549,6 +593,30 @@
       "cache_rate": 0.596,
       "output_tokens": 12514,
       "inferred_budget": 110,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "cliff-b70-footing-settlement-verification",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.064516,
+      "shaped_reward": 0.165161,
+      "status": "ok",
+      "seconds": 265,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 995411,
+      "cache_tokens": 521435,
+      "cache_rate": 0.5238,
+      "output_tokens": 12116,
+      "inferred_budget": 70,
       "failure_tags": [
         "CROSS_CHANNEL_PROVENANCE_GAP"
       ],
@@ -1486,6 +1554,122 @@
         "HARD_CONSTRAINT_CLIFF"
       ],
       "discipline": "domains.electrical"
+    },
+    {
+      "run_name": "thm84-prov-graph-fill-compaction-acceptance,footing-settlement-verification",
+      "task_id": "fill-compaction-acceptance",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.064815,
+      "shaped_reward": 0.16537,
+      "status": "ok",
+      "seconds": 176,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 552816,
+      "cache_tokens": 318959,
+      "cache_rate": 0.577,
+      "output_tokens": 6914,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm84-prov-graph-fill-compaction-acceptance,footing-settlement-verification",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.112903,
+      "shaped_reward": 0.199032,
+      "status": "ok",
+      "seconds": 250,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1142739,
+      "cache_tokens": 721095,
+      "cache_rate": 0.631,
+      "output_tokens": 13623,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm85-prov-v2-fill-compaction-acceptance,footing-settlement-verification",
+      "task_id": "fill-compaction-acceptance",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.175926,
+      "shaped_reward": 0.243148,
+      "status": "ok",
+      "seconds": 256,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 892997,
+      "cache_tokens": 588201,
+      "cache_rate": 0.6587,
+      "output_tokens": 9413,
+      "inferred_budget": 160,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm85-prov-v2-fill-compaction-acceptance,footing-settlement-verification",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 1.0,
+      "shaped_reward": 0.82,
+      "status": "ok",
+      "seconds": 218,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 905914,
+      "cache_tokens": 461580,
+      "cache_rate": 0.5095,
+      "output_tokens": 9404,
+      "inferred_budget": 160,
+      "failure_tags": [],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm85-unseen-20-shoring-design-verification,permission-to-operate-memo",
+      "task_id": "shoring-design-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.065574,
+      "shaped_reward": 0.165902,
+      "status": "ok",
+      "seconds": 212,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 929435,
+      "cache_tokens": 611850,
+      "cache_rate": 0.6583,
+      "output_tokens": 11698,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.civil"
     },
     {
       "run_name": "xmodel-g31-pair-footing-settlement-verification,roof-deck-design",

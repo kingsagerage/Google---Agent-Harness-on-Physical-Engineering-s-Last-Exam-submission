@@ -92,7 +92,7 @@ def _infer_budget_from_run(run_name: str, trial_dir: Path | None) -> int | None:
     # Canonical default-budget live Harbor runs (PLE_CODER_MAX_STEPS=160 or 90 on early 3.1-lite)
     if any(k in low for k in ("xmodel-g31-pair", "thm75-77-ab")):
         return 90
-    if any(k in low for k in ("latest-footing", "prov-batch1", "thm79-ns-ab", "post-reset-g35", "mcp-ab-")):
+    if any(k in low for k in ("latest-footing", "prov-batch1", "thm79-ns-ab", "post-reset-g35", "mcp-ab-", "thm85-prov-v2")):
         return 160
     return None
 
@@ -366,8 +366,8 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
             continue
         b = m["inferred_budget"]
         if m["task_id"] == "footing-settlement-verification" and "3.5-flash-lite" in m["model"]:
-            # Exclude deliberately sabotaged flat-15KB dilution runs (`post-reset-g35-ab`) from budget curve
-            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35")):
+            # Keep baseline budget curve controlled (same harness without flat-dump sabotage or Thm 85 provenance graph)
+            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2")):
                 continue
             if b is not None:
                 footing_pts.append((float(b), float(m["score"])))

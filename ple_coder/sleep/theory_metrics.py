@@ -1684,6 +1684,34 @@ def cross_channel_provenance_complexity(
     }
 
 
+def harness_vs_scale_substitution_bound(
+    w_prov: float,
+    rho_idx: float,
+    p_reason: float,
+    num_files: int = 2400,
+    turn_budget: int = 160,
+    l_prov_tokens: int = 400,
+    l_flat_tokens: int = 3800,
+) -> dict[str, float]:
+    """Theorem 85: Causal provenance-graph rubric lift lower bound & anti-dilution token ratio."""
+    if not (0.0 <= w_prov <= 1.0 and 0.0 <= rho_idx <= 1.0 and 0.0 <= p_reason <= 1.0):
+        raise ValueError("Probabilities and weights must lie in [0, 1]")
+    if num_files < 1 or turn_budget < 0 or l_prov_tokens < 0 or l_flat_tokens <= 0:
+        raise ValueError("Invalid dimensions for harness_vs_scale_substitution_bound")
+    unguided_discover_ub = min(1.0, turn_budget / float(num_files))
+    discovery_gain = max(0.0, rho_idx - unguided_discover_ub)
+    expected_rubric_lift_lb = w_prov * p_reason * discovery_gain
+    dilution_ratio_vs_flat = l_prov_tokens / float(l_flat_tokens)
+    return {
+        "unguided_discover_ub": unguided_discover_ub,
+        "discovery_gain": discovery_gain,
+        "expected_rubric_lift_lb": expected_rubric_lift_lb,
+        "dilution_ratio_vs_flat": dilution_ratio_vs_flat,
+        "anti_dilution_safe": 1.0 if dilution_ratio_vs_flat <= 0.15 else 0.0,
+    }
+
+
+
 
 
 
