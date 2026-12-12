@@ -40,11 +40,16 @@ _CHANNEL_PRIORITY_TOKENS = (
 )
 _EXCLUDED_TOOL_PREFIXES = ("freecad", "calendar", "cad", "mesh", "geometry", "ifc", "bim")
 _CHANNEL_RANK = {"mail": 0, "rfi": 1, "chat": 2, "drive": 3, "other": 9}
-_QUERY_PARAM_CANDIDATES = ("query", "q", "search", "keyword", "keywords", "text", "filter", "term", "pattern", "subject")
+_QUERY_PARAM_CANDIDATES = (
+    "query", "q", "search", "search_query", "search_term", "keyword", "keywords",
+    "text", "filter", "term", "pattern", "subject", "contains", "substring", "body", "content", "title", "message",
+)
+_WRAPPER_FIELD_NAMES = ("request", "params", "input", "payload", "args", "body")
 _NOISE_SUBSTRINGS = (
     "internal error",
     "validation error",
     "no files matching",
+    "no emails found",
     "no messages",
     "no threads",
     "no results",
@@ -61,28 +66,38 @@ _NOISE_SUBSTRINGS = (
 def _is_string_prop(prop_schema: Any) -> bool:
     if not isinstance(prop_schema, dict):
         return False
+    if "type" not in prop_schema and "$ref" not in prop_schema and "properties" not in prop_schema:
+        return True
     if prop_schema.get("type") == "string":
         return True
-    any_of = prop_schema.get("anyOf")
+    any_of = prop_schema.get("anyOf") or prop_schema.get("oneOf")
     if isinstance(any_of, list):
         return any(isinstance(x, dict) and x.get("type") == "string" for x in any_of)
     return False
 
 
-def _resolve_effective_props(schema: dict[str, Any]) -> tuple[dict[str, Any], list[str], bool]:
-    """Resolve either flat MCP properties or FastMCP single-field `request` Pydantic $ref wrapper."""
+def _resolve_effective_props(schema: dict[str, Any]) -> tuple[dict[str, Any], list[str], str | None]:
+    """Resolve flat MCP properties OR any single-field Pydantic/FastMCP wrapper (`request`, `params`, etc.)."""
     props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
     req = schema.get("required") if isinstance(schema.get("required"), list) else []
-    if list(props.keys()) == ["request"] and isinstance(props.get("request"), dict):
-        ref = props["request"].get("$ref")
-        defs = schema.get("$defs") if isinstance(schema.get("$defs"), dict) else {}
-        if isinstance(ref, str) and ref.startswith("#/$defs/"):
-            inner = defs.get(ref.split("#/$defs/", 1)[1])
+    if len(props) == 1:
+        only_key = next(iter(props))
+        if only_key.lower() in _WRAPPER_FIELD_NAMES and isinstance(props.get(only_key), dict):
+            w_obj = props[only_key]
+            ref = w_obj.get("$ref")
+            defs = schema.get("$defs") or schema.get("definitions") or {}
+            inner = None
+            if isinstance(ref, str) and ref.startswith("#/"):
+                ref_name = ref.rsplit("/", 1)[-1]
+                if isinstance(defs, dict) and isinstance(defs.get(ref_name), dict):
+                    inner = defs[ref_name]
+            elif isinstance(w_obj.get("properties"), dict):
+                inner = w_obj
             if isinstance(inner, dict):
                 i_props = inner.get("properties") if isinstance(inner.get("properties"), dict) else {}
                 i_req = inner.get("required") if isinstance(inner.get("required"), list) else []
-                return i_props, i_req, True
-    return props, req, False
+                return i_props, i_req, only_key
+    return props, req, None
 
 
 def extract_seed_entities(text: str, max_seeds: int = 8) -> list[str]:
@@ -135,8 +150,8 @@ def select_readonly_mcp_search_tools(
     tools: list[dict[str, Any]],
     max_per_channel: int = 1,
 ) -> list[dict[str, Any]]:
-    """Select safe read-only correspondence/RFI search MCP tools via live JSON schema inspection."""
-    candidates: list[tuple[int, int, str, str, str | None, bool, dict[str, Any]]] = []
+    """Select safe read-only search OR list MCP tools across correspondence channels (Theorem 86)."""
+    candidates: list[tuple[int, int, str, str, str | None, str | None, dict[str, Any]]] = []
     for t in tools:
         if not isinstance(t, dict):
             continue
@@ -154,9 +169,8 @@ def select_readonly_mcp_search_tools(
             continue
 
         schema = t.get("inputSchema") if isinstance(t.get("inputSchema"), dict) else {}
-        props, req, wrapped = _resolve_effective_props(schema)
+        props, req, wrapper_key = _resolve_effective_props(schema)
 
-        # Match a STRING query parameter only (prevents object/dict Pydantic validation errors)
         q_param: str | None = None
         for cand in _QUERY_PARAM_CANDIDATES:
             for p_name, p_schema in props.items():
@@ -168,7 +182,11 @@ def select_readonly_mcp_search_tools(
             if q_param:
                 break
 
-        missing_req = [r for r in req if r != q_param]
+        # Skip only when there is a required argument that has no default and isn't our query param
+        missing_req = [
+            r for r in req
+            if r != q_param and not (isinstance(props.get(r), dict) and "default" in props[r])
+        ]
         if missing_req:
             continue
 
@@ -186,15 +204,18 @@ def select_readonly_mcp_search_tools(
             score += 12
         if "search" in name_tokens or "query" in name_tokens or "find" in name_tokens:
             score += 8
-        elif "list" in name_tokens:
-            score += 3
-        if score >= 10:
-            candidates.append((_CHANNEL_RANK.get(channel, 9), -score, channel, name, q_param, wrapped, props))
+        elif "list" in name_tokens or "inbox" in name_tokens or "fetch" in name_tokens:
+            score += 4
+        elif "get" in name_tokens or "read" in name_tokens:
+            score += 2
+        # Theorem 86: allow zero-arg list_* tools (score >= 4) for client-side filtering when search_* is absent
+        if score >= 4:
+            candidates.append((_CHANNEL_RANK.get(channel, 9), -score, channel, name, q_param, wrapper_key, props))
 
     candidates.sort(key=lambda item: (item[0], item[1], item[3]))
     chosen: list[dict[str, Any]] = []
     per_ch: dict[str, int] = {}
-    for _, _, ch, name, q_param, wrapped, eff_props in candidates:
+    for _, _, ch, name, q_param, wrapper_key, eff_props in candidates:
         if per_ch.get(ch, 0) >= max_per_channel:
             continue
         per_ch[ch] = per_ch.get(ch, 0) + 1
@@ -203,7 +224,8 @@ def select_readonly_mcp_search_tools(
                 "channel": ch,
                 "name": name,
                 "q_param": q_param,
-                "wrapped_request": wrapped,
+                "wrapper_key": wrapper_key,
+                "wrapped_request": wrapper_key is not None,
                 "props": eff_props,
             }
         )
@@ -212,8 +234,17 @@ def select_readonly_mcp_search_tools(
     return chosen
 
 
-def _compact_mcp_result_snippets(raw_res: Any, max_items: int = 3, max_chars: int = 140) -> list[str]:
-    """Extract ultra-compact verified non-empty snippets from arbitrary MCP JSON/text (zero error noise)."""
+def _norm_match_text(s: str) -> str:
+    return re.sub(r"[\s_#-]+", " ", (s or "").lower()).strip()
+
+
+def _compact_mcp_result_snippets(
+    raw_res: Any,
+    max_items: int = 3,
+    max_chars: int = 140,
+    client_filter_terms: list[str] | None = None,
+) -> list[str]:
+    """Extract ultra-compact verified non-empty snippets (with optional Theorem 86 client-side filtering)."""
     if isinstance(raw_res, dict) and raw_res.get("isError"):
         return []
     text = ""
@@ -236,6 +267,14 @@ def _compact_mcp_result_snippets(raw_res: Any, max_items: int = 3, max_chars: in
     if any(ns.replace(" ", "") in low_t for ns in _NOISE_SUBSTRINGS):
         return []
 
+    norm_filters = [_norm_match_text(t) for t in (client_filter_terms or []) if len(t.strip()) >= 3]
+
+    def _matches_filter(blob: str) -> bool:
+        if not norm_filters:
+            return True
+        nb = _norm_match_text(blob)
+        return any(nf in nb for nf in norm_filters)
+
     snippets: list[str] = []
     try:
         obj = json.loads(text)
@@ -243,7 +282,7 @@ def _compact_mcp_result_snippets(raw_res: Any, max_items: int = 3, max_chars: in
         if isinstance(obj, list):
             items = obj
         elif isinstance(obj, dict):
-            for k in ("messages", "threads", "results", "items", "files", "issues", "records", "channels", "rows", "data"):
+            for k in ("messages", "threads", "emails", "results", "items", "files", "issues", "rfis", "records", "channels", "rows", "data"):
                 val = obj.get(k)
                 if isinstance(val, list):
                     if not val:
@@ -254,7 +293,12 @@ def _compact_mcp_result_snippets(raw_res: Any, max_items: int = 3, max_chars: in
                 if obj.get("error") or obj.get("total") == 0 or obj.get("count") == 0:
                     return []
                 items = [obj]
-        for it in items[:max_items]:
+        # Scan up to 40 items when client-side filtering is active (Theorem 86 Part 2)
+        scan_cap = 40 if norm_filters else max_items
+        for it in items[:scan_cap]:
+            raw_it_blob = json.dumps(it, ensure_ascii=False) if isinstance(it, (dict, list)) else str(it)
+            if not _matches_filter(raw_it_blob):
+                continue
             if isinstance(it, dict):
                 fields = []
                 for fk in ("id", "subject", "title", "name", "filename", "path", "date", "from", "to", "sender", "status", "snippet", "summary", "text", "body"):
@@ -268,14 +312,23 @@ def _compact_mcp_result_snippets(raw_res: Any, max_items: int = 3, max_chars: in
                     snippets.append("; ".join(fields)[:max_chars])
             elif isinstance(it, str) and it.strip():
                 snippets.append(re.sub(r"\s+", " ", it.strip())[:max_chars])
+            if len(snippets) >= max_items:
+                break
     except Exception:
         pass
 
-    if not snippets:
+    if not snippets and not norm_filters:
         lines = [re.sub(r"\s+", " ", ln.strip()) for ln in text.splitlines() if ln.strip()]
         for ln in lines[:max_items]:
-            if len(ln) >= 8 and not any(ns in ln.lower() for ns in ("error", "no files", "no messages", "not found")):
+            if len(ln) >= 8 and not any(ns in ln.lower() for ns in ("error", "no files", "no emails", "no messages", "not found")):
                 snippets.append(ln[:max_chars])
+    elif not snippets and norm_filters:
+        lines = [re.sub(r"\s+", " ", ln.strip()) for ln in text.splitlines() if ln.strip()]
+        for ln in lines:
+            if len(ln) >= 8 and _matches_filter(ln) and not any(ns in ln.lower() for ns in ("error", "no files", "no emails", "no messages")):
+                snippets.append(ln[:max_chars])
+                if len(snippets) >= max_items:
+                    break
     return snippets[:max_items]
 
 
@@ -330,7 +383,7 @@ async def scan_workspace_provenance_via_bridge(
         "        if ext == '.pdf':\n"
         "            import pypdf\n"
         "            rd = pypdf.PdfReader(fp)\n"
-        "            return ' '.join((pg.extract_text() or '') for pg in rd.pages[:2])[:12000]\n"
+        "            return ' '.join((pg.extract_text() or '') for pg in rd.pages[:8])[:28000]\n"
         "    except Exception:\n"
         "        return ''\n"
         "    return ''\n"
@@ -365,14 +418,16 @@ async def scan_workspace_provenance_via_bridge(
         "                    sz = 9999999\n"
         "                if fn_matched or prov_name_re.search(low_rel) or sz <= 180000:\n"
         "                    body = read_light(fp, ext)\n"
-        "            elif ext == '.pdf' and pdf_reads < 20 and (fn_matched or prov_name_re.search(low_rel)):\n"
+        "            elif ext == '.pdf' and pdf_reads < 45 and (fn_matched or prov_name_re.search(low_rel)):\n"
         "                pdf_reads += 1\n"
         "                body = read_light(fp, ext)\n"
+        "            norm_body = re.sub(r'[\\s_#-]+', ' ', body.lower()) if body else ''\n"
         "            low_body = body.lower() if body else ''\n"
         "            matched_terms = list(fn_matched)\n"
         "            if low_body:\n"
         "                for t in terms:\n"
-        "                    if t not in matched_terms and t.lower() in low_body:\n"
+        "                    nt = re.sub(r'[\\s_#-]+', ' ', t.lower()).strip()\n"
+        "                    if t not in matched_terms and (t.lower() in low_body or (len(nt) >= 4 and nt in norm_body)):\n"
         "                        matched_terms.append(t)\n"
         "            for t in matched_terms:\n"
         "                if len(term_hits[t]) < 5:\n"
@@ -449,7 +504,7 @@ async def probe_mcp_provenance_channels(
                 break
             t_name = tool_info["name"]
             q_param = tool_info["q_param"]
-            wrapped = bool(tool_info.get("wrapped_request"))
+            wrapper_key = tool_info.get("wrapper_key")
             props = tool_info.get("props") if isinstance(tool_info.get("props"), dict) else {}
 
             if q_param:
@@ -459,9 +514,9 @@ async def probe_mcp_provenance_channels(
                     inner_args: dict[str, Any] = {q_param: term}
                     for lim_k in ("limit", "max_results", "maxResults", "page_size", "top_k"):
                         if lim_k in props:
-                            inner_args[lim_k] = 5
+                            inner_args[lim_k] = 8
                             break
-                    call_args = {"request": inner_args} if wrapped else inner_args
+                    call_args = {wrapper_key: inner_args} if wrapper_key else inner_args
                     try:
                         calls_made += 1
                         raw = await client.call_tool(t_name, call_args)
@@ -478,22 +533,28 @@ async def probe_mcp_provenance_channels(
                     except Exception:
                         continue
             else:
+                # Theorem 86 Part 2: Client-side list-filter equivalence (fetch up to 40, keep only matching hits)
                 inner_args = {}
-                for lim_k in ("limit", "max_results", "maxResults"):
+                for lim_k in ("limit", "max_results", "maxResults", "page_size"):
                     if lim_k in props:
-                        inner_args[lim_k] = 8
+                        inner_args[lim_k] = 40
                         break
-                call_args = {"request": inner_args} if wrapped else inner_args
+                call_args = {wrapper_key: inner_args} if wrapper_key else inner_args
                 try:
                     calls_made += 1
                     raw = await client.call_tool(t_name, call_args)
-                    snips = _compact_mcp_result_snippets(raw, max_items=4, max_chars=120)
+                    snips = _compact_mcp_result_snippets(
+                        raw,
+                        max_items=4,
+                        max_chars=140,
+                        client_filter_terms=probe_terms,
+                    )
                     if snips:
                         findings.append(
                             {
                                 "channel": tool_info["channel"],
                                 "tool": t_name,
-                                "query": "*",
+                                "query": ",".join(probe_terms[:3]),
                                 "hits": snips,
                             }
                         )

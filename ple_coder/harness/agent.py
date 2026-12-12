@@ -1984,7 +1984,18 @@ class PLECoderAgent:
                     tile_spec=v_tile,
                     crop=v_crop if isinstance(v_crop, list) else None,
                 )
-                vis_key = (v_path, v_page, tuple(round(x, 3) for x in resolved_crop) if resolved_crop else None)
+                norm_crop = (
+                    None
+                    if not resolved_crop
+                    or (
+                        abs(resolved_crop[0]) <= 0.01
+                        and abs(resolved_crop[1]) <= 0.01
+                        and abs(resolved_crop[2] - 1.0) <= 0.01
+                        and abs(resolved_crop[3] - 1.0) <= 0.01
+                    )
+                    else tuple(round(x, 2) for x in resolved_crop)
+                )
+                vis_key = (v_path, v_page, norm_crop)
                 seen_cnt = seen_visual_keys.get(vis_key, 0)
                 if seen_cnt >= 2:
                     obs = {

@@ -1,5 +1,5 @@
 {
-  "total_trials": 68,
+  "total_trials": 72,
   "unique_tasks": [
     "cooling-water-flush-plan",
     "data-center-site-model",
@@ -15,6 +15,7 @@
     "foundation-strategy",
     "frame-extension-method",
     "heat-rejection-life-cycle-cost",
+    "landscape-sheet-revision",
     "lv-cable-sizing",
     "mv-conveyance-study",
     "roof-deck-design",
@@ -23,8 +24,8 @@
     "wind-diaphragm-shear"
   ],
   "failure_tag_counts": {
-    "CROSS_CHANNEL_PROVENANCE_GAP": 17,
-    "QUOTA_OR_RUNTIME_EXIT": 17,
+    "CROSS_CHANNEL_PROVENANCE_GAP": 21,
+    "QUOTA_OR_RUNTIME_EXIT": 18,
     "TURN_BUDGET_SYNTHESIS_CLIFF": 11,
     "REGISTER_CITATION_FORFEIT": 3,
     "HARD_CONSTRAINT_CLIFF": 2,
@@ -50,13 +51,13 @@
       "eb_posterior_mean": 0.1906
     },
     "domains.civil": {
-      "trials": 34,
-      "ok": 26,
-      "pos_score": 18,
-      "mean_score": 0.1392,
-      "mean_shaped": 0.1728,
+      "trials": 38,
+      "ok": 29,
+      "pos_score": 21,
+      "mean_score": 0.1323,
+      "mean_shaped": 0.1694,
       "max_score": 1.0,
-      "eb_posterior_mean": 0.191
+      "eb_posterior_mean": 0.1859
     },
     "domains.structural": {
       "trials": 16,
@@ -71,13 +72,13 @@
   "sleep_distilled_guardrails": 3,
   "evolved_node_visits": {
     "domains": {
-      "visits": 68,
-      "mean_reward": 0.1215,
+      "visits": 72,
+      "mean_reward": 0.1226,
       "guardrails": 0
     },
     "domains.civil": {
-      "visits": 34,
-      "mean_reward": 0.1708,
+      "visits": 38,
+      "mean_reward": 0.1677,
       "guardrails": 0
     },
     "domains.electrical": {
@@ -96,13 +97,13 @@
       "guardrails": 0
     },
     "root": {
-      "visits": 68,
-      "mean_reward": 0.1215,
+      "visits": 72,
+      "mean_reward": 0.1226,
       "guardrails": 1
     },
     "shared": {
-      "visits": 68,
-      "mean_reward": 0.1215,
+      "visits": 72,
+      "mean_reward": 0.1226,
       "guardrails": 0
     },
     "shared.csv_schedule_auditor": {
@@ -111,8 +112,8 @@
       "guardrails": 1
     },
     "verify": {
-      "visits": 68,
-      "mean_reward": 0.1215,
+      "visits": 72,
+      "mean_reward": 0.1226,
       "guardrails": 0
     },
     "verify.register_completeness_checker": {

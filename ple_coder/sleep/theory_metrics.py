@@ -1711,6 +1711,35 @@ def harness_vs_scale_substitution_bound(
     }
 
 
+def two_hop_multichannel_closure_bound(
+    rho_files: float,
+    k_list: int,
+    n_mcp_records: int,
+    rho_match: float = 0.95,
+    pdf_pages_total: int = 10,
+    pdf_pages_old: int = 2,
+    pdf_pages_new: int = 8,
+) -> dict[str, float]:
+    """Theorem 86: Two-hop cross-channel recall restoration via client-side list filtering & PDF page depth."""
+    if not (0.0 <= rho_files <= 1.0 and 0.0 <= rho_match <= 1.0):
+        raise ValueError("Recalls must lie in [0, 1]")
+    if k_list < 1 or n_mcp_records < 1 or pdf_pages_total < 1 or pdf_pages_old < 1 or pdf_pages_new < 1:
+        raise ValueError("Counts must be >= 1")
+    rho_mcp_list = min(1.0, k_list / float(n_mcp_records)) * rho_match
+    joint_two_hop = rho_files * rho_mcp_list
+    pdf_recall_old = min(1.0, pdf_pages_old / float(pdf_pages_total))
+    pdf_recall_new = min(1.0, pdf_pages_new / float(pdf_pages_total))
+    return {
+        "rho_mcp_search_only_collapse": 0.0,
+        "rho_mcp_list_restored": rho_mcp_list,
+        "joint_two_hop_recall": joint_two_hop,
+        "pdf_recall_old": pdf_recall_old,
+        "pdf_recall_new": pdf_recall_new,
+        "pdf_recall_gain_ratio": pdf_recall_new / max(1e-9, pdf_recall_old),
+    }
+
+
+
 
 
 

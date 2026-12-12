@@ -18,7 +18,10 @@ from ple_coder.harness.provenance_graph import (
     select_readonly_mcp_search_tools,
 )
 from ple_coder.protocol import LocalWorkspaceBridge
-from ple_coder.sleep.theory_metrics import harness_vs_scale_substitution_bound
+from ple_coder.sleep.theory_metrics import (
+    harness_vs_scale_substitution_bound,
+    two_hop_multichannel_closure_bound,
+)
 
 
 class _FakeMCPClient:
@@ -156,6 +159,49 @@ class TestProvenanceGraphAndTheorem85(unittest.TestCase):
             self.assertTrue(any("RFI 079" in nb for nb in digest.get("discovered_1hop_entities", [])))
             self.assertTrue(any(c["entity"] == "S-101" for c in digest.get("date_or_revision_conflicts", [])))
             self.assertTrue(digest.get("mcp_cross_channel_hits"))
+
+    def test_theorem_86_list_client_filtering_and_hyphen_normalization(self) -> None:
+        bound = two_hop_multichannel_closure_bound(
+            rho_files=0.90, k_list=40, n_mcp_records=50, rho_match=0.95, pdf_pages_total=10, pdf_pages_old=2, pdf_pages_new=8
+        )
+        self.assertEqual(bound["rho_mcp_search_only_collapse"], 0.0)
+        self.assertGreater(bound["joint_two_hop_recall"], 0.65)
+        self.assertAlmostEqual(bound["pdf_recall_gain_ratio"], 4.0, places=6)
+
+        # Zero-arg list_emails tool (no q_param) must be selected and filtered client-side matching RFI 079 <-> RFI-079!
+        tools = [
+            {
+                "name": "mail_list_emails",
+                "description": "List inbox email messages",
+                "inputSchema": {"properties": {"limit": {"type": "integer"}}},
+            }
+        ]
+        selected = select_readonly_mcp_search_tools(tools)
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(selected[0]["name"], "mail_list_emails")
+        self.assertIsNone(selected[0]["q_param"])
+
+        fake_list = _FakeMCPClient(
+            {
+                "mail_list_emails": {
+                    "emails": [
+                        {"id": "e1", "subject": "Weekly Coffee", "body": "Nothing relevant"},
+                        {"id": "e2", "subject": "Re: RFI-079 Borrow Approval", "body": "Approved Block C stockpile subject to gradation retest"},
+                        {"id": "e3", "subject": "Parking Notice", "body": "Lot B closed"},
+                    ]
+                }
+            }
+        )
+        hits = asyncio.run(
+            probe_mcp_provenance_channels(
+                mcp_clients={"m": fake_list},  # type: ignore[dict-item]
+                mcp_tool_cache={"m": tools},
+                seeds=["RFI 079"],
+            )
+        )
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(len(hits[0]["hits"]), 1)
+        self.assertIn("RFI-079", hits[0]["hits"][0])
 
 
 if __name__ == "__main__":

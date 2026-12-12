@@ -192,14 +192,14 @@ def write_fig1_architecture() -> Path:
   <text x="68" y="530" font-size="13" font-weight="700" fill="#ffffff" letter-spacing="0.3">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
   <text x="48" y="566" font-size="11.8" fill="#1e293b">
-    <tspan font-weight="700" fill="#0f172a">Ingest 68 Harbor trials (20 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#0f172a">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#0f172a">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#0f172a">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
+    <tspan font-weight="700" fill="#0f172a">Ingest 72 Harbor trials (21 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#0f172a">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#0f172a">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#0f172a">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
   </text>
   <rect x="48" y="582" width="174" height="24" rx="12" fill="#dcfce7"/>
   <text x="135" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">3 Guardrails • 1.000 Peak</text>
   <rect x="234" y="582" width="166" height="24" rx="12" fill="#dbeafe"/>
-  <text x="317" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">111 / 111 Unit Tests OK</text>
+  <text x="317" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">112 / 112 Unit Tests OK</text>
   <rect x="412" y="582" width="188" height="24" rx="12" fill="#ede9fe"/>
-  <text x="506" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">85 Proved Theorems (23 docs)</text>
+  <text x="506" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">86 Proved Theorems (24 docs)</text>
   <rect x="612" y="582" width="236" height="24" rx="12" fill="#fef3c7"/>
   <text x="730" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">kit validate &amp; Docker kit check PASS</text>
 
@@ -281,7 +281,7 @@ def write_fig2_score_vs_cost() -> Path:
   <rect width="1200" height="540" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Theorem 83 Cliff, Theorem 85 Provenance Breakthrough &amp; Live A/B Gains (68 Trials)</text>
+  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Theorem 83 Cliff, Theorem 85 Provenance Breakthrough &amp; Live A/B Gains (72 Trials)</text>
   <text x="600" y="57" text-anchor="middle" font-size="12.5" fill="#475569">Left: Out-of-sample B=70 cliff validation (R²=0.815) + 0.661 → 1.000 Thm 85 jump  •  Right: 7 controlled live Harbor A/B lifts</text>
 
   <!-- LEFT CARD -->
@@ -438,7 +438,7 @@ def write_fig2_score_vs_cost() -> Path:
   <text x="796" y="470" font-size="10.2" fill="#475569">Upgraded PLE-Coder (after fix)</text>
 
   <rect x="628" y="482" width="524" height="24" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="890" y="498" text-anchor="middle" font-size="9.9" font-weight="700" fill="#5b21b6">Zero-Shot Unseen Transfer: lv-cable (1.00 prec) • spillway (0.135) • shoring (0.066) • fire-test (0.038)</text>
+  <text x="890" y="498" text-anchor="middle" font-size="9.4" font-weight="700" fill="#5b21b6">Zero-Shot Transfer: lv-cable (1.00 prec) • spillway (0.135) • landscape (0.078) • shoring (0.066) • fire-test (0.038)</text>
 </svg>
 """
     p = OUT_DIR / "fig2_score_vs_cost.svg"
@@ -447,14 +447,14 @@ def write_fig2_score_vs_cost() -> Path:
 
 
 def write_fig3_failure_breakdown() -> Path:
-    # Executive 2-part chart: Top proportion ribbon + Ranked bar chart across ALL 68 measured real Harbor trials
+    # Executive 2-part chart: Top proportion ribbon + Ranked bar chart across ALL 72 measured real Harbor trials
     categories = [
-        ("Cross-Channel Provenance & [h=1] Cliff", "24", "35.3%", 24, "Footing Solved 1.000 (Thm 85)", "#d97706", "#fef3c7"),
-        ("Local Free-Tier API Quota / 16k TPM", "15", "22.1%", 15, "62s Pacer, 136s Backoff & Cloud", "#2563eb", "#dbeafe"),
-        ("Stub / Ungrounded / Uncited Registers", "10", "14.7%", 10, "Fixed: 0/23 → 23/23 Cited (Thm 79)", "#059669", "#dcfce7"),
-        ("Binary / 20KB Vision / MCP Noise / IFC", "10", "14.7%", 10, "OOB Vision & FastMCP Filter", "#059669", "#dcfce7"),
-        ("Turn-Budget Truncation (≤70 steps)", "8", "11.8%", 8, "Cliff p=0.012 (μ̂=73.5, Thm 83)", "#059669", "#dcfce7"),
-        ("Zero-Failure Perfect PE Audit (1.000)", "1", "1.5%", 1, "62/62 pts, 17/17 (Thm 85 Graph)", "#047857", "#d1fae5"),
+        ("Cross-Channel Provenance & [h=1] Cliff", "27", "37.5%", 27, "Footing Solved 1.000 (Thm 85–86)", "#d97706", "#fef3c7"),
+        ("Local Free-Tier API Quota / 16k TPM", "16", "22.2%", 16, "62s Pacer, 136s Backoff & Cloud", "#2563eb", "#dbeafe"),
+        ("Stub / Ungrounded / Uncited Registers", "10", "13.9%", 10, "Fixed: 0/23 → 23/23 Cited (Thm 79)", "#059669", "#dcfce7"),
+        ("Binary / 20KB Vision / MCP Noise / IFC", "10", "13.9%", 10, "OOB Vision & Thm 86 MCP Filter", "#059669", "#dcfce7"),
+        ("Turn-Budget Truncation (≤70 steps)", "8", "11.1%", 8, "Cliff p=0.012 (μ̂=73.5, Thm 83)", "#059669", "#dcfce7"),
+        ("Zero-Failure Perfect PE Audit (1.000)", "1", "1.4%", 1, "62/62 pts, 17/17 (Thm 85 Graph)", "#047857", "#d1fae5"),
     ]
 
     bar_x = 398
@@ -462,7 +462,7 @@ def write_fig3_failure_breakdown() -> Path:
     rows_svg = []
     y = 202
     for label, cnt_s, pct_s, cnt, status, col, pill_bg in categories:
-        w = max(24, int((cnt / 25.0) * max_bar_w))
+        w = max(24, int((cnt / 28.0) * max_bar_w))
         inside = w >= 92
         val_txt = (
             f'<text x="{bar_x + w - 10}" y="{y + 19}" text-anchor="end" font-size="11.2" font-weight="800" fill="#ffffff">{cnt_s} ({pct_s})</text>'
@@ -480,14 +480,14 @@ def write_fig3_failure_breakdown() -> Path:
         y += 45
 
     # Top proportion ribbon widths (total width = 1096, from x=52 to x=1148):
-    # 29/68 = 42.6% (464px), 15/68 = 22.1% (240px), 24/68 = 35.3% (384px)
+    # 29/72 = 40.3% (438px), 16/72 = 22.2% (242px), 27/72 = 37.5% (408px)
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 522" font-family="{FONT}">
   {COMMON_DEFS}
   <rect width="1200" height="540" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="38" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Dev-Set Outcome &amp; Failure Breakdown Across All 68 Measured PLE Harbor Trials</text>
-  <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#475569">20 of 29 Dev Tasks (69.0%)  •  8 Positive Tasks Across All 4 Disciplines  •  1.000 Peak (62/62)  •  Artifact Gate p &lt; 10⁻⁶</text>
+  <text x="600" y="38" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Dev-Set Outcome &amp; Failure Breakdown Across All 72 Measured PLE Harbor Trials</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#475569">21 of 29 Dev Tasks (72.4%)  •  9 Positive Tasks Across All 4 Disciplines  •  1.000 Peak (62/62)  •  Artifact Gate p &lt; 10⁻⁶</text>
 
   <!-- Main Card -->
   <g filter="url(#cardShadow)">
@@ -495,13 +495,13 @@ def write_fig3_failure_breakdown() -> Path:
   </g>
 
   <!-- Executive Stacked Proportion Ribbon -->
-  <text x="52" y="110" font-size="12" font-weight="700" fill="#475569" letter-spacing="0.4">RESOLUTION STATUS ACROSS 68 MEASURED TRIALS</text>
-  <rect x="52" y="122" width="464" height="34" rx="8" fill="#059669"/>
-  <text x="284" y="144" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">Mitigated &amp; Solved by Harness: 29 trials (42.6%)</text>
-  <rect x="520" y="122" width="240" height="34" rx="8" fill="#2563eb"/>
-  <text x="640" y="144" text-anchor="middle" font-size="11.6" font-weight="700" fill="#ffffff">Local Quota: 15 (22.1%)</text>
-  <rect x="764" y="122" width="384" height="34" rx="8" fill="#d97706"/>
-  <text x="956" y="144" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">Remaining Headroom: 24 trials (35.3%)</text>
+  <text x="52" y="110" font-size="12" font-weight="700" fill="#475569" letter-spacing="0.4">RESOLUTION STATUS ACROSS 72 MEASURED TRIALS</text>
+  <rect x="52" y="122" width="438" height="34" rx="8" fill="#059669"/>
+  <text x="271" y="144" text-anchor="middle" font-size="11.6" font-weight="700" fill="#ffffff">Mitigated &amp; Solved by Harness: 29 trials (40.3%)</text>
+  <rect x="494" y="122" width="242" height="34" rx="8" fill="#2563eb"/>
+  <text x="615" y="144" text-anchor="middle" font-size="11.6" font-weight="700" fill="#ffffff">Local Quota: 16 (22.2%)</text>
+  <rect x="740" y="122" width="408" height="34" rx="8" fill="#d97706"/>
+  <text x="944" y="144" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">Remaining Headroom: 27 trials (37.5%)</text>
 
   <!-- Section Divider + Column Headers -->
   <line x1="52" y1="174" x2="1148" y2="174" stroke="#f1f5f9" stroke-width="1.5"/>
@@ -514,7 +514,7 @@ def write_fig3_failure_breakdown() -> Path:
   <!-- Footer Coverage Strip -->
   <rect x="52" y="476" width="1096" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
   <text x="600" y="493" text-anchor="middle" font-size="11.2" font-weight="600" fill="#334155">
-    Evaluated Disciplines: <tspan font-weight="700" fill="#0f172a">7 Civil</tspan> (34 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Electrical</tspan> (11 trials)  •  <tspan font-weight="700" fill="#0f172a">5 Mechanical</tspan> (7 trials)  =  <tspan font-weight="700" fill="#059669">68 Real Trials</tspan>
+    Evaluated Disciplines: <tspan font-weight="700" fill="#0f172a">8 Civil</tspan> (38 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Electrical</tspan> (11 trials)  •  <tspan font-weight="700" fill="#0f172a">5 Mechanical</tspan> (7 trials)  =  <tspan font-weight="700" fill="#059669">72 Real Trials</tspan>
   </text>
 </svg>
 """

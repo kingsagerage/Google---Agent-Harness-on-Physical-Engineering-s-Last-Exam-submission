@@ -50,7 +50,7 @@
   <rect width="1200" height="540" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Theorem 83 Cliff, Theorem 85 Provenance Breakthrough &amp; Live A/B Gains (68 Trials)</text>
+  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Theorem 83 Cliff, Theorem 85 Provenance Breakthrough &amp; Live A/B Gains (72 Trials)</text>
   <text x="600" y="57" text-anchor="middle" font-size="12.5" fill="#475569">Left: Out-of-sample B=70 cliff validation (R²=0.815) + 0.661 → 1.000 Thm 85 jump  •  Right: 7 controlled live Harbor A/B lifts</text>
 
   <!-- LEFT CARD -->
@@ -207,5 +207,5 @@
   <text x="796" y="470" font-size="10.2" fill="#475569">Upgraded PLE-Coder (after fix)</text>
 
   <rect x="628" y="482" width="524" height="24" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="890" y="498" text-anchor="middle" font-size="9.9" font-weight="700" fill="#5b21b6">Zero-Shot Unseen Transfer: lv-cable (1.00 prec) • spillway (0.135) • shoring (0.066) • fire-test (0.038)</text>
+  <text x="890" y="498" text-anchor="middle" font-size="9.4" font-weight="700" fill="#5b21b6">Zero-Shot Transfer: lv-cable (1.00 prec) • spillway (0.135) • landscape (0.078) • shoring (0.066) • fire-test (0.038)</text>
 </svg>
