@@ -1536,6 +1536,47 @@ def nyquist_visual_tiling_grid(
     }
 
 
+def citation_forfeit_recovery_bound(
+    p_phys: float,
+    header_aligned: bool,
+    doc_col_grounding: float,
+    econ_opt: float = 0.0,
+) -> dict[str, float]:
+    """Theorem 79: Expected credited compliance & score recovery under column-scoped register grounding."""
+    if not (0.0 <= p_phys <= 1.0) or not (0.0 <= doc_col_grounding <= 1.0) or not (0.0 <= econ_opt <= 1.0):
+        raise ValueError("Probabilities and objective must lie in [0, 1]")
+    q_hdr = 1.0 if header_aligned else 0.0
+    p_credited = q_hdr * doc_col_grounding * p_phys
+    score_base = 0.4 * p_credited
+    score_full = score_base + (0.6 * econ_opt if p_credited >= 0.999 else 0.0)
+    forfeited = 0.4 * p_phys - score_base
+    return {
+        "p_credited": p_credited,
+        "score_base": score_base,
+        "score_full": score_full,
+        "base_forfeited": max(0.0, forfeited),
+    }
+
+
+def empirical_bayes_sleep_concentration(
+    n_branch_visits: int,
+    prior_strength: float = 2.0,
+    num_branches: int = 8,
+    delta: float = 0.05,
+) -> dict[str, float]:
+    """Theorem 80: Empirical-Bayes branch prior concentration radius across N real Harbor traces."""
+    if n_branch_visits < 0 or prior_strength <= 0.0 or num_branches < 1 or not (0.0 < delta < 1.0):
+        raise ValueError("Invalid parameters for empirical_bayes_sleep_concentration")
+    denom = prior_strength + n_branch_visits
+    bias_bound = prior_strength / denom
+    hoeffding_term = math.sqrt(math.log(2.0 * num_branches / delta) / (2.0 * denom))
+    return {
+        "prior_bias_bound": bias_bound,
+        "hoeffding_radius": hoeffding_term,
+        "total_error_bound": min(1.0, bias_bound + hoeffding_term),
+    }
+
+
 
 
 

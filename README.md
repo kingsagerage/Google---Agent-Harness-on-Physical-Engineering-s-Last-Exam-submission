@@ -54,10 +54,11 @@ An autonomous agent harness for **Google – Agent Harness on Physical-Engineeri
   - [iterations_26_to_30_register_completeness_and_physics_expansion.md](theory/iterations_26_to_30_register_completeness_and_physics_expansion.md)
 - **Iterations 36–50:** Blank-Template Register Cardinality Gate, Multi-Document Requirements Miner, Extended 160-Step Horizon & 30-Leaf Convergence (**Theorems 61–70**):
   - [iterations_36_to_40_register_traceability_and_tree_refactor.md](theory/iterations_36_to_40_register_traceability_and_tree_refactor.md)
-- **Iterations 51–58:** Grounded CSV+XLSX Registers, In-Place Row Fill (`min()`), Post-Write Self-Audit, Two-Stage Progressive MCP Discovery, Ephemeral $W_{\text{img}}=1$ Out-of-Band Multimodal Vision, Full-Format Schema Parity & Nyquist Multi-Scale Quadrant Tiling (**Theorems 71–78**):
+- **Iterations 51–60:** Grounded CSV+XLSX Registers, In-Place Row Fill (`min()`), Post-Write Self-Audit, Two-Stage Progressive MCP Namespace Discovery, Ephemeral $W_{\text{img}}=1$ Out-of-Band Nyquist Tiled Vision, Full-Format Schema Parity, Column-Scoped Citation Grounding & Empirical-Bayes Harbor Sleep Training (**Theorems 71–80**):
   - [iterations_51_to_54_forensic_register_and_self_audit.md](theory/iterations_51_to_54_forensic_register_and_self_audit.md)
   - [iterations_55_to_57_multimodal_mcp_and_schema_parity.md](theory/iterations_55_to_57_multimodal_mcp_and_schema_parity.md)
   - [iteration_58_multiscale_visual_tiling.md](theory/iteration_58_multiscale_visual_tiling.md)
+  - [iterations_59_to_60_citation_grounding_and_harbor_sleep.md](theory/iterations_59_to_60_citation_grounding_and_harbor_sleep.md)
 
 ## Stage 1 Technical Write-Up & Figures
 
@@ -78,7 +79,7 @@ An autonomous agent harness for **Google – Agent Harness on Physical-Engineeri
 # Install editable package (plus pytest for dev)
 pip install -e ".[dev]"
 
-# Run full 100-test unit & theoretical regression suite
+# Run full 102-test unit & theoretical regression suite
 py -m unittest discover -s tests -v
 
 # Run final 50-iteration structural, mathematical, and Harbor Sleep audit

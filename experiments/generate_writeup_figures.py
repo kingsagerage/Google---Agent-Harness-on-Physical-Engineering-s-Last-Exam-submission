@@ -49,7 +49,7 @@ def write_fig1_architecture() -> Path:
   <text x="367" y="192" text-anchor="middle" font-size="10.8" fill="#334155">• Numeric O(W) Compactor + 62s TPM Pacer</text>
   <text x="367" y="208" text-anchor="middle" font-size="10.8" fill="#334155">• 136s 429 backoff &amp; duplicate-tile guard</text>
   <text x="367" y="224" text-anchor="middle" font-size="10.8" fill="#334155">• Claude cache_control / Argon high</text>
-  <text x="367" y="242" text-anchor="middle" font-size="10.2" font-weight="600" fill="#b45309">45–78.6% prompt-cache hit rate</text>
+  <text x="367" y="242" text-anchor="middle" font-size="10.2" font-weight="600" fill="#b45309">45–80.1% prompt-cache hit rate</text>
 
   <!-- Pre-Finish Audit Gate -->
   <rect x="498" y="122" width="200" height="154" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
@@ -113,9 +113,9 @@ def write_fig1_architecture() -> Path:
   <!-- Sleep Phase Box -->
   <rect x="24" y="454" width="1072" height="100" rx="12" fill="#ffffff" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4"/>
   <text x="42" y="478" font-size="13.5" font-weight="700" fill="#0f172a">OFFLINE SLEEP PHASE (Closed-Loop Harbor Trace Miner → MDL-Gated Structural RL, Frozen Model Weights)</text>
-  <text x="42" y="500" font-size="11.5" fill="#334155">1. Ingests real Harbor trajectories (49 trials, 15/29 dev tasks) → 2. Credit-assigns 0.4p + 0.6[h=1]O' rewards → 3. Distills compact lessons (≤80 tok/node)</text>
+  <text x="42" y="500" font-size="11.5" fill="#334155">1. Ingests real Harbor trajectories (52 trials, 15/29 dev tasks) → 2. Empirical-Bayes branch calibration → 3. Distills compact lessons (≤80 tok/node)</text>
   <text x="42" y="520" font-size="11.5" fill="#334155">4. Enforces Shannon–Huffman depth placement &amp; b_max ≤ 5 → 5. Commits mutations only if Kraft–MDL generalization bound improves with zero regression.</text>
-  <text x="42" y="540" font-size="11" font-weight="700" fill="#047857">Verified Artifacts: tree.json (v0.5.0) + tree_sleep_evolved.json • 100/100 unit tests passing • Official kit validate &amp; Docker kit check PASS</text>
+  <text x="42" y="540" font-size="11" font-weight="700" fill="#047857">Verified Artifacts: tree.json (v0.5.0) + tree_sleep_evolved.json (3 guardrails) • 102/102 unit tests passing • kit validate &amp; kit check PASS</text>
 
   <!-- Arrows -->
   <line x1="234" y1="170" x2="256" y2="170" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
@@ -143,7 +143,7 @@ def write_fig2_score_vs_cost() -> Path:
     #   - lv-cable-sizing (Electrical checks-judge, unseen): parseable=1.00, reg_prec=1.00, reg_recall_hard=0.360, beats naive by $9.8k
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 495" font-family="Inter, Segoe UI, Arial, sans-serif">
   <rect width="1120" height="495" fill="#ffffff" rx="12"/>
-  <text x="560" y="32" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Empirical Scaling: Multi-Task Compute Budget, Cross-Model Lift &amp; Gate Ablations (49 Harbor Trials)</text>
+  <text x="560" y="32" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Empirical Scaling: Multi-Task Compute Budget, Cross-Model Lift &amp; Gate Ablations (52 Harbor Trials)</text>
   <text x="560" y="52" text-anchor="middle" font-size="12" fill="#475569">Left: Controlled turn-budget sweep across two 2,400-file worlds + 3-model overlay • Right: Gate ablations on Structural &amp; unseen Electrical tasks</text>
 
   <!-- LEFT PANEL -->
@@ -325,21 +325,21 @@ def write_fig2_score_vs_cost() -> Path:
 
 
 def write_fig3_failure_breakdown() -> Path:
-    # Exact taxonomy across ALL 49 real official PLE Harbor trials (sum = 49)
+    # Exact taxonomy across ALL 52 real official PLE Harbor trials (sum = 52)
     categories = [
-        ("Cross-Channel Provenance & [h=1] Multi-Constraint Cliff", 15, "Primary Frontier Headroom", "#d97706"),
+        ("Cross-Channel Provenance & [h=1] Multi-Constraint Cliff", 17, "Primary Frontier Headroom", "#d97706"),
         ("Local Free-Tier API Limits (16k TPM Gemma / 20–500 RPD)", 11, "62s Pacer, 136s Backoff & Cloud", "#2563eb"),
-        ("Stub / Ungrounded / Citation-Mismatch Register Forfeits", 10, "Mitigated (Thm 53/61/71)", "#059669"),
+        ("Stub / Ungrounded / Citation-Mismatch Register Forfeits", 10, "Fixed: 0/23→23/23 Cited (Thm 79)", "#059669"),
         ("Binary/Vision-Stdout, Tile-Loop, Schema & IFC Bugs", 7, "OOB Nyquist Vision & Loop Guard", "#059669"),
-        ("Turn-Budget Truncation (≤60 steps before synthesis)", 6, "Mitigated (max_steps=160)", "#059669"),
+        ("Turn-Budget Truncation (≤60 steps before synthesis)", 7, "Mitigated (max_steps=160)", "#059669"),
     ]
     rows_svg = []
     y = 114
     bar_x = 425
-    max_w = 390
+    max_w = 385
     for label, cnt, status, color in categories:
-        w = int((cnt / 16.0) * max_w)
-        pct_str = f"{100.0 * cnt / 49.0:.1f}%"
+        w = int((cnt / 18.0) * max_w)
+        pct_str = f"{100.0 * cnt / 52.0:.1f}%"
         esc_label = html.escape(label)
         esc_status = html.escape(status)
         rows_svg.append(
@@ -351,7 +351,7 @@ def write_fig3_failure_breakdown() -> Path:
 
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 455" font-family="Inter, Segoe UI, Arial, sans-serif">
   <rect width="1120" height="455" fill="#ffffff" rx="12"/>
-  <text x="560" y="34" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Dev-Set Failure Breakdown Across All 49 Real Official PLE Harbor Trials</text>
+  <text x="560" y="34" text-anchor="middle" font-size="18.5" font-weight="700" fill="#0f172a">Dev-Set Failure Breakdown Across All 52 Real Official PLE Harbor Trials</text>
   <text x="560" y="55" text-anchor="middle" font-size="11.8" fill="#475569">15 of 29 Dev Tasks (51.7%) • All 4 Disciplines (5 Civil, 4 Struct, 3 Mech, 3 Elec) • All 3 Grading Modes (checks, checks-judge, rubric)</text>
 
   <rect x="24" y="76" width="1072" height="322" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
@@ -360,11 +360,11 @@ def write_fig3_failure_breakdown() -> Path:
 
   <!-- Legend -->
   <rect x="135" y="418" width="14" height="12" rx="2" fill="#059669"/>
-  <text x="155" y="428" font-size="11.5" fill="#334155">Eliminated / Mitigated by Harness Gates (23 trials)</text>
+  <text x="155" y="428" font-size="11.5" fill="#334155">Eliminated / Mitigated by Harness Gates (24 trials)</text>
   <rect x="495" y="418" width="14" height="12" rx="2" fill="#2563eb"/>
   <text x="515" y="428" font-size="11.5" fill="#334155">Local Quota/TPM (11 trials; 0 on Hosted Cloud)</text>
   <rect x="835" y="418" width="14" height="12" rx="2" fill="#d97706"/>
-  <text x="855" y="428" font-size="11.5" fill="#334155">Frontier Reasoning Headroom (15 trials)</text>
+  <text x="855" y="428" font-size="11.5" fill="#334155">Frontier Reasoning Headroom (17 trials)</text>
 </svg>
 """
     p = OUT_DIR / "fig3_failure_breakdown.svg"

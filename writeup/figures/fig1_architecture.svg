@@ -35,7 +35,7 @@
   <text x="367" y="192" text-anchor="middle" font-size="10.8" fill="#334155">• Numeric O(W) Compactor + 62s TPM Pacer</text>
   <text x="367" y="208" text-anchor="middle" font-size="10.8" fill="#334155">• 136s 429 backoff &amp; duplicate-tile guard</text>
   <text x="367" y="224" text-anchor="middle" font-size="10.8" fill="#334155">• Claude cache_control / Argon high</text>
-  <text x="367" y="242" text-anchor="middle" font-size="10.2" font-weight="600" fill="#b45309">45–78.6% prompt-cache hit rate</text>
+  <text x="367" y="242" text-anchor="middle" font-size="10.2" font-weight="600" fill="#b45309">45–80.1% prompt-cache hit rate</text>
 
   <!-- Pre-Finish Audit Gate -->
   <rect x="498" y="122" width="200" height="154" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
@@ -99,9 +99,9 @@
   <!-- Sleep Phase Box -->
   <rect x="24" y="454" width="1072" height="100" rx="12" fill="#ffffff" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4"/>
   <text x="42" y="478" font-size="13.5" font-weight="700" fill="#0f172a">OFFLINE SLEEP PHASE (Closed-Loop Harbor Trace Miner → MDL-Gated Structural RL, Frozen Model Weights)</text>
-  <text x="42" y="500" font-size="11.5" fill="#334155">1. Ingests real Harbor trajectories (49 trials, 15/29 dev tasks) → 2. Credit-assigns 0.4p + 0.6[h=1]O' rewards → 3. Distills compact lessons (≤80 tok/node)</text>
+  <text x="42" y="500" font-size="11.5" fill="#334155">1. Ingests real Harbor trajectories (52 trials, 15/29 dev tasks) → 2. Empirical-Bayes branch calibration → 3. Distills compact lessons (≤80 tok/node)</text>
   <text x="42" y="520" font-size="11.5" fill="#334155">4. Enforces Shannon–Huffman depth placement &amp; b_max ≤ 5 → 5. Commits mutations only if Kraft–MDL generalization bound improves with zero regression.</text>
-  <text x="42" y="540" font-size="11" font-weight="700" fill="#047857">Verified Artifacts: tree.json (v0.5.0) + tree_sleep_evolved.json • 100/100 unit tests passing • Official kit validate &amp; Docker kit check PASS</text>
+  <text x="42" y="540" font-size="11" font-weight="700" fill="#047857">Verified Artifacts: tree.json (v0.5.0) + tree_sleep_evolved.json (3 guardrails) • 102/102 unit tests passing • kit validate &amp; kit check PASS</text>
 
   <!-- Arrows -->
   <line x1="234" y1="170" x2="256" y2="170" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>

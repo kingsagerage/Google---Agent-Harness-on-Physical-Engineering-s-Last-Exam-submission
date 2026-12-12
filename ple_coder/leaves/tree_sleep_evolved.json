@@ -20,9 +20,9 @@
         "calculators"
       ],
       "stats": {
-        "visits": 0,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 52,
+        "successes": 20,
+        "total_reward": 4.7161290000000005
       }
     },
     {
@@ -51,9 +51,9 @@
         "shoring"
       ],
       "stats": {
-        "visits": 0,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 23,
+        "successes": 8,
+        "total_reward": 2.4080509999999995
       }
     },
     {
@@ -527,9 +527,9 @@
         "transformer"
       ],
       "stats": {
-        "visits": 0,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 9,
+        "successes": 6,
+        "total_reward": 1.478078
       }
     },
     {
@@ -1038,7 +1038,7 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 0,
+        "visits": 4,
         "successes": 0,
         "total_reward": 0.0
       }
@@ -1514,9 +1514,9 @@
         "asce7"
       ],
       "stats": {
-        "visits": 0,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 16,
+        "successes": 6,
+        "total_reward": 0.8300000000000001
       }
     },
     {
@@ -2022,9 +2022,9 @@
         "protocol"
       ],
       "stats": {
-        "visits": 13,
-        "successes": 4,
-        "total_reward": 0.099999
+        "visits": 52,
+        "successes": 20,
+        "total_reward": 4.7161290000000005
       }
     },
     {
@@ -2047,9 +2047,9 @@
         "units"
       ],
       "stats": {
-        "visits": 0,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 52,
+        "successes": 20,
+        "total_reward": 4.7161290000000005
       }
     },
     {
@@ -2095,6 +2095,9 @@
         "returns": "Row count, per-column sum/min/max/mean, optional grouped_sums, and compression_ratio.",
         "safety_critical": true
       },
+      "guardrail_lessons": [
+        "Inspect shared.csv_schedule_auditor contract units/ranges before calling; validate positive finite inputs."
+      ],
       "tags": [
         "csv",
         "schedule",
@@ -2343,9 +2346,9 @@
         "requirements"
       ],
       "stats": {
-        "visits": 0,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 52,
+        "successes": 20,
+        "total_reward": 4.7161290000000005
       }
     },
     {
@@ -2480,6 +2483,9 @@
         "returns": "row_count, citation_ratio, quantified_ratio, status_ratio, violations, and register_passed bool.",
         "safety_critical": true
       },
+      "guardrail_lessons": [
+        "Inspect verify.register_completeness_checker contract units/ranges before calling; validate positive finite inputs."
+      ],
       "tags": [
         "verify",
         "register",
