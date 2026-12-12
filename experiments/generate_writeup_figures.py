@@ -53,7 +53,7 @@ COMMON_DEFS = """
 
 
 def write_fig1_architecture() -> Path:
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" font-family="{FONT}">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 10 1172 618" font-family="{FONT}">
   {COMMON_DEFS}
   <rect width="1200" height="640" fill="#f8fafc"/>
 
@@ -266,7 +266,7 @@ def write_fig2_score_vs_cost() -> Path:
         )
         by += 50
 
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" font-family="{FONT}">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 522" font-family="{FONT}">
   {COMMON_DEFS}
   <defs>
     <linearGradient id="areaBlue" x1="0" y1="0" x2="0" y2="1">
@@ -456,7 +456,7 @@ def write_fig3_failure_breakdown() -> Path:
 
     # Top proportion ribbon widths (total width = 1096, from x=52 to x=1148):
     # 24/52 = 46.2% (506px), 11/52 = 21.2% (232px), 17/52 = 32.7% (358px)
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" font-family="{FONT}">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 522" font-family="{FONT}">
   {COMMON_DEFS}
   <rect width="1200" height="540" fill="#f8fafc"/>
 
@@ -534,9 +534,9 @@ def render_svg_to_png(svg_path: Path, width: int, height: int) -> Path | None:
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     specs = [
-        (write_fig1_architecture, 1200, 640),
-        (write_fig2_score_vs_cost, 1200, 540),
-        (write_fig3_failure_breakdown, 1200, 540),
+        (write_fig1_architecture, 1500, 791),
+        (write_fig2_score_vs_cost, 1500, 668),
+        (write_fig3_failure_breakdown, 1500, 668),
     ]
     for fn, w, h in specs:
         svg_path = fn()
