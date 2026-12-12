@@ -20,9 +20,9 @@
         "calculators"
       ],
       "stats": {
-        "visits": 52,
-        "successes": 20,
-        "total_reward": 4.7161290000000005
+        "visits": 61,
+        "successes": 25,
+        "total_reward": 6.3239600000000005
       }
     },
     {
@@ -51,9 +51,9 @@
         "shoring"
       ],
       "stats": {
-        "visits": 23,
-        "successes": 8,
-        "total_reward": 2.4080509999999995
+        "visits": 28,
+        "successes": 12,
+        "total_reward": 3.868959
       }
     },
     {
@@ -527,7 +527,7 @@
         "transformer"
       ],
       "stats": {
-        "visits": 9,
+        "visits": 11,
         "successes": 6,
         "total_reward": 1.478078
       }
@@ -1038,9 +1038,9 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 4,
-        "successes": 0,
-        "total_reward": 0.0
+        "visits": 6,
+        "successes": 1,
+        "total_reward": 0.146923
       }
     },
     {
@@ -2022,9 +2022,9 @@
         "protocol"
       ],
       "stats": {
-        "visits": 52,
-        "successes": 20,
-        "total_reward": 4.7161290000000005
+        "visits": 61,
+        "successes": 25,
+        "total_reward": 6.3239600000000005
       }
     },
     {
@@ -2047,9 +2047,9 @@
         "units"
       ],
       "stats": {
-        "visits": 52,
-        "successes": 20,
-        "total_reward": 4.7161290000000005
+        "visits": 61,
+        "successes": 25,
+        "total_reward": 6.3239600000000005
       }
     },
     {
@@ -2346,9 +2346,9 @@
         "requirements"
       ],
       "stats": {
-        "visits": 52,
-        "successes": 20,
-        "total_reward": 4.7161290000000005
+        "visits": 61,
+        "successes": 25,
+        "total_reward": 6.3239600000000005
       }
     },
     {

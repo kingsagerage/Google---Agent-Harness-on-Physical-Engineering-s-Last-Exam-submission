@@ -192,14 +192,14 @@ def write_fig1_architecture() -> Path:
   <text x="68" y="530" font-size="13" font-weight="700" fill="#ffffff" letter-spacing="0.3">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
   <text x="48" y="566" font-size="11.8" fill="#1e293b">
-    <tspan font-weight="700" fill="#0f172a">Ingest 52 Harbor trials (15 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#0f172a">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#0f172a">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#0f172a">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
+    <tspan font-weight="700" fill="#0f172a">Ingest 61 Harbor trials (18 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#0f172a">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#0f172a">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#0f172a">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
   </text>
   <rect x="48" y="582" width="174" height="24" rx="12" fill="#dcfce7"/>
   <text x="135" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">3 Guardrails Distilled</text>
   <rect x="234" y="582" width="166" height="24" rx="12" fill="#dbeafe"/>
-  <text x="317" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">102 / 102 Unit Tests OK</text>
+  <text x="317" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">106 / 106 Unit Tests OK</text>
   <rect x="412" y="582" width="188" height="24" rx="12" fill="#ede9fe"/>
-  <text x="506" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">80 Proved Theorems (21 docs)</text>
+  <text x="506" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">84 Proved Theorems (22 docs)</text>
   <rect x="612" y="582" width="236" height="24" rx="12" fill="#fef3c7"/>
   <text x="730" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">kit validate &amp; Docker kit check PASS</text>
 
@@ -281,18 +281,17 @@ def write_fig2_score_vs_cost() -> Path:
   <rect width="1200" height="540" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Empirical Scaling &amp; Controlled Live Harbor A/B Gains (52 Real Trials)</text>
-  <text x="600" y="57" text-anchor="middle" font-size="12.5" fill="#475569">Left: Multi-task turn-budget phase transition + cross-model overlay  •  Right: Controlled before → after lifts across 6 live experiments</text>
+  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Empirical Scaling, Theorem 83 Cliff Fit &amp; Live Harbor A/B Gains (61 Real Trials)</text>
+  <text x="600" y="57" text-anchor="middle" font-size="12.5" fill="#475569">Left: True-scale step-budget phase transition (p = 0.018, R² = 0.80 vs 0.54 lin)  •  Right: Controlled before → after lifts across 6 mechanisms</text>
 
   <!-- LEFT CARD -->
   <g filter="url(#cardShadow)">
     <rect x="26" y="76" width="560" height="442" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
   </g>
-  <text x="48" y="104" font-size="14.5" font-weight="700" fill="#0f172a">A. Score vs. Compute Budget &amp; Model Family</text>
-  <text x="48" y="122" font-size="11.2" fill="#64748b">Two 2,400-file Civil worlds • Controlled PLE_CODER_MAX_STEPS</text>
+  <text x="48" y="104" font-size="14.5" font-weight="700" fill="#0f172a">A. Compute-Budget Phase Transition (Theorem 83)</text>
+  <text x="48" y="122" font-size="11.2" fill="#64748b">Linear turn budget B ∈ [10, 160] • Fitted Gaussian CDF μ̂ = 71 st (R² = 0.80)</text>
 
-  <!-- Chart A coordinates: x in [92..552], y in [408..148] (score 0.00 to 0.80 -> 325px/1.0 -> 260px for 0.80) -->
-  <!-- y(s) = 408 - s * 325 -->
+  <!-- Chart A coordinates: x(B) = 96 + (B/170)*448; y(s) = 408 - s * 325 -->
   <!-- Gridlines -->
   <g stroke="#f1f5f9" stroke-width="1.2">
     <line x1="92" y1="343" x2="552" y2="343"/>
@@ -315,78 +314,87 @@ def write_fig2_score_vs_cost() -> Path:
 
   <!-- Headroom Band (>0.661 -> y=193.2) -->
   <rect x="93" y="148" width="459" height="45.2" fill="#fef3c7" fill-opacity="0.65"/>
-  <text x="322" y="166" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">Remaining Headroom (&gt;0.661): Cross-Channel Provenance</text>
-  <text x="322" y="182" text-anchor="middle" font-size="9.8" fill="#b45309">19/21 missed pts (footing) &amp; 89/108 pts (fill RFI 079) = document forensics</text>
+  <text x="322" y="166" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">Remaining Headroom (&gt;0.661): Cross-Channel Provenance (Thm 84)</text>
+  <text x="322" y="182" text-anchor="middle" font-size="9.8" fill="#b45309">Physics 24/24 (100%) vs. Provenance 0/14 (0%) • Exact Fisher p = 1.03×10⁻¹⁰</text>
 
-  <!-- Synthesis Cliff Vertical Guide -->
-  <line x1="316" y1="194" x2="316" y2="408" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="5,4"/>
-  <rect x="206" y="218" width="102" height="32" rx="6" fill="#fff1f2" stroke="#fecdd3"/>
-  <text x="257" y="232" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">Synthesis Cliff</text>
-  <text x="257" y="244" text-anchor="middle" font-size="9.4" fill="#be123c">(&gt;60 steps)</text>
+  <!-- Synthesis Cliff Vertical Guide at mu_crit = 71 st -> x = 283.1 -->
+  <line x1="283" y1="194" x2="283" y2="408" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <rect x="114" y="206" width="156" height="34" rx="6" fill="#fff1f2" stroke="#fecdd3"/>
+  <text x="192" y="220" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">Thm 83 Cliff: μ̂ = 71 st</text>
+  <text x="192" y="233" text-anchor="middle" font-size="9.3" fill="#be123c">Fisher p = 0.018 • R² = 0.80</text>
 
-  <!-- x positions: 10->128, 30->218, 60->308, 90->402, 160->506 -->
+  <!-- True linear x positions: 10->122, 30->175, 60->254, 80->307, 90->333, 110->386, 160->518 -->
   <!-- Shaded areas -->
-  <polygon points="128,408 218,408 308,408 506,193.2 506,408" fill="url(#areaBlue)"/>
-  <polygon points="128,408 218,401.8 506,350.8 506,408" fill="url(#areaTeal)"/>
+  <polygon points="122,408 175,408 254,408 307,256.0 386,229.8 518,193.2 518,408" fill="url(#areaBlue)"/>
+  <polygon points="122,408 175,401.8 333,374.9 518,350.8 518,408" fill="url(#areaTeal)"/>
 
-  <!-- Series 1: footing-settlement (3.5-lite): (10,0),(30,0),(60,0),(160,0.661 peak / 0.435 Run 2 -> y=266.6) -->
-  <line x1="506" y1="193.2" x2="506" y2="266.6" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="4,3"/>
-  <polyline points="128,408 218,408 308,408 506,193.2" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle cx="128" cy="408" r="5" fill="#2563eb"/>
-  <circle cx="218" cy="408" r="5" fill="#2563eb"/>
-  <circle cx="308" cy="408" r="5" fill="#2563eb"/>
-  <circle cx="506" cy="193.2" r="6.8" fill="#2563eb" stroke="#ffffff" stroke-width="2.2"/>
-  <circle cx="506" cy="266.6" r="5.5" fill="#ffffff" stroke="#2563eb" stroke-width="2.6"/>
+  <!-- Theorem 83 Fitted Shifted Gaussian CDF S(B) = 0.473 * Phi((B - 71)/4): dashed indigo curve -->
+  <polyline points="122,408 254,407.5 268,402.0 278,365.0 283,331.1 290,285.0 300,258.5 307,254.6 386,254.3 518,254.3" fill="none" stroke="#6366f1" stroke-width="2.1" stroke-dasharray="6,4"/>
+
+  <!-- Series 1: footing-settlement (3.5-lite): (10,0),(30,0),(60,0),(80,0.468),(110,0.548),(160,0.661 peak / 0.435 Run 2) -->
+  <line x1="518" y1="193.2" x2="518" y2="266.6" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="3,3"/>
+  <polyline points="122,408 175,408 254,408 307,256.0 386,229.8 518,193.2" fill="none" stroke="#2563eb" stroke-width="3.0" stroke-linejoin="round"/>
+  <circle cx="122" cy="408" r="4.8" fill="#2563eb"/>
+  <circle cx="175" cy="408" r="4.8" fill="#2563eb"/>
+  <circle cx="254" cy="408" r="4.8" fill="#2563eb"/>
+  <circle cx="307" cy="256.0" r="5.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="386" cy="229.8" r="5.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="518" cy="193.2" r="6.5" fill="#2563eb" stroke="#ffffff" stroke-width="2.2"/>
+  <circle cx="518" cy="266.6" r="5.2" fill="#ffffff" stroke="#2563eb" stroke-width="2.4"/>
 
   <!-- Series 1 Labels (cleanly placed in open space) -->
-  <rect x="406" y="196" width="90" height="20" rx="5" fill="#eff6ff" stroke="#bfdbfe"/>
-  <text x="451" y="210" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1d4ed8">0.661 peak</text>
-  <text x="506" y="286" text-anchor="middle" font-size="9.8" font-weight="600" fill="#1d4ed8">0.435 (Run 2)</text>
+  <rect x="296" y="228" width="52" height="18" rx="4" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="322" y="240" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">0.468</text>
+  <rect x="366" y="201" width="52" height="18" rx="4" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="392" y="213" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">0.548</text>
+  <rect x="424" y="198" width="84" height="19" rx="5" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="466" y="211" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1d4ed8">0.661 peak</text>
+  <text x="518" y="284" text-anchor="middle" font-size="9.4" font-weight="600" fill="#1d4ed8">0.435 (R2)</text>
 
-  <!-- Series 2: fill-compaction: (10,0),(30,0.019->y=401.8),(160,0.176->y=350.8) -->
-  <polyline points="128,408 218,401.8 506,350.8" fill="none" stroke="#059669" stroke-width="2.8" stroke-linejoin="round"/>
-  <rect x="124" y="404" width="8" height="8" rx="1.5" fill="#059669"/>
-  <rect x="214" y="397.8" width="8" height="8" rx="1.5" fill="#059669"/>
-  <rect x="501.5" y="346.3" width="9" height="9" rx="2" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="230" y="395" font-size="9.6" font-weight="700" fill="#047857">0.019</text>
-  <rect x="424" y="370" width="84" height="20" rx="5" fill="#ecfdf5" stroke="#a7f3d0"/>
-  <text x="466" y="384" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">0.176 (9.3×)</text>
+  <!-- Series 2: fill-compaction: (10,0),(30,0.019->401.8),(90,0.102->374.9),(160,0.176->350.8) -->
+  <polyline points="122,408 175,401.8 333,374.9 518,350.8" fill="none" stroke="#059669" stroke-width="2.8" stroke-linejoin="round"/>
+  <rect x="118" y="404" width="8" height="8" rx="1.5" fill="#059669"/>
+  <rect x="171" y="397.8" width="8" height="8" rx="1.5" fill="#059669"/>
+  <rect x="329" y="370.9" width="8" height="8" rx="1.5" fill="#059669"/>
+  <rect x="513.5" y="346.3" width="9" height="9" rx="2" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="190" y="394" font-size="9.3" font-weight="700" fill="#047857">0.019</text>
+  <rect x="426" y="372" width="86" height="20" rx="5" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="469" y="386" text-anchor="middle" font-size="9.8" font-weight="700" fill="#047857">0.176 (9.3×)</text>
 
   <!-- Cross-model overlay points on footing-settlement -->
-  <!-- Gemma 4 (25 steps -> x=196, score 0.000, ok) -->
-  <polygon points="196,401 202.5,412 189.5,412" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
-  <line x1="176" y1="380" x2="194" y2="401" stroke="#7c3aed" stroke-width="1.2"/>
-  <rect x="128" y="362" width="90" height="19" rx="5" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="173" y="375" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6d28d9">Gemma 4 (ok)</text>
+  <!-- Gemma 4 (25 steps -> x=162, score 0.000, ok) -->
+  <polygon points="162,401 168.5,412 155.5,412" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <line x1="152" y1="378" x2="160" y2="401" stroke="#7c3aed" stroke-width="1.2"/>
+  <rect x="108" y="359" width="88" height="19" rx="5" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="152" y="372" text-anchor="middle" font-size="9.3" font-weight="700" fill="#6d28d9">Gemma 4 (ok)</text>
 
-  <!-- Gemini 3.1 (90 steps -> x=402, score 0.210 -> y=339.8) -->
-  <polygon points="402,332.3 409.5,339.8 402,347.3 394.5,339.8" fill="#ea580c" stroke="#ffffff" stroke-width="1.4"/>
-  <rect x="415" y="319" width="98" height="20" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
-  <text x="464" y="333" text-anchor="middle" font-size="9.6" font-weight="700" fill="#c2410c">0.210 (3.1-lite)</text>
+  <!-- Gemini 3.1 (90 steps -> x=333, score 0.210 -> y=339.8) -->
+  <polygon points="333,332.3 340.5,339.8 333,347.3 325.5,339.8" fill="#ea580c" stroke="#ffffff" stroke-width="1.4"/>
+  <rect x="348" y="328" width="98" height="19" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="397" y="341" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c">0.210 (3.1-lite)</text>
 
-  <!-- X-axis labels -->
-  <g font-size="10.4" fill="#334155" text-anchor="middle">
-    <text x="128" y="428" font-weight="700">10 st</text>
-    <text x="128" y="442" font-size="9.2" fill="#64748b">56–131k in</text>
-    <text x="218" y="428" font-weight="700">30 st</text>
-    <text x="218" y="442" font-size="9.2" fill="#64748b">551–626k in</text>
-    <text x="308" y="428" font-weight="700">60 st</text>
-    <text x="308" y="442" font-size="9.2" fill="#64748b">1.19M in</text>
-    <text x="402" y="428" font-weight="700">90 st</text>
-    <text x="402" y="442" font-size="9.2" fill="#64748b">322k (3.1)</text>
-    <text x="506" y="428" font-weight="700">160 st</text>
-    <text x="506" y="442" font-size="9.2" fill="#64748b">0.8–1.05M in</text>
+  <!-- X-axis labels (true linear scale) -->
+  <g font-size="10" fill="#334155" text-anchor="middle">
+    <text x="122" y="427" font-weight="700">10</text>
+    <text x="175" y="427" font-weight="700">30</text>
+    <text x="254" y="427" font-weight="700">60</text>
+    <text x="307" y="427" font-weight="700" fill="#1d4ed8">80</text>
+    <text x="386" y="427" font-weight="700" fill="#1d4ed8">110</text>
+    <text x="518" y="427" font-weight="700">160 st</text>
+    <text x="322" y="443" font-size="9.6" fill="#64748b">Controlled Turn Budget (PLE_CODER_MAX_STEPS)</text>
   </g>
 
   <!-- Clean 2x2 Legend Left -->
-  <line x1="56" y1="472" x2="76" y2="472" stroke="#2563eb" stroke-width="3.2"/>
-  <text x="82" y="476" font-size="10.2" fill="#334155">footing-settlement (3.5-lite)</text>
-  <line x1="274" y1="472" x2="294" y2="472" stroke="#059669" stroke-width="3"/>
-  <text x="300" y="476" font-size="10.2" fill="#334155">fill-compaction (3.1 → 3.5-lite)</text>
-  <polygon points="66,492 72,498 66,504 60,498" fill="#ea580c"/>
-  <text x="82" y="502" font-size="10.2" fill="#334155">gemini-3.1-flash-lite (90 st)</text>
-  <polygon points="284,492 290,503 278,503" fill="#7c3aed"/>
-  <text x="300" y="502" font-size="10.2" fill="#334155">gemma-4-26b-a4b-it (paced ok)</text>
+  <line x1="52" y1="472" x2="72" y2="472" stroke="#2563eb" stroke-width="3.0"/>
+  <text x="78" y="476" font-size="9.9" fill="#334155">footing-settlement (3.5-lite)</text>
+  <line x1="258" y1="472" x2="278" y2="472" stroke="#6366f1" stroke-width="2.2" stroke-dasharray="5,3"/>
+  <text x="284" y="476" font-size="9.9" fill="#334155">Theorem 83 fitted CDF (R²=0.80)</text>
+  <line x1="52" y1="498" x2="72" y2="498" stroke="#059669" stroke-width="2.8"/>
+  <text x="78" y="502" font-size="9.9" fill="#334155">fill-compaction (3.1 → 3.5)</text>
+  <polygon points="264,492 270,498 264,504 258,498" fill="#ea580c"/>
+  <text x="275" y="502" font-size="9.9" fill="#334155">3.1-lite (90 st)</text>
+  <polygon points="376,492 382,503 370,503" fill="#7c3aed"/>
+  <text x="388" y="502" font-size="9.9" fill="#334155">Gemma 4 (paced ok)</text>
 
   <!-- RIGHT CARD: Controlled Before -> After Dumbbell Chart -->
   <g filter="url(#cardShadow)">
@@ -420,7 +428,7 @@ def write_fig2_score_vs_cost() -> Path:
   <text x="796" y="470" font-size="10.2" fill="#475569">Upgraded PLE-Coder (after fix)</text>
 
   <rect x="628" y="482" width="524" height="24" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="890" y="498" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">Zero-Shot Unseen Transfer (lv-cable-sizing): 1.000 reg. precision • 1.00 parseable • -$9.8k vs. naive</text>
+  <text x="890" y="498" text-anchor="middle" font-size="10.2" font-weight="700" fill="#5b21b6">Zero-Shot Unseen Transfer: lv-cable (1.00 prec, -$9.8k) • spillway (0.135) • fire-test (0.038, Mech)</text>
 </svg>
 """
     p = OUT_DIR / "fig2_score_vs_cost.svg"
@@ -429,13 +437,13 @@ def write_fig2_score_vs_cost() -> Path:
 
 
 def write_fig3_failure_breakdown() -> Path:
-    # Executive 2-part chart: Top proportion ribbon + Ranked bar chart across ALL 52 real Harbor trials
+    # Executive 2-part chart: Top proportion ribbon + Ranked bar chart across ALL 61 real Harbor trials
     categories = [
-        ("Cross-Channel Provenance & [h=1] Cliff", "17", "32.7%", 17, "Frontier Reasoning Headroom", "#d97706", "#fef3c7"),
-        ("Local Free-Tier API Quota / 16k TPM", "11", "21.2%", 11, "62s Pacer, 136s Backoff & Cloud", "#2563eb", "#dbeafe"),
-        ("Stub / Ungrounded / Uncited Registers", "10", "19.2%", 10, "Fixed: 0/23 → 23/23 Cited (Thm 79)", "#059669", "#dcfce7"),
-        ("Binary / 20KB Vision / Loop / Schema / IFC", "7", "13.5%", 7, "OOB Nyquist Vision & Loop Guard", "#059669", "#dcfce7"),
-        ("Turn-Budget Truncation (≤60 steps)", "7", "13.5%", 7, "Mitigated (max_steps = 160)", "#059669", "#dcfce7"),
+        ("Cross-Channel Provenance & [h=1] Cliff", "21", "34.4%", 21, "Frontier Headroom (Thm 81 & 84)", "#d97706", "#fef3c7"),
+        ("Local Free-Tier API Quota / 16k TPM", "15", "24.6%", 15, "62s Pacer, 136s Backoff & Cloud", "#2563eb", "#dbeafe"),
+        ("Stub / Ungrounded / Uncited Registers", "10", "16.4%", 10, "Fixed: 0/23 → 23/23 Cited (Thm 79)", "#059669", "#dcfce7"),
+        ("Binary / 20KB Vision / Loop / Schema / IFC", "8", "13.1%", 8, "OOB Nyquist Vision & Loop Guard", "#059669", "#dcfce7"),
+        ("Turn-Budget Truncation (≤60 steps)", "7", "11.5%", 7, "Cliff p=0.018 (μ̂=71 st, Thm 83)", "#059669", "#dcfce7"),
     ]
 
     bar_x = 398
@@ -443,7 +451,7 @@ def write_fig3_failure_breakdown() -> Path:
     rows_svg = []
     y = 204
     for label, cnt_s, pct_s, cnt, status, col, pill_bg in categories:
-        w = int((cnt / 18.0) * max_bar_w)
+        w = int((cnt / 22.0) * max_bar_w)
         rows_svg.append(
             f'<text x="382" y="{y + 20}" text-anchor="end" font-size="12.5" font-weight="700" fill="#1e293b">{html.escape(label)}</text>'
             f'<rect x="{bar_x}" y="{y + 2}" width="{max_bar_w}" height="28" rx="7" fill="#f1f5f9"/>'
@@ -455,14 +463,14 @@ def write_fig3_failure_breakdown() -> Path:
         y += 54
 
     # Top proportion ribbon widths (total width = 1096, from x=52 to x=1148):
-    # 24/52 = 46.2% (506px), 11/52 = 21.2% (232px), 17/52 = 32.7% (358px)
+    # 25/61 = 41.0% (448px), 15/61 = 24.6% (268px), 21/61 = 34.4% (372px)
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 522" font-family="{FONT}">
   {COMMON_DEFS}
   <rect width="1200" height="540" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="38" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Dev-Set Failure Breakdown Across All 52 Live Official PLE Harbor Trials</text>
-  <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#475569">15 of 29 Dev Tasks (51.7%)  •  All 4 Disciplines  •  All 3 Grading Modes (checks, checks-judge, rubric)</text>
+  <text x="600" y="38" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Dev-Set Failure Breakdown Across All 61 Live Official PLE Harbor Trials</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#475569">18 of 29 Dev Tasks (62.1%)  •  Positive Scores in All 4 Disciplines (7 Tasks)  •  Artifact Gate Fisher p &lt; 10⁻⁶</text>
 
   <!-- Main Card -->
   <g filter="url(#cardShadow)">
@@ -470,13 +478,13 @@ def write_fig3_failure_breakdown() -> Path:
   </g>
 
   <!-- Executive Stacked Proportion Ribbon -->
-  <text x="52" y="110" font-size="12" font-weight="700" fill="#475569" letter-spacing="0.4">RESOLUTION STATUS ACROSS 52 TRIALS</text>
-  <rect x="52" y="122" width="504" height="34" rx="8" fill="#059669"/>
-  <text x="304" y="144" text-anchor="middle" font-size="12.2" font-weight="700" fill="#ffffff">Mitigated by Harness Gates: 24 trials (46.2%)</text>
-  <rect x="560" y="122" width="230" height="34" rx="8" fill="#2563eb"/>
-  <text x="675" y="144" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">Local Quota: 11 (21.2%)</text>
-  <rect x="794" y="122" width="354" height="34" rx="8" fill="#d97706"/>
-  <text x="971" y="144" text-anchor="middle" font-size="12.2" font-weight="700" fill="#ffffff">Frontier Headroom: 17 trials (32.7%)</text>
+  <text x="52" y="110" font-size="12" font-weight="700" fill="#475569" letter-spacing="0.4">RESOLUTION STATUS ACROSS 61 TRIALS</text>
+  <rect x="52" y="122" width="448" height="34" rx="8" fill="#059669"/>
+  <text x="276" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Mitigated by Harness Gates: 25 trials (41.0%)</text>
+  <rect x="504" y="122" width="268" height="34" rx="8" fill="#2563eb"/>
+  <text x="638" y="144" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">Local Quota: 15 (24.6%)</text>
+  <rect x="776" y="122" width="372" height="34" rx="8" fill="#d97706"/>
+  <text x="962" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Frontier Headroom: 21 trials (34.4%)</text>
 
   <!-- Section Divider + Column Headers -->
   <line x1="52" y1="176" x2="1148" y2="176" stroke="#f1f5f9" stroke-width="1.5"/>
@@ -489,7 +497,7 @@ def write_fig3_failure_breakdown() -> Path:
   <!-- Footer Coverage Strip -->
   <rect x="52" y="476" width="1096" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
   <text x="600" y="493" text-anchor="middle" font-size="11.2" font-weight="600" fill="#334155">
-    Evaluated Disciplines: <tspan font-weight="700" fill="#0f172a">5 Civil</tspan> (23 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#0f172a">3 Electrical</tspan> (9 trials)  •  <tspan font-weight="700" fill="#0f172a">3 Mechanical</tspan> (4 trials)  =  <tspan font-weight="700" fill="#059669">52 Real Trials</tspan>
+    Evaluated Disciplines: <tspan font-weight="700" fill="#0f172a">6 Civil</tspan> (28 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Electrical</tspan> (11 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Mechanical</tspan> (6 trials)  =  <tspan font-weight="700" fill="#059669">61 Real Trials</tspan>
   </text>
 </svg>
 """

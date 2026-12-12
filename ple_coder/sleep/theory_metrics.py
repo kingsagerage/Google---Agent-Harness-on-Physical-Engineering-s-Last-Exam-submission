@@ -1577,6 +1577,114 @@ def empirical_bayes_sleep_concentration(
     }
 
 
+# ---------------------------------------------------------------------------
+# Theorems 81–84: Mathematical Laws of Physical-Engineering Agents
+# ---------------------------------------------------------------------------
+
+
+def multiplicative_feasibility_collapse(
+    k_hard: int,
+    eps_check: float,
+    citation_grounding: float = 1.0,
+    econ_opt: float = 0.90,
+    artifact_integrity: bool = True,
+) -> dict[str, float]:
+    """Theorem 81: Exponential [h=1] feasibility collapse & marginal-return dominance over O'."""
+    if k_hard < 1 or not (0.0 <= eps_check < 1.0):
+        raise ValueError("k_hard must be >= 1 and eps_check in [0, 1)")
+    if not (0.0 <= citation_grounding <= 1.0 and 0.0 <= econ_opt <= 1.0):
+        raise ValueError("citation_grounding and econ_opt must lie in [0, 1]")
+    a_val = 1.0 if artifact_integrity else 0.0
+    p_feasible = (1.0 - eps_check) ** k_hard
+    p_upper_exp = math.exp(-k_hard * eps_check)
+    expected_score = a_val * (0.4 * citation_grounding * (1.0 - eps_check) + 0.6 * p_feasible * econ_opt)
+    dS_deps = a_val * (0.4 * citation_grounding + 0.6 * k_hard * ((1.0 - eps_check) ** (k_hard - 1)) * econ_opt)
+    dS_dO = a_val * 0.6 * p_feasible
+    leverage_ratio = (dS_deps / dS_dO) if dS_dO > 0.0 else float("inf")
+    return {
+        "p_feasible": p_feasible,
+        "exp_upper_bound": p_upper_exp,
+        "expected_score": expected_score,
+        "dS_deps_mag": dS_deps,
+        "dS_dO": dS_dO,
+        "verification_vs_opt_ratio": leverage_ratio,
+    }
+
+
+def turn0_context_dilution_tax(
+    n_task_tokens: int,
+    l_hist: int,
+    l_flat: int,
+    turns: int,
+    logit_margin: float = 4.0,
+    q_queries: int = 3,
+    compaction_window: int = 8,
+    l_query: int = 350,
+) -> dict[str, float]:
+    """Theorem 82: Turn-0 softmax attention dilution, multiplicative token tax, and progressive savings."""
+    if n_task_tokens < 1 or l_hist < 0 or l_flat < l_hist or turns < 1:
+        raise ValueError("Invalid dimensions for turn0_context_dilution_tax")
+    e_delta = math.exp(logit_margin)
+    alpha_hist = e_delta / (e_delta + (n_task_tokens - 1) + l_hist)
+    alpha_flat = e_delta / (e_delta + (n_task_tokens - 1) + l_flat)
+    snr_degradation = alpha_hist / alpha_flat
+    flat_token_tax = float(turns * (l_flat - l_hist))
+    prog_overhead = float(q_queries * min(compaction_window, turns) * l_query)
+    efficiency_gain = flat_token_tax / max(1.0, prog_overhead)
+    return {
+        "alpha_hist": alpha_hist,
+        "alpha_flat": alpha_flat,
+        "snr_degradation_factor": snr_degradation,
+        "cumulative_token_tax": flat_token_tax,
+        "progressive_overhead": prog_overhead,
+        "progressive_efficiency_ratio": efficiency_gain,
+        "progressive_dominates": 1.0 if flat_token_tax > prog_overhead else 0.0,
+    }
+
+
+def renewal_horizon_synthesis_cliff(
+    budget: float,
+    mu_crit: float,
+    sigma_crit: float,
+    s_star: float = 0.661,
+) -> dict[str, float]:
+    """Theorem 83: Renewal-horizon shifted Gaussian CDF score prediction and transition width."""
+    if budget < 0.0 or mu_crit <= 0.0 or sigma_crit <= 0.0 or not (0.0 <= s_star <= 1.0):
+        raise ValueError("Invalid parameters for renewal_horizon_synthesis_cliff")
+    z = (budget - mu_crit) / sigma_crit
+    cdf = 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+    expected_score = s_star * cdf
+    rel_width_10_90 = (2.563103131 * sigma_crit) / mu_crit
+    return {
+        "z_score": z,
+        "completion_prob": cdf,
+        "expected_score": expected_score,
+        "rel_width_10_90": rel_width_10_90,
+    }
+
+
+def cross_channel_provenance_complexity(
+    num_files: int,
+    hop_depth: int,
+    avg_entity_degree: float = 6.0,
+    turn_budget: int = 160,
+) -> dict[str, float]:
+    """Theorem 84: Unguided vs entity-indexed cross-channel search complexity & override miss lower bound."""
+    if num_files < 1 or hop_depth < 1 or avg_entity_degree < 1.0 or turn_budget < 0:
+        raise ValueError("Invalid parameters for cross_channel_provenance_complexity")
+    unguided_paths = float(num_files) ** hop_depth
+    indexed_nodes = sum(avg_entity_degree ** r for r in range(hop_depth))
+    speedup = unguided_paths / max(1.0, indexed_nodes)
+    miss_prob_lower_bound = max(0.0, 1.0 - (turn_budget / float(num_files)))
+    return {
+        "unguided_paths": unguided_paths,
+        "indexed_nodes": indexed_nodes,
+        "speedup_factor": speedup,
+        "override_miss_prob_lb": miss_prob_lower_bound,
+    }
+
+
+
 
 
 

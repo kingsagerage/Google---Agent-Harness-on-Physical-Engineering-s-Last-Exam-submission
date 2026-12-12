@@ -174,14 +174,14 @@
   <text x="68" y="530" font-size="13" font-weight="700" fill="#ffffff" letter-spacing="0.3">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
   <text x="48" y="566" font-size="11.8" fill="#1e293b">
-    <tspan font-weight="700" fill="#0f172a">Ingest 52 Harbor trials (15 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#0f172a">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#0f172a">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#0f172a">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
+    <tspan font-weight="700" fill="#0f172a">Ingest 61 Harbor trials (18 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#0f172a">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#0f172a">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#0f172a">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
   </text>
   <rect x="48" y="582" width="174" height="24" rx="12" fill="#dcfce7"/>
   <text x="135" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">3 Guardrails Distilled</text>
   <rect x="234" y="582" width="166" height="24" rx="12" fill="#dbeafe"/>
-  <text x="317" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">102 / 102 Unit Tests OK</text>
+  <text x="317" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">106 / 106 Unit Tests OK</text>
   <rect x="412" y="582" width="188" height="24" rx="12" fill="#ede9fe"/>
-  <text x="506" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">80 Proved Theorems (21 docs)</text>
+  <text x="506" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">84 Proved Theorems (22 docs)</text>
   <rect x="612" y="582" width="236" height="24" rx="12" fill="#fef3c7"/>
   <text x="730" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">kit validate &amp; Docker kit check PASS</text>
 

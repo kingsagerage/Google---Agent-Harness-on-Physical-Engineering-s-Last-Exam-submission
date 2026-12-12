@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import sys
@@ -1318,10 +1319,10 @@ class PLECoderAgent:
                     t_list = await client.list_tools()
                     if isinstance(t_list, list) and t_list:
                         mcp_tool_cache[s_name] = t_list
-                        if len(t_list) <= 12:
+                        if len(t_list) <= 12 or os.environ.get("PLE_CODER_MCP_FLAT_DUMP", "0") == "1":
                             mcp_catalog_turn0[s_name] = {
                                 "total_tools": len(t_list),
-                                "tools": _format_compact_mcp_catalog(t_list, max_tools=12),
+                                "tools": _format_compact_mcp_catalog(t_list, max_tools=150),
                             }
                         else:
                             mcp_catalog_turn0[s_name] = _format_mcp_namespace_summary(t_list)

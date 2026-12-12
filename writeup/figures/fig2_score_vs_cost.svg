@@ -50,18 +50,17 @@
   <rect width="1200" height="540" fill="#f8fafc"/>
 
   <!-- Title -->
-  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Empirical Scaling &amp; Controlled Live Harbor A/B Gains (52 Real Trials)</text>
-  <text x="600" y="57" text-anchor="middle" font-size="12.5" fill="#475569">Left: Multi-task turn-budget phase transition + cross-model overlay  •  Right: Controlled before → after lifts across 6 live experiments</text>
+  <text x="600" y="36" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Empirical Scaling, Theorem 83 Cliff Fit &amp; Live Harbor A/B Gains (61 Real Trials)</text>
+  <text x="600" y="57" text-anchor="middle" font-size="12.5" fill="#475569">Left: True-scale step-budget phase transition (p = 0.018, R² = 0.80 vs 0.54 lin)  •  Right: Controlled before → after lifts across 6 mechanisms</text>
 
   <!-- LEFT CARD -->
   <g filter="url(#cardShadow)">
     <rect x="26" y="76" width="560" height="442" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
   </g>
-  <text x="48" y="104" font-size="14.5" font-weight="700" fill="#0f172a">A. Score vs. Compute Budget &amp; Model Family</text>
-  <text x="48" y="122" font-size="11.2" fill="#64748b">Two 2,400-file Civil worlds • Controlled PLE_CODER_MAX_STEPS</text>
+  <text x="48" y="104" font-size="14.5" font-weight="700" fill="#0f172a">A. Compute-Budget Phase Transition (Theorem 83)</text>
+  <text x="48" y="122" font-size="11.2" fill="#64748b">Linear turn budget B ∈ [10, 160] • Fitted Gaussian CDF μ̂ = 71 st (R² = 0.80)</text>
 
-  <!-- Chart A coordinates: x in [92..552], y in [408..148] (score 0.00 to 0.80 -> 325px/1.0 -> 260px for 0.80) -->
-  <!-- y(s) = 408 - s * 325 -->
+  <!-- Chart A coordinates: x(B) = 96 + (B/170)*448; y(s) = 408 - s * 325 -->
   <!-- Gridlines -->
   <g stroke="#f1f5f9" stroke-width="1.2">
     <line x1="92" y1="343" x2="552" y2="343"/>
@@ -84,78 +83,87 @@
 
   <!-- Headroom Band (>0.661 -> y=193.2) -->
   <rect x="93" y="148" width="459" height="45.2" fill="#fef3c7" fill-opacity="0.65"/>
-  <text x="322" y="166" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">Remaining Headroom (&gt;0.661): Cross-Channel Provenance</text>
-  <text x="322" y="182" text-anchor="middle" font-size="9.8" fill="#b45309">19/21 missed pts (footing) &amp; 89/108 pts (fill RFI 079) = document forensics</text>
+  <text x="322" y="166" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400e">Remaining Headroom (&gt;0.661): Cross-Channel Provenance (Thm 84)</text>
+  <text x="322" y="182" text-anchor="middle" font-size="9.8" fill="#b45309">Physics 24/24 (100%) vs. Provenance 0/14 (0%) • Exact Fisher p = 1.03×10⁻¹⁰</text>
 
-  <!-- Synthesis Cliff Vertical Guide -->
-  <line x1="316" y1="194" x2="316" y2="408" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="5,4"/>
-  <rect x="206" y="218" width="102" height="32" rx="6" fill="#fff1f2" stroke="#fecdd3"/>
-  <text x="257" y="232" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">Synthesis Cliff</text>
-  <text x="257" y="244" text-anchor="middle" font-size="9.4" fill="#be123c">(&gt;60 steps)</text>
+  <!-- Synthesis Cliff Vertical Guide at mu_crit = 71 st -> x = 283.1 -->
+  <line x1="283" y1="194" x2="283" y2="408" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <rect x="114" y="206" width="156" height="34" rx="6" fill="#fff1f2" stroke="#fecdd3"/>
+  <text x="192" y="220" text-anchor="middle" font-size="10" font-weight="700" fill="#be123c">Thm 83 Cliff: μ̂ = 71 st</text>
+  <text x="192" y="233" text-anchor="middle" font-size="9.3" fill="#be123c">Fisher p = 0.018 • R² = 0.80</text>
 
-  <!-- x positions: 10->128, 30->218, 60->308, 90->402, 160->506 -->
+  <!-- True linear x positions: 10->122, 30->175, 60->254, 80->307, 90->333, 110->386, 160->518 -->
   <!-- Shaded areas -->
-  <polygon points="128,408 218,408 308,408 506,193.2 506,408" fill="url(#areaBlue)"/>
-  <polygon points="128,408 218,401.8 506,350.8 506,408" fill="url(#areaTeal)"/>
+  <polygon points="122,408 175,408 254,408 307,256.0 386,229.8 518,193.2 518,408" fill="url(#areaBlue)"/>
+  <polygon points="122,408 175,401.8 333,374.9 518,350.8 518,408" fill="url(#areaTeal)"/>
 
-  <!-- Series 1: footing-settlement (3.5-lite): (10,0),(30,0),(60,0),(160,0.661 peak / 0.435 Run 2 -> y=266.6) -->
-  <line x1="506" y1="193.2" x2="506" y2="266.6" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="4,3"/>
-  <polyline points="128,408 218,408 308,408 506,193.2" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linejoin="round"/>
-  <circle cx="128" cy="408" r="5" fill="#2563eb"/>
-  <circle cx="218" cy="408" r="5" fill="#2563eb"/>
-  <circle cx="308" cy="408" r="5" fill="#2563eb"/>
-  <circle cx="506" cy="193.2" r="6.8" fill="#2563eb" stroke="#ffffff" stroke-width="2.2"/>
-  <circle cx="506" cy="266.6" r="5.5" fill="#ffffff" stroke="#2563eb" stroke-width="2.6"/>
+  <!-- Theorem 83 Fitted Shifted Gaussian CDF S(B) = 0.473 * Phi((B - 71)/4): dashed indigo curve -->
+  <polyline points="122,408 254,407.5 268,402.0 278,365.0 283,331.1 290,285.0 300,258.5 307,254.6 386,254.3 518,254.3" fill="none" stroke="#6366f1" stroke-width="2.1" stroke-dasharray="6,4"/>
+
+  <!-- Series 1: footing-settlement (3.5-lite): (10,0),(30,0),(60,0),(80,0.468),(110,0.548),(160,0.661 peak / 0.435 Run 2) -->
+  <line x1="518" y1="193.2" x2="518" y2="266.6" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="3,3"/>
+  <polyline points="122,408 175,408 254,408 307,256.0 386,229.8 518,193.2" fill="none" stroke="#2563eb" stroke-width="3.0" stroke-linejoin="round"/>
+  <circle cx="122" cy="408" r="4.8" fill="#2563eb"/>
+  <circle cx="175" cy="408" r="4.8" fill="#2563eb"/>
+  <circle cx="254" cy="408" r="4.8" fill="#2563eb"/>
+  <circle cx="307" cy="256.0" r="5.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="386" cy="229.8" r="5.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="518" cy="193.2" r="6.5" fill="#2563eb" stroke="#ffffff" stroke-width="2.2"/>
+  <circle cx="518" cy="266.6" r="5.2" fill="#ffffff" stroke="#2563eb" stroke-width="2.4"/>
 
   <!-- Series 1 Labels (cleanly placed in open space) -->
-  <rect x="406" y="196" width="90" height="20" rx="5" fill="#eff6ff" stroke="#bfdbfe"/>
-  <text x="451" y="210" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1d4ed8">0.661 peak</text>
-  <text x="506" y="286" text-anchor="middle" font-size="9.8" font-weight="600" fill="#1d4ed8">0.435 (Run 2)</text>
+  <rect x="296" y="228" width="52" height="18" rx="4" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="322" y="240" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">0.468</text>
+  <rect x="366" y="201" width="52" height="18" rx="4" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="392" y="213" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8">0.548</text>
+  <rect x="424" y="198" width="84" height="19" rx="5" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="466" y="211" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1d4ed8">0.661 peak</text>
+  <text x="518" y="284" text-anchor="middle" font-size="9.4" font-weight="600" fill="#1d4ed8">0.435 (R2)</text>
 
-  <!-- Series 2: fill-compaction: (10,0),(30,0.019->y=401.8),(160,0.176->y=350.8) -->
-  <polyline points="128,408 218,401.8 506,350.8" fill="none" stroke="#059669" stroke-width="2.8" stroke-linejoin="round"/>
-  <rect x="124" y="404" width="8" height="8" rx="1.5" fill="#059669"/>
-  <rect x="214" y="397.8" width="8" height="8" rx="1.5" fill="#059669"/>
-  <rect x="501.5" y="346.3" width="9" height="9" rx="2" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
-  <text x="230" y="395" font-size="9.6" font-weight="700" fill="#047857">0.019</text>
-  <rect x="424" y="370" width="84" height="20" rx="5" fill="#ecfdf5" stroke="#a7f3d0"/>
-  <text x="466" y="384" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">0.176 (9.3×)</text>
+  <!-- Series 2: fill-compaction: (10,0),(30,0.019->401.8),(90,0.102->374.9),(160,0.176->350.8) -->
+  <polyline points="122,408 175,401.8 333,374.9 518,350.8" fill="none" stroke="#059669" stroke-width="2.8" stroke-linejoin="round"/>
+  <rect x="118" y="404" width="8" height="8" rx="1.5" fill="#059669"/>
+  <rect x="171" y="397.8" width="8" height="8" rx="1.5" fill="#059669"/>
+  <rect x="329" y="370.9" width="8" height="8" rx="1.5" fill="#059669"/>
+  <rect x="513.5" y="346.3" width="9" height="9" rx="2" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="190" y="394" font-size="9.3" font-weight="700" fill="#047857">0.019</text>
+  <rect x="426" y="372" width="86" height="20" rx="5" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="469" y="386" text-anchor="middle" font-size="9.8" font-weight="700" fill="#047857">0.176 (9.3×)</text>
 
   <!-- Cross-model overlay points on footing-settlement -->
-  <!-- Gemma 4 (25 steps -> x=196, score 0.000, ok) -->
-  <polygon points="196,401 202.5,412 189.5,412" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
-  <line x1="176" y1="380" x2="194" y2="401" stroke="#7c3aed" stroke-width="1.2"/>
-  <rect x="128" y="362" width="90" height="19" rx="5" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="173" y="375" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6d28d9">Gemma 4 (ok)</text>
+  <!-- Gemma 4 (25 steps -> x=162, score 0.000, ok) -->
+  <polygon points="162,401 168.5,412 155.5,412" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <line x1="152" y1="378" x2="160" y2="401" stroke="#7c3aed" stroke-width="1.2"/>
+  <rect x="108" y="359" width="88" height="19" rx="5" fill="#f5f3ff" stroke="#ddd6fe"/>
+  <text x="152" y="372" text-anchor="middle" font-size="9.3" font-weight="700" fill="#6d28d9">Gemma 4 (ok)</text>
 
-  <!-- Gemini 3.1 (90 steps -> x=402, score 0.210 -> y=339.8) -->
-  <polygon points="402,332.3 409.5,339.8 402,347.3 394.5,339.8" fill="#ea580c" stroke="#ffffff" stroke-width="1.4"/>
-  <rect x="415" y="319" width="98" height="20" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
-  <text x="464" y="333" text-anchor="middle" font-size="9.6" font-weight="700" fill="#c2410c">0.210 (3.1-lite)</text>
+  <!-- Gemini 3.1 (90 steps -> x=333, score 0.210 -> y=339.8) -->
+  <polygon points="333,332.3 340.5,339.8 333,347.3 325.5,339.8" fill="#ea580c" stroke="#ffffff" stroke-width="1.4"/>
+  <rect x="348" y="328" width="98" height="19" rx="5" fill="#fff7ed" stroke="#fed7aa"/>
+  <text x="397" y="341" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c">0.210 (3.1-lite)</text>
 
-  <!-- X-axis labels -->
-  <g font-size="10.4" fill="#334155" text-anchor="middle">
-    <text x="128" y="428" font-weight="700">10 st</text>
-    <text x="128" y="442" font-size="9.2" fill="#64748b">56–131k in</text>
-    <text x="218" y="428" font-weight="700">30 st</text>
-    <text x="218" y="442" font-size="9.2" fill="#64748b">551–626k in</text>
-    <text x="308" y="428" font-weight="700">60 st</text>
-    <text x="308" y="442" font-size="9.2" fill="#64748b">1.19M in</text>
-    <text x="402" y="428" font-weight="700">90 st</text>
-    <text x="402" y="442" font-size="9.2" fill="#64748b">322k (3.1)</text>
-    <text x="506" y="428" font-weight="700">160 st</text>
-    <text x="506" y="442" font-size="9.2" fill="#64748b">0.8–1.05M in</text>
+  <!-- X-axis labels (true linear scale) -->
+  <g font-size="10" fill="#334155" text-anchor="middle">
+    <text x="122" y="427" font-weight="700">10</text>
+    <text x="175" y="427" font-weight="700">30</text>
+    <text x="254" y="427" font-weight="700">60</text>
+    <text x="307" y="427" font-weight="700" fill="#1d4ed8">80</text>
+    <text x="386" y="427" font-weight="700" fill="#1d4ed8">110</text>
+    <text x="518" y="427" font-weight="700">160 st</text>
+    <text x="322" y="443" font-size="9.6" fill="#64748b">Controlled Turn Budget (PLE_CODER_MAX_STEPS)</text>
   </g>
 
   <!-- Clean 2x2 Legend Left -->
-  <line x1="56" y1="472" x2="76" y2="472" stroke="#2563eb" stroke-width="3.2"/>
-  <text x="82" y="476" font-size="10.2" fill="#334155">footing-settlement (3.5-lite)</text>
-  <line x1="274" y1="472" x2="294" y2="472" stroke="#059669" stroke-width="3"/>
-  <text x="300" y="476" font-size="10.2" fill="#334155">fill-compaction (3.1 → 3.5-lite)</text>
-  <polygon points="66,492 72,498 66,504 60,498" fill="#ea580c"/>
-  <text x="82" y="502" font-size="10.2" fill="#334155">gemini-3.1-flash-lite (90 st)</text>
-  <polygon points="284,492 290,503 278,503" fill="#7c3aed"/>
-  <text x="300" y="502" font-size="10.2" fill="#334155">gemma-4-26b-a4b-it (paced ok)</text>
+  <line x1="52" y1="472" x2="72" y2="472" stroke="#2563eb" stroke-width="3.0"/>
+  <text x="78" y="476" font-size="9.9" fill="#334155">footing-settlement (3.5-lite)</text>
+  <line x1="258" y1="472" x2="278" y2="472" stroke="#6366f1" stroke-width="2.2" stroke-dasharray="5,3"/>
+  <text x="284" y="476" font-size="9.9" fill="#334155">Theorem 83 fitted CDF (R²=0.80)</text>
+  <line x1="52" y1="498" x2="72" y2="498" stroke="#059669" stroke-width="2.8"/>
+  <text x="78" y="502" font-size="9.9" fill="#334155">fill-compaction (3.1 → 3.5)</text>
+  <polygon points="264,492 270,498 264,504 258,498" fill="#ea580c"/>
+  <text x="275" y="502" font-size="9.9" fill="#334155">3.1-lite (90 st)</text>
+  <polygon points="376,492 382,503 370,503" fill="#7c3aed"/>
+  <text x="388" y="502" font-size="9.9" fill="#334155">Gemma 4 (paced ok)</text>
 
   <!-- RIGHT CARD: Controlled Before -> After Dumbbell Chart -->
   <g filter="url(#cardShadow)">
@@ -189,5 +197,5 @@
   <text x="796" y="470" font-size="10.2" fill="#475569">Upgraded PLE-Coder (after fix)</text>
 
   <rect x="628" y="482" width="524" height="24" rx="7" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="890" y="498" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5b21b6">Zero-Shot Unseen Transfer (lv-cable-sizing): 1.000 reg. precision • 1.00 parseable • -$9.8k vs. naive</text>
+  <text x="890" y="498" text-anchor="middle" font-size="10.2" font-weight="700" fill="#5b21b6">Zero-Shot Unseen Transfer: lv-cable (1.00 prec, -$9.8k) • spillway (0.135) • fire-test (0.038, Mech)</text>
 </svg>
