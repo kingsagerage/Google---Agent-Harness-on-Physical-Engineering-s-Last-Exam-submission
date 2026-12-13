@@ -1,73 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 522" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 522" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
   
   <defs>
-    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
-      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06"/>
-    </filter>
-    <filter id="softShadow" x="-5%" y="-8%" width="110%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.05"/>
-    </filter>
-    <linearGradient id="hdrIndigo" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#1e3a8a"/>
-      <stop offset="100%" stop-color="#2563eb"/>
-    </linearGradient>
-    <linearGradient id="hdrTeal" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#115e59"/>
-      <stop offset="100%" stop-color="#0d9488"/>
-    </linearGradient>
-    <linearGradient id="hdrViolet" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#4c1d95"/>
-      <stop offset="100%" stop-color="#7c3aed"/>
-    </linearGradient>
-    <linearGradient id="hdrSlate" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#334155"/>
-    </linearGradient>
-    <marker id="arrSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#475569"/>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#4b5563"/>
     </marker>
-    <marker id="arrBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#2563eb"/>
+    <marker id="arrNavy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#24476e"/>
     </marker>
-    <marker id="arrEmerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#059669"/>
-    </marker>
-    <marker id="arrViolet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#7c3aed"/>
+    <marker id="arrSage" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#2f6f5e"/>
     </marker>
   </defs>
 
-  <rect width="1200" height="540" fill="#f8fafc"/>
+  <rect width="1200" height="540" fill="#ffffff"/>
 
   <!-- Title -->
-  <text x="600" y="38" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a" letter-spacing="-0.3">Dev-Set Outcome &amp; Failure Breakdown Across All 72 Measured PLE Harbor Trials</text>
-  <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#475569">21 of 29 Dev Tasks (72.4%)  •  9 Positive Tasks Across All 4 Disciplines  •  1.000 Peak (62/62)  •  Artifact Gate p &lt; 10⁻⁶</text>
+  <text x="600" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Dev-Set Outcome &amp; Failure Breakdown Across All 72 Measured PLE Harbor Trials</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12.2" fill="#4b5563">21 of 29 Dev Tasks (72.4%)  •  9 Positive Tasks Across All 4 Disciplines  •  1.000 Peak (62/62)  •  Artifact Gate p &lt; 10⁻⁶</text>
 
   <!-- Main Card -->
-  <g filter="url(#cardShadow)">
-    <rect x="28" y="80" width="1144" height="436" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
-  </g>
+  <rect x="28" y="80" width="1144" height="436" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.1"/>
 
-  <!-- Executive Stacked Proportion Ribbon -->
-  <text x="52" y="110" font-size="12" font-weight="700" fill="#475569" letter-spacing="0.4">RESOLUTION STATUS ACROSS 72 MEASURED TRIALS</text>
-  <rect x="52" y="122" width="438" height="34" rx="8" fill="#059669"/>
-  <text x="271" y="144" text-anchor="middle" font-size="11.6" font-weight="700" fill="#ffffff">Mitigated &amp; Solved by Harness: 29 trials (40.3%)</text>
-  <rect x="494" y="122" width="242" height="34" rx="8" fill="#2563eb"/>
-  <text x="615" y="144" text-anchor="middle" font-size="11.6" font-weight="700" fill="#ffffff">Local Quota: 16 (22.2%)</text>
-  <rect x="740" y="122" width="408" height="34" rx="8" fill="#d97706"/>
-  <text x="944" y="144" text-anchor="middle" font-size="11.8" font-weight="700" fill="#ffffff">Remaining Headroom: 27 trials (37.5%)</text>
+  <!-- Calm Stacked Proportion Bar -->
+  <text x="52" y="109" font-size="11.2" font-weight="700" fill="#4b5563" letter-spacing="0.4">RESOLUTION STATUS ACROSS 72 MEASURED TRIALS</text>
+  <rect x="52" y="121" width="440" height="32" rx="4" fill="#3a7563"/>
+  <text x="272" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Mitigated &amp; Solved by Harness: 29 trials (40.3%)</text>
+  <rect x="495" y="121" width="242" height="32" rx="4" fill="#64748b"/>
+  <text x="616" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Local Quota: 16 (22.2%)</text>
+  <rect x="740" y="121" width="408" height="32" rx="4" fill="#b57438"/>
+  <text x="944" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Remaining Headroom: 27 trials (37.5%)</text>
 
   <!-- Section Divider + Column Headers -->
-  <line x1="52" y1="174" x2="1148" y2="174" stroke="#f1f5f9" stroke-width="1.5"/>
-  <text x="382" y="193" text-anchor="end" font-size="10.8" font-weight="700" fill="#64748b" letter-spacing="0.4">OUTCOME / FAILURE CLASS</text>
-  <text x="400" y="193" font-size="10.8" font-weight="700" fill="#64748b" letter-spacing="0.4">TRIAL COUNT &amp; SHARE</text>
-  <text x="976" y="193" text-anchor="middle" font-size="10.8" font-weight="700" fill="#64748b" letter-spacing="0.4">INTERVENTION &amp; STATUS</text>
+  <line x1="52" y1="173" x2="1148" y2="173" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="382" y="192" text-anchor="end" font-size="10.5" font-weight="700" fill="#6b7280" letter-spacing="0.4">OUTCOME / FAILURE CLASS</text>
+  <text x="400" y="192" font-size="10.5" font-weight="700" fill="#6b7280" letter-spacing="0.4">TRIAL COUNT &amp; SHARE</text>
+  <text x="977" y="192" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b7280" letter-spacing="0.4">INTERVENTION &amp; STATUS</text>
 
-  <text x="382" y="221" text-anchor="end" font-size="12.2" font-weight="700" fill="#1e293b">Cross-Channel Provenance &amp; [h=1] Cliff</text><rect x="398" y="204" width="430" height="25" rx="6" fill="#f1f5f9"/><rect x="398" y="204" width="414" height="25" rx="6" fill="#d97706"/><text x="802" y="221" text-anchor="end" font-size="11.2" font-weight="800" fill="#ffffff">27 (37.5%)</text><rect x="842" y="205" width="268" height="23" rx="11.5" fill="#fef3c7"/><text x="976" y="220" text-anchor="middle" font-size="10.8" font-weight="700" fill="#d97706">Footing Solved 1.000 (Thm 85–86)</text><text x="382" y="266" text-anchor="end" font-size="12.2" font-weight="700" fill="#1e293b">Local Free-Tier API Quota / 16k TPM</text><rect x="398" y="249" width="430" height="25" rx="6" fill="#f1f5f9"/><rect x="398" y="249" width="245" height="25" rx="6" fill="#2563eb"/><text x="633" y="266" text-anchor="end" font-size="11.2" font-weight="800" fill="#ffffff">16 (22.2%)</text><rect x="842" y="250" width="268" height="23" rx="11.5" fill="#dbeafe"/><text x="976" y="265" text-anchor="middle" font-size="10.8" font-weight="700" fill="#2563eb">62s Pacer, 136s Backoff &amp; Cloud</text><text x="382" y="311" text-anchor="end" font-size="12.2" font-weight="700" fill="#1e293b">Stub / Ungrounded / Uncited Registers</text><rect x="398" y="294" width="430" height="25" rx="6" fill="#f1f5f9"/><rect x="398" y="294" width="153" height="25" rx="6" fill="#059669"/><text x="541" y="311" text-anchor="end" font-size="11.2" font-weight="800" fill="#ffffff">10 (13.9%)</text><rect x="842" y="295" width="268" height="23" rx="11.5" fill="#dcfce7"/><text x="976" y="310" text-anchor="middle" font-size="10.8" font-weight="700" fill="#059669">Fixed: 0/23 → 23/23 Cited (Thm 79)</text><text x="382" y="356" text-anchor="end" font-size="12.2" font-weight="700" fill="#1e293b">Binary / 20KB Vision / MCP Noise / IFC</text><rect x="398" y="339" width="430" height="25" rx="6" fill="#f1f5f9"/><rect x="398" y="339" width="153" height="25" rx="6" fill="#059669"/><text x="541" y="356" text-anchor="end" font-size="11.2" font-weight="800" fill="#ffffff">10 (13.9%)</text><rect x="842" y="340" width="268" height="23" rx="11.5" fill="#dcfce7"/><text x="976" y="355" text-anchor="middle" font-size="10.8" font-weight="700" fill="#059669">OOB Vision &amp; Thm 86 MCP Filter</text><text x="382" y="401" text-anchor="end" font-size="12.2" font-weight="700" fill="#1e293b">Turn-Budget Truncation (≤70 steps)</text><rect x="398" y="384" width="430" height="25" rx="6" fill="#f1f5f9"/><rect x="398" y="384" width="122" height="25" rx="6" fill="#059669"/><text x="510" y="401" text-anchor="end" font-size="11.2" font-weight="800" fill="#ffffff">8 (11.1%)</text><rect x="842" y="385" width="268" height="23" rx="11.5" fill="#dcfce7"/><text x="976" y="400" text-anchor="middle" font-size="10.8" font-weight="700" fill="#059669">Cliff p=0.012 (μ̂=73.5, Thm 83)</text><text x="382" y="446" text-anchor="end" font-size="12.2" font-weight="700" fill="#1e293b">Zero-Failure Perfect PE Audit (1.000)</text><rect x="398" y="429" width="430" height="25" rx="6" fill="#f1f5f9"/><rect x="398" y="429" width="24" height="25" rx="6" fill="#047857"/><text x="430" y="446" font-size="11.2" font-weight="800" fill="#047857">1 (1.4%)</text><rect x="842" y="430" width="268" height="23" rx="11.5" fill="#d1fae5"/><text x="976" y="445" text-anchor="middle" font-size="10.8" font-weight="700" fill="#047857">62/62 pts, 17/17 (Thm 85 Graph)</text>
+  <text x="382" y="220.5" text-anchor="end" font-size="12" font-weight="600" fill="#1f2937">Cross-Channel Provenance &amp; [h=1] Cliff</text><rect x="398" y="204" width="430" height="24" rx="4" fill="#f3f4f6"/><rect x="398" y="204" width="414" height="24" rx="4" fill="#b57438"/><text x="802" y="220.5" text-anchor="end" font-size="11" font-weight="700" fill="#ffffff">27 (37.5%)</text><rect x="844" y="205" width="266" height="22" rx="4" fill="#f9fafb" stroke="#e5e7eb"/><text x="977" y="219.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">Footing Solved 1.000 (Thm 85–86)</text><text x="382" y="265.5" text-anchor="end" font-size="12" font-weight="600" fill="#1f2937">Local Free-Tier API Quota / 16k TPM</text><rect x="398" y="249" width="430" height="24" rx="4" fill="#f3f4f6"/><rect x="398" y="249" width="245" height="24" rx="4" fill="#64748b"/><text x="633" y="265.5" text-anchor="end" font-size="11" font-weight="700" fill="#ffffff">16 (22.2%)</text><rect x="844" y="250" width="266" height="22" rx="4" fill="#f9fafb" stroke="#e5e7eb"/><text x="977" y="264.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">62s Pacer, 136s Backoff &amp; Cloud</text><text x="382" y="310.5" text-anchor="end" font-size="12" font-weight="600" fill="#1f2937">Stub / Ungrounded / Uncited Registers</text><rect x="398" y="294" width="430" height="24" rx="4" fill="#f3f4f6"/><rect x="398" y="294" width="153" height="24" rx="4" fill="#3a7563"/><text x="541" y="310.5" text-anchor="end" font-size="11" font-weight="700" fill="#ffffff">10 (13.9%)</text><rect x="844" y="295" width="266" height="22" rx="4" fill="#f9fafb" stroke="#e5e7eb"/><text x="977" y="309.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">Fixed: 0/23 → 23/23 Cited (Thm 79)</text><text x="382" y="355.5" text-anchor="end" font-size="12" font-weight="600" fill="#1f2937">Binary / 20KB Vision / MCP Noise / IFC</text><rect x="398" y="339" width="430" height="24" rx="4" fill="#f3f4f6"/><rect x="398" y="339" width="153" height="24" rx="4" fill="#3a7563"/><text x="541" y="355.5" text-anchor="end" font-size="11" font-weight="700" fill="#ffffff">10 (13.9%)</text><rect x="844" y="340" width="266" height="22" rx="4" fill="#f9fafb" stroke="#e5e7eb"/><text x="977" y="354.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">OOB Vision &amp; Thm 86 MCP Filter</text><text x="382" y="400.5" text-anchor="end" font-size="12" font-weight="600" fill="#1f2937">Turn-Budget Truncation (≤70 steps)</text><rect x="398" y="384" width="430" height="24" rx="4" fill="#f3f4f6"/><rect x="398" y="384" width="122" height="24" rx="4" fill="#3a7563"/><text x="510" y="400.5" text-anchor="end" font-size="11" font-weight="700" fill="#ffffff">8 (11.1%)</text><rect x="844" y="385" width="266" height="22" rx="4" fill="#f9fafb" stroke="#e5e7eb"/><text x="977" y="399.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">Cliff p = 0.012 (μ̂ = 73.5, Thm 83)</text><text x="382" y="445.5" text-anchor="end" font-size="12" font-weight="600" fill="#1f2937">Zero-Failure Perfect PE Audit (1.000)</text><rect x="398" y="429" width="430" height="24" rx="4" fill="#f3f4f6"/><rect x="398" y="429" width="24" height="24" rx="4" fill="#24476e"/><text x="430" y="445.5" font-size="11" font-weight="700" fill="#24476e">1 (1.4%)</text><rect x="844" y="430" width="266" height="22" rx="4" fill="#f9fafb" stroke="#e5e7eb"/><text x="977" y="444.5" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">62/62 pts, 17/17 (Thm 85 Graph)</text>
 
   <!-- Footer Coverage Strip -->
-  <rect x="52" y="476" width="1096" height="26" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-  <text x="600" y="493" text-anchor="middle" font-size="11.2" font-weight="600" fill="#334155">
-    Evaluated Disciplines: <tspan font-weight="700" fill="#0f172a">8 Civil</tspan> (38 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#0f172a">4 Electrical</tspan> (11 trials)  •  <tspan font-weight="700" fill="#0f172a">5 Mechanical</tspan> (7 trials)  =  <tspan font-weight="700" fill="#059669">72 Real Trials</tspan>
+  <rect x="52" y="476" width="1096" height="26" rx="4" fill="#f9fafb" stroke="#e5e7eb"/>
+  <text x="600" y="493" text-anchor="middle" font-size="11.2" fill="#374151">
+    Evaluated Disciplines: <tspan font-weight="700" fill="#111827">8 Civil</tspan> (38 trials)  •  <tspan font-weight="700" fill="#111827">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#111827">4 Electrical</tspan> (11 trials)  •  <tspan font-weight="700" fill="#111827">5 Mechanical</tspan> (7 trials)  =  <tspan font-weight="700" fill="#24476e">72 Real Trials</tspan>
   </text>
 </svg>
