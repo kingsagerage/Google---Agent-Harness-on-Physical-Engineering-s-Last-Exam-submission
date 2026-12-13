@@ -12,6 +12,7 @@ import base64
 import json
 import re
 import sys
+import zlib
 from typing import Any
 
 from ple_coder.protocol import LocalWorkspaceBridge, MCPClient, TaskBridge
@@ -243,8 +244,9 @@ def _compact_mcp_result_snippets(
     max_items: int = 3,
     max_chars: int = 140,
     client_filter_terms: list[str] | None = None,
+    expanded: bool = False,
 ) -> list[str]:
-    """Extract ultra-compact verified non-empty snippets (with optional Theorem 86 client-side filtering)."""
+    """Extract verified non-empty snippets (Theorem 86 list filtering + Theorem 88 expanded body windows)."""
     if isinstance(raw_res, dict) and raw_res.get("isError"):
         return []
     text = ""
@@ -301,12 +303,15 @@ def _compact_mcp_result_snippets(
                 continue
             if isinstance(it, dict):
                 fields = []
+                eff_max_fields = 6 if expanded else 4
                 for fk in ("id", "subject", "title", "name", "filename", "path", "date", "from", "to", "sender", "status", "snippet", "summary", "text", "body"):
                     val = it.get(fk)
                     if val is not None and str(val).strip():
-                        sval = re.sub(r"\s+", " ", str(val).strip())[:65]
+                        body_like = fk in ("snippet", "summary", "text", "body")
+                        field_lim = (380 if body_like else 110) if expanded else 65
+                        sval = re.sub(r"\s+", " ", str(val).strip())[:field_lim]
                         fields.append(f"{fk}={sval}")
-                    if len(fields) >= 4:
+                    if len(fields) >= eff_max_fields:
                         break
                 if fields:
                     snippets.append("; ".join(fields)[:max_chars])
@@ -337,27 +342,33 @@ async def scan_workspace_provenance_via_bridge(
     workdir: str,
     seeds: list[str],
     extra_query: str = "",
+    snippet_chars: int = 140,
 ) -> dict[str, Any]:
-    """Run a fast (<3s) read-only O(M) entity & revision-conflict inverted-index scan inside the container."""
+    """Run a fast (<3s) read-only O(M) entity, revision-conflict & spec-clause scan inside the container."""
     terms = list(dict.fromkeys(([extra_query.strip()] if extra_query.strip() else []) + seeds))[:10]
     if not terms:
         return {}
+    eff_snip = max(120, min(600, int(snippet_chars)))
     py_scan = (
-        "import json, os, re, zipfile, xml.etree.ElementTree as ET\n"
+        "import json, os, re, subprocess, zipfile, xml.etree.ElementTree as ET\n"
         f"wd = {workdir!r}\n"
         f"terms = {terms!r}\n"
+        f"snip_lim = {eff_snip!r}\n"
         "roots = [wd]\n"
         "for r in ('/filesystem', '/app/files'):\n"
         "    if os.path.isdir(r) and r not in roots:\n"
         "        roots.append(r)\n"
         "code_re = re.compile(r'\\b[A-Z]{1,5}-\\d{2,4}(?:-[A-Z0-9]{1,8})*\\b')\n"
-        "rfi_re = re.compile(r'\\b(?:RFI|Item|Addendum|Submittal|TPM|VMT|SF|CB)[\\s#-]*[A-Z]*\\d+[A-Z0-9.-]*\\b', re.I)\n"
+        "rfi_re = re.compile(r'\\b(?:RFI|Item|Addendum|Submittal|NCR|ASI|Round|Block|Lift|Stockpile|Borrow|TPM|VMT|SF|CB)[\\s#-]*[A-Z0-9][A-Z0-9.-]*\\b', re.I)\n"
+        "spec_re = re.compile(r'\\b(?:Section\\s+\\d{2}\\s+\\d{2}\\s+\\d{2}|\\d{2}\\s+\\d{2}\\s+\\d{2}|Article\\s+\\d+(?:\\.\\d+)*(?:\\.[A-Z])?|Section\\s+\\d+\\.\\d+(?:\\.\\d+)*(?:\\.[A-Z])?|Part\\s+\\d+\\.\\d+|(?:ASTM|ACI|ASCE|AISC|NFPA|NEC|IBC|OSHA)\\s+[A-Z]?\\d+(?:[.-]\\d+)?)\\b', re.I)\n"
         "rev_re = re.compile(r'\\bRev\\.?\\s*(\\d+[A-Z]?)\\b', re.I)\n"
         "date_re = re.compile(r'\\b(?:\\d{2}/\\d{2}/\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b')\n"
-        "prov_name_re = re.compile(r'(rfi|addend|register|log|correspond|email|mail|memo|transmit|revis|submittal|verif|track|override|stockpile|borrow|monitor)', re.I)\n"
+        "prov_name_re = re.compile(r'(rfi|addend|register|log|correspond|email|mail|memo|transmit|revis|submittal|verif|track|override|stockpile|borrow|monitor|spec|criteria|geotech|proctor|compaction|spillway|shoring)', re.I)\n"
         "term_hits = {t: [] for t in terms}\n"
         "one_hop_neighbors = {}\n"
         "doc_dates = {}\n"
+        "spec_clauses = []\n"
+        "seen_clauses = set()\n"
         "prov_files = []\n"
         "scanned = 0\n"
         "seen_paths = set()\n"
@@ -368,22 +379,26 @@ async def scan_workspace_provenance_via_bridge(
         "            return ''\n"
         "        if ext in ('.txt', '.md', '.csv', '.json', '.yaml', '.yml', '.html', '.xml', '.eml', '.log'):\n"
         "            with open(fp, 'r', encoding='utf-8', errors='replace') as fh:\n"
-        "                return fh.read(24000)\n"
+        "                return fh.read(28000)\n"
         "        if ext == '.docx':\n"
         "            with zipfile.ZipFile(fp) as zf:\n"
         "                raw = zf.read('word/document.xml').decode('utf-8', errors='replace')\n"
-        "                return re.sub(r'<[^>]+>', ' ', raw)[:24000]\n"
+        "                return re.sub(r'<[^>]+>', ' ', raw)[:28000]\n"
         "        if ext == '.xlsx':\n"
         "            with zipfile.ZipFile(fp) as zf:\n"
         "                parts = []\n"
         "                for nm in ('xl/sharedStrings.xml', 'xl/workbook.xml'):\n"
         "                    if nm in zf.namelist():\n"
         "                        parts.append(re.sub(r'<[^>]+>', ' ', zf.read(nm).decode('utf-8', errors='replace')))\n"
-        "                return ' '.join(parts)[:24000]\n"
+        "                return ' '.join(parts)[:28000]\n"
         "        if ext == '.pdf':\n"
-        "            import pypdf\n"
-        "            rd = pypdf.PdfReader(fp)\n"
-        "            return ' '.join((pg.extract_text() or '') for pg in rd.pages[:8])[:28000]\n"
+        "            try:\n"
+        "                import pypdf\n"
+        "                rd = pypdf.PdfReader(fp)\n"
+        "                return ' '.join((pg.extract_text() or '') for pg in rd.pages[:10])[:32000]\n"
+        "            except Exception:\n"
+        "                p = subprocess.run(['pdftotext', '-l', '10', fp, '-'], capture_output=True, text=True, timeout=8)\n"
+        "                return (p.stdout or '')[:32000] if p.returncode == 0 else ''\n"
         "    except Exception:\n"
         "        return ''\n"
         "    return ''\n"
@@ -407,9 +422,7 @@ async def scan_workspace_provenance_via_bridge(
         "            if prov_name_re.search(low_rel) and len(prov_files) < 18:\n"
         "                prov_files.append(rel)\n"
         "            ext = os.path.splitext(fn)[1].lower()\n"
-        "            # Fast filename match first\n"
         "            fn_matched = [t for t in terms if t.lower() in low_rel]\n"
-        "            # Read content only for text/office files when filename matches OR provenance-relevant folder/name OR <=180KB\n"
         "            body = ''\n"
         "            if ext in ('.txt', '.md', '.csv', '.json', '.yaml', '.yml', '.eml', '.docx', '.xlsx'):\n"
         "                try:\n"
@@ -418,7 +431,7 @@ async def scan_workspace_provenance_via_bridge(
         "                    sz = 9999999\n"
         "                if fn_matched or prov_name_re.search(low_rel) or sz <= 180000:\n"
         "                    body = read_light(fp, ext)\n"
-        "            elif ext == '.pdf' and pdf_reads < 45 and (fn_matched or prov_name_re.search(low_rel)):\n"
+        "            elif ext == '.pdf' and pdf_reads < 60 and (fn_matched or prov_name_re.search(low_rel)):\n"
         "                pdf_reads += 1\n"
         "                body = read_light(fp, ext)\n"
         "            norm_body = re.sub(r'[\\s_#-]+', ' ', body.lower()) if body else ''\n"
@@ -429,27 +442,47 @@ async def scan_workspace_provenance_via_bridge(
         "                    nt = re.sub(r'[\\s_#-]+', ' ', t.lower()).strip()\n"
         "                    if t not in matched_terms and (t.lower() in low_body or (len(nt) >= 4 and nt in norm_body)):\n"
         "                        matched_terms.append(t)\n"
+        "            local_windows = []\n"
         "            for t in matched_terms:\n"
         "                if len(term_hits[t]) < 5:\n"
         "                    snip = ''\n"
         "                    if body:\n"
         "                        idx = low_body.find(t.lower())\n"
+        "                        if idx < 0:\n"
+        "                            nt = re.sub(r'[\\s_#-]+', ' ', t.lower()).strip()\n"
+        "                            m_nt = re.search(re.escape(nt).replace('\\\\ ', r'[\\s_#-]+'), body, re.I)\n"
+        "                            idx = m_nt.start() if m_nt else -1\n"
         "                        if idx >= 0:\n"
-        "                            s0 = max(0, idx - 45)\n"
-        "                            snip = re.sub(r'\\s+', ' ', body[s0:idx + len(t) + 95]).strip()\n"
-        "                    term_hits[t].append({'file': rel, 'snippet': snip[:130]})\n"
-        "            # Discover 1-hop entity neighbors & date/revision conflicts inside matched provenance documents\n"
+        "                            pre = 130 if snip_lim > 220 else 45\n"
+        "                            post = max(95, snip_lim - pre)\n"
+        "                            s0 = max(0, idx - pre)\n"
+        "                            snip = re.sub(r'\\s+', ' ', body[s0:idx + len(t) + post]).strip()\n"
+        "                            local_windows.append(body[max(0, idx - 260):idx + len(t) + 260])\n"
+        "                    term_hits[t].append({'file': rel, 'snippet': snip[:snip_lim]})\n"
         "            if matched_terms and body:\n"
-        "                for nb in set(rfi_re.findall(body[:12000])):\n"
+        "                nb_scope = ' '.join(local_windows) if local_windows else body[:1600]\n"
+        "                for nb in set(rfi_re.findall(nb_scope)):\n"
         "                    nb_c = re.sub(r'\\s+', ' ', nb.strip())\n"
         "                    if len(nb_c) >= 5 and all(nb_c.lower() != t.lower() for t in terms):\n"
         "                        one_hop_neighbors[nb_c] = one_hop_neighbors.get(nb_c, 0) + 1\n"
-        "                for cid in set(code_re.findall(body[:12000])):\n"
+        "                for cid in set(code_re.findall(body[:14000])):\n"
         "                    idx = body.find(cid)\n"
         "                    win = body[max(0, idx - 30): idx + 80]\n"
         "                    dts = date_re.findall(win)\n"
         "                    if dts:\n"
         "                        doc_dates.setdefault(cid, set()).add((dts[0], rel[:45]))\n"
+        "                if len(spec_clauses) < 10:\n"
+        "                    for m_sp in spec_re.finditer(nb_scope):\n"
+        "                        cl = re.sub(r'\\s+', ' ', m_sp.group(0).strip())\n"
+        "                        ckey = (cl.lower(), rel)\n"
+        "                        if ckey in seen_clauses:\n"
+        "                            continue\n"
+        "                        seen_clauses.add(ckey)\n"
+        "                        c0 = max(0, m_sp.start() - 35)\n"
+        "                        ctx = re.sub(r'\\s+', ' ', nb_scope[c0:m_sp.end() + 95]).strip()\n"
+        "                        spec_clauses.append({'clause': cl, 'file': rel, 'context': ctx[:145]})\n"
+        "                        if len(spec_clauses) >= 10:\n"
+        "                            break\n"
         "        if scanned > 3500:\n"
         "            break\n"
         "conflicts = []\n"
@@ -459,11 +492,13 @@ async def scan_workspace_provenance_via_bridge(
         "        conflicts.append({'entity': cid, 'dates': uniq_dates[:4], 'files': sorted({f for _, f in pairs})[:3]})\n"
         "top_neighbors = [k for k, _ in sorted(one_hop_neighbors.items(), key=lambda kv: (-kv[1], kv[0]))[:10]]\n"
         "compact_hits = {k: v for k, v in term_hits.items() if v}\n"
-        "print(json.dumps({'scanned_files': scanned, 'entity_hits': compact_hits, 'one_hop_neighbors': top_neighbors, 'date_conflicts': conflicts[:5], 'provenance_files': prov_files[:12]}))\n"
+        "print(json.dumps({'scanned_files': scanned, 'entity_hits': compact_hits, 'one_hop_neighbors': top_neighbors, 'date_conflicts': conflicts[:5], 'spec_clauses': spec_clauses[:10], 'provenance_files': prov_files[:12]}))\n"
     )
     py_bin = f'"{sys.executable}"' if isinstance(bridge, LocalWorkspaceBridge) else "python3"
-    b64 = base64.b64encode(py_scan.encode("utf-8")).decode("ascii")
-    res = await bridge.run_command(f'{py_bin} -c "import base64; exec(base64.b64decode({b64!r}))"')
+    b64 = base64.b64encode(zlib.compress(py_scan.encode("utf-8"), level=9)).decode("ascii")
+    res = await bridge.run_command(
+        f'{py_bin} -c "import base64,zlib;exec(zlib.decompress(base64.b64decode({b64!r})))"'
+    )
     if res.exit_code != 0 or not (res.stdout or "").strip():
         return {}
     try:
@@ -478,21 +513,29 @@ async def probe_mcp_provenance_channels(
     seeds: list[str],
     extra_neighbors: list[str] | None = None,
     max_total_calls: int = 10,
+    expanded: bool = False,
 ) -> list[dict[str, Any]]:
     """Probe read-only MCP search/list tools across channels for seed & 1-hop entity IDs (bounded)."""
     findings: list[dict[str, Any]] = []
     calls_made = 0
-    # Prioritize top 2 high-specificity seeds + top 1 discovered 1-hop RFI/Item neighbor + generic 'RFI'
+    # Prioritize top 3 high-specificity seeds + top 2 discovered 1-hop RFI/Item/Addendum/Stockpile neighbors + 'RFI'
     probe_terms: list[str] = []
-    for s in seeds[:2]:
+    for s in seeds[:3]:
         if s not in probe_terms:
             probe_terms.append(s)
+    added_nb = 0
     for nb in (extra_neighbors or []):
-        if any(k in nb.lower() for k in ("rfi", "item", "addend")) and nb not in probe_terms:
+        if any(k in nb.lower() for k in ("rfi", "item", "addend", "submittal", "stockpile", "block", "round", "ncr")) and nb not in probe_terms:
             probe_terms.append(nb)
-            break
+            added_nb += 1
+            if added_nb >= 2:
+                break
     if "RFI" not in [p.upper() for p in probe_terms]:
         probe_terms.append("RFI")
+
+    snip_chars = 520 if expanded else 140
+    max_search_items = 4 if expanded else 3
+    max_list_items = 5 if expanded else 4
 
     for s_name, client in mcp_clients.items():
         tools = mcp_tool_cache.get(s_name, [])
@@ -508,7 +551,7 @@ async def probe_mcp_provenance_channels(
             props = tool_info.get("props") if isinstance(tool_info.get("props"), dict) else {}
 
             if q_param:
-                for term in probe_terms[:3]:
+                for term in probe_terms[:4]:
                     if calls_made >= max_total_calls:
                         break
                     inner_args: dict[str, Any] = {q_param: term}
@@ -520,7 +563,9 @@ async def probe_mcp_provenance_channels(
                     try:
                         calls_made += 1
                         raw = await client.call_tool(t_name, call_args)
-                        snips = _compact_mcp_result_snippets(raw, max_items=3, max_chars=140)
+                        snips = _compact_mcp_result_snippets(
+                            raw, max_items=max_search_items, max_chars=snip_chars, expanded=expanded
+                        )
                         if snips:
                             findings.append(
                                 {
@@ -545,22 +590,142 @@ async def probe_mcp_provenance_channels(
                     raw = await client.call_tool(t_name, call_args)
                     snips = _compact_mcp_result_snippets(
                         raw,
-                        max_items=4,
-                        max_chars=140,
+                        max_items=max_list_items,
+                        max_chars=snip_chars,
                         client_filter_terms=probe_terms,
+                        expanded=expanded,
                     )
                     if snips:
                         findings.append(
                             {
                                 "channel": tool_info["channel"],
                                 "tool": t_name,
-                                "query": ",".join(probe_terms[:3]),
+                                "query": ",".join(probe_terms[:4]),
                                 "hits": snips,
                             }
                         )
                 except Exception:
                     continue
     return findings
+
+
+def _extract_hop2_candidates(
+    query: str,
+    ws_res: dict[str, Any],
+    mcp_res: list[dict[str, Any]],
+    max_candidates: int = 2,
+) -> list[str]:
+    """Extract highest-priority newly discovered Hop-1 entity IDs for automatic in-harness Hop-2 BFS (Theorem 88)."""
+    norm_q = _norm_match_text(query)
+    scored: dict[str, int] = {}
+
+    def _consider(raw: str, bonus: int = 0) -> None:
+        cleaned = re.sub(r"\s+", " ", (raw or "").strip()).strip(".,;:()[]{}\"'`")
+        if len(cleaned) < 4 or len(cleaned) > 48:
+            return
+        nc = _norm_match_text(cleaned)
+        if not nc or nc == norm_q or nc in norm_q or norm_q in nc:
+            return
+        if re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", cleaned):
+            return
+        low = cleaned.lower()
+        w = bonus
+        if any(k in low for k in ("rfi", "addend", "ncr", "asi", "submittal", "stockpile", "borrow")):
+            w += 8
+        elif any(k in low for k in ("item", "round", "block", "lift")):
+            w += 5
+        elif _CODE_ID_RE.fullmatch(cleaned):
+            w += 6
+        if w <= 0:
+            return
+        for ex in list(scored.keys()):
+            if _norm_match_text(ex) == nc:
+                scored[ex] = max(scored[ex], w)
+                return
+        scored[cleaned] = w
+
+    for nb in ws_res.get("one_hop_neighbors", []) if isinstance(ws_res, dict) else []:
+        _consider(str(nb), bonus=2)
+    for m in mcp_res:
+        for h in m.get("hits", []):
+            hs = str(h)
+            for rx in (_REF_ID_RE, _CODE_ID_RE):
+                for hit in rx.findall(hs):
+                    _consider(hit, bonus=4)
+
+    ordered = sorted(scored.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [k for k, _ in ordered[:max_candidates]]
+
+
+async def run_two_hop_provenance_search(
+    bridge: TaskBridge,
+    workdir: str,
+    query: str,
+    mcp_clients: dict[str, MCPClient],
+    mcp_tool_cache: dict[str, list[dict[str, Any]]],
+) -> tuple[dict[str, Any], int]:
+    """Theorem 88: Single-turn in-harness 2-hop BFS provenance search with expanded snippets & spec clauses."""
+    ws_hop1 = await scan_workspace_provenance_via_bridge(
+        bridge=bridge,
+        workdir=workdir,
+        seeds=[query],
+        extra_query=query,
+        snippet_chars=480,
+    )
+    mcp_hop1: list[dict[str, Any]] = []
+    mcp_hit_count = 0
+    if mcp_clients:
+        mcp_hop1 = await probe_mcp_provenance_channels(
+            mcp_clients=mcp_clients,
+            mcp_tool_cache=mcp_tool_cache,
+            seeds=[query],
+            extra_neighbors=ws_hop1.get("one_hop_neighbors") if isinstance(ws_hop1, dict) else None,
+            max_total_calls=6,
+            expanded=True,
+        )
+        mcp_hit_count += len(mcp_hop1)
+
+    hop2_targets = _extract_hop2_candidates(query, ws_hop1, mcp_hop1, max_candidates=1)
+    hop2_expansions: list[dict[str, Any]] = []
+    if hop2_targets:
+        ws_hop2 = await scan_workspace_provenance_via_bridge(
+            bridge=bridge,
+            workdir=workdir,
+            seeds=hop2_targets,
+            snippet_chars=360,
+        )
+        mcp_hop2: list[dict[str, Any]] = []
+        if mcp_clients:
+            mcp_hop2 = await probe_mcp_provenance_channels(
+                mcp_clients=mcp_clients,
+                mcp_tool_cache=mcp_tool_cache,
+                seeds=hop2_targets,
+                max_total_calls=3,
+                expanded=True,
+            )
+            mcp_hit_count += len(mcp_hop2)
+        if (ws_hop2.get("entity_hits") if isinstance(ws_hop2, dict) else None) or mcp_hop2:
+            hop2_expansions.append(
+                {
+                    "followed_entities": hop2_targets,
+                    "workspace_hits": ws_hop2.get("entity_hits", {}) if isinstance(ws_hop2, dict) else {},
+                    "mcp_channel_hits": mcp_hop2,
+                    "spec_clauses": ws_hop2.get("spec_clauses", []) if isinstance(ws_hop2, dict) else [],
+                }
+            )
+
+    payload: dict[str, Any] = {
+        "ok": True,
+        "query": query,
+        "workspace_hits": ws_hop1.get("entity_hits", {}) if isinstance(ws_hop1, dict) else {},
+        "discovered_1hop_entities": ws_hop1.get("one_hop_neighbors", []) if isinstance(ws_hop1, dict) else [],
+        "date_or_revision_conflicts": ws_hop1.get("date_conflicts", []) if isinstance(ws_hop1, dict) else [],
+        "governing_spec_clauses": ws_hop1.get("spec_clauses", []) if isinstance(ws_hop1, dict) else [],
+        "mcp_channel_hits": mcp_hop1,
+    }
+    if hop2_expansions:
+        payload["two_hop_expansions"] = hop2_expansions
+    return payload, mcp_hit_count
 
 
 def format_provenance_digest(
@@ -574,7 +739,9 @@ def format_provenance_digest(
     neighbors = ws_index.get("one_hop_neighbors") if isinstance(ws_index, dict) else []
     conflicts = ws_index.get("date_conflicts") if isinstance(ws_index, dict) else []
 
-    if not mcp_hits and not conflicts and not neighbors:
+    # Theorem 82 & Corollary 88-B: Never inject a Turn-0 digest unless verified cross-channel MCP hits
+    # or concrete date/revision conflicts exist (prevents neighbor-only distraction away from core workbooks).
+    if not mcp_hits and not conflicts:
         return None
 
     digest: dict[str, Any] = {

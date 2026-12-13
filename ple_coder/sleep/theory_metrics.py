@@ -1739,6 +1739,205 @@ def two_hop_multichannel_closure_bound(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 67-70 — Theorems 87-89 & Corollaries 81-C-83-C
+# ---------------------------------------------------------------------------
+
+def budget_aware_reserve_horizon_control(
+    budget: int,
+    mu_write: float = 8.0,
+    var_write: float = 4.0,
+    scale_write: float = 0.5,
+    alpha: float = 0.05,
+    mu_crit_blind: float = 73.5,
+    sigma_crit_blind: float = 3.0,
+    mu_gather: float = 65.5,
+    s_star: float = 0.661,
+) -> dict[str, float]:
+    """Theorem 87: BATS-style Reserve-Horizon Stopping Law & sub-critical cliff lift."""
+    if budget < 1 or mu_write <= 0.0 or var_write < 0.0 or scale_write < 0.0:
+        raise ValueError("Invalid parameters for budget_aware_reserve_horizon_control")
+    if not (0.0 < alpha < 1.0) or mu_crit_blind <= 0.0 or sigma_crit_blind <= 0.0 or mu_gather <= 0.0:
+        raise ValueError("Invalid probability or critical horizon parameters")
+    u = math.log(1.0 / alpha)
+    reserve = math.ceil(mu_write + math.sqrt(2.0 * var_write * u) + scale_write * u)
+    t_star = max(1, budget - reserve)
+    # Concave diminishing-returns exploration coverage g(t) = 1 - exp(-2.2 * t / mu_gather)
+    coverage_g = 0.0 if budget <= reserve else min(1.0, 1.0 - math.exp(-2.2 * t_star / mu_gather))
+    blind = renewal_horizon_synthesis_cliff(budget, mu_crit_blind, sigma_crit_blind, s_star=s_star)
+    bats_score_lb = (1.0 - alpha) * s_star * coverage_g if budget > reserve else 0.0
+    return {
+        "reserve_steps": float(reserve),
+        "t_star_switch": float(t_star),
+        "timeout_risk_ub": alpha if budget > reserve else 1.0,
+        "coverage_at_switch": coverage_g,
+        "blind_expected_score": blind["expected_score"],
+        "bats_expected_score_lb": bats_score_lb,
+        "cliff_lift_lb": bats_score_lb - blind["expected_score"],
+        "prefix_cache_invalidation_tokens": 0.0,
+    }
+
+
+def multihop_snippet_closure_bound(
+    hop_depth: int = 2,
+    doc_chars: int = 600,
+    old_snip_chars: int = 140,
+    expanded_snip_chars: int = 500,
+    p_entity: float = 0.90,
+    w_spec: float = 0.2037,
+    p_cite: float = 0.80,
+    rho_spec: float = 0.75,
+) -> dict[str, float]:
+    """Theorem 88: Multi-hop snippet truncation decay vs 2-hop BFS body expansion & spec-clause gain."""
+    if hop_depth < 1 or doc_chars < 1 or old_snip_chars < 1 or expanded_snip_chars < 1:
+        raise ValueError("Lengths and hop_depth must be >= 1")
+    if not (0.0 <= p_entity <= 1.0 and 0.0 <= w_spec <= 1.0 and 0.0 <= p_cite <= 1.0 and 0.0 <= rho_spec <= 1.0):
+        raise ValueError("Probabilities/weights must lie in [0, 1]")
+    old_vis = min(1.0, old_snip_chars / float(doc_chars))
+    exp_vis = min(1.0, expanded_snip_chars / float(doc_chars))
+    rho_old = (p_entity * old_vis) ** hop_depth
+    rho_exp = (p_entity * exp_vis) ** hop_depth
+    spec_lift_lb = w_spec * p_cite * rho_spec
+    return {
+        "rho_chain_old_snip": rho_old,
+        "rho_chain_expanded": rho_exp,
+        "survival_gain_factor": rho_exp / max(1e-12, rho_old),
+        "spec_clause_rubric_lift_lb": spec_lift_lb,
+        "extra_turn0_tokens": 0.0,
+    }
+
+
+def skill_shadowing_tree_vs_flat(
+    n_skills: int = 30,
+    depth: int = 3,
+    branching_factor: int = 5,
+    delta_skill: float = 2.5,
+    delta_sleep: float = 0.8,
+) -> dict[str, float]:
+    """Theorem 89: Flat skill shadowing error vs progressive-disclosure Wake-Sleep tree error."""
+    if n_skills < 2 or depth < 1 or branching_factor < 2:
+        raise ValueError("Require n_skills >= 2, depth >= 1, branching_factor >= 2")
+    if delta_skill <= 0.0 or delta_sleep < 0.0:
+        raise ValueError("Require delta_skill > 0 and delta_sleep >= 0")
+    p_flat = (n_skills - 1.0) / (math.exp(delta_skill) + n_skills - 1.0)
+    x_raw = (branching_factor - 1.0) * math.exp(-delta_skill)
+    p_tree_raw = 1.0 - (1.0 + x_raw) ** (-depth)
+    x_sleep = (branching_factor - 1.0) * math.exp(-(delta_skill + delta_sleep))
+    p_tree_sleep = 1.0 - (1.0 + x_sleep) ** (-depth)
+    dominance_threshold_n = depth * (branching_factor - 1) + 1
+    return {
+        "p_shadow_flat": p_flat,
+        "p_shadow_tree_no_sleep": p_tree_raw,
+        "p_shadow_tree_with_sleep": p_tree_sleep,
+        "p_shadow_tree_union_ub": min(1.0, depth * x_sleep),
+        "dominance_threshold_n": float(dominance_threshold_n),
+        "tree_strictly_dominates": 1.0 if p_tree_raw < p_flat else 0.0,
+        "shadowing_reduction_ratio": p_flat / max(1e-12, p_tree_sleep),
+    }
+
+
+def correlated_feasibility_collapse_beta_binomial(
+    num_checks: int,
+    epsilon: float,
+    rho: float = 0.20,
+    citation_grounding: float = 1.0,
+    optimality_o_prime: float = 0.90,
+) -> dict[str, float]:
+    """Corollary 81-C: Exchangeable Beta-Binomial correlated hard-check closure & verification leverage."""
+    if num_checks < 1 or not (0.0 < epsilon < 1.0) or not (0.0 <= rho < 1.0):
+        raise ValueError("Require num_checks >= 1, epsilon in (0, 1), rho in [0, 1)")
+
+    def _p_joint(eps: float) -> float:
+        if rho <= 1e-12:
+            return (1.0 - eps) ** num_checks
+        m = (1.0 / rho) - 1.0
+        alpha = (1.0 - eps) * m
+        prod = 1.0
+        for j in range(num_checks):
+            prod *= (alpha + j) / (m + j)
+        return prod
+
+    p_indep = (1.0 - epsilon) ** num_checks
+    p_corr = _p_joint(epsilon)
+    p_upper = 1.0 - epsilon
+    # Central finite difference for |dE[S]/d_eps|
+    h_step = min(1e-5, epsilon * 0.1, (1.0 - epsilon) * 0.1)
+    dp_deps = (_p_joint(epsilon + h_step) - _p_joint(epsilon - h_step)) / (2.0 * h_step)
+    d_s_d_eps_mag = 0.4 * citation_grounding + 0.6 * optimality_o_prime * abs(dp_deps)
+    d_s_d_o = 0.6 * p_corr
+    return {
+        "p_feasible_indep_lb": p_indep,
+        "p_feasible_correlated": p_corr,
+        "p_feasible_upper": p_upper,
+        "fkg_sandwich_holds": 1.0 if (p_indep - 1e-12 <= p_corr <= p_upper + 1e-12) else 0.0,
+        "dS_deps_mag": d_s_d_eps_mag,
+        "dS_dO": d_s_d_o,
+        "verification_vs_opt_ratio": d_s_d_eps_mag / max(1e-12, d_s_d_o),
+    }
+
+
+def subgaussian_turn0_context_dilution(
+    n_relevant: int,
+    l_hist: int,
+    l_flat: int,
+    logit_margin: float = 5.0,
+    distractor_sigma: float = 1.0,
+) -> dict[str, float]:
+    """Corollary 82-C: Sub-Gaussian distractor softmax SNR dilution via LogSumExp / Jensen."""
+    if n_relevant < 1 or l_hist < 0 or l_flat <= l_hist or distractor_sigma < 0.0:
+        raise ValueError("Invalid parameters for subgaussian_turn0_context_dilution")
+    mgf = math.exp(0.5 * (distractor_sigma ** 2))
+    e_delta = math.exp(logit_margin)
+    alpha_hist_sg = e_delta / (e_delta + (n_relevant - 1 + l_hist) * mgf)
+    alpha_flat_sg = e_delta / (e_delta + (n_relevant - 1 + l_flat) * mgf)
+    alpha_hist_unif = e_delta / (e_delta + (n_relevant - 1 + l_hist))
+    alpha_flat_unif = e_delta / (e_delta + (n_relevant - 1 + l_flat))
+    ratio_sg = alpha_hist_sg / alpha_flat_sg
+    ratio_unif = alpha_hist_unif / alpha_flat_unif
+    return {
+        "mgf_factor": mgf,
+        "alpha_hist_subgaussian": alpha_hist_sg,
+        "alpha_flat_subgaussian": alpha_flat_sg,
+        "snr_degradation_subgaussian": ratio_sg,
+        "snr_degradation_uniform": ratio_unif,
+        "variance_amplifies_dilution": 1.0 if ratio_sg >= ratio_unif - 1e-12 else 0.0,
+    }
+
+
+def wald_inverse_gaussian_cliff_cdf(
+    budget: float,
+    mu_crit: float,
+    lam: float,
+    s_star: float = 0.661,
+) -> dict[str, float]:
+    """Corollary 83-C: Wald Inverse-Gaussian first-passage survival-complement CDF on (0, inf)."""
+    if budget < 0.0 or mu_crit <= 0.0 or lam <= 0.0 or not (0.0 <= s_star <= 1.0):
+        raise ValueError("Invalid parameters for wald_inverse_gaussian_cliff_cdf")
+    if budget <= 0.0:
+        return {"completion_prob": 0.0, "expected_score": 0.0}
+
+    def _phi(z: float) -> float:
+        return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+    rt = math.sqrt(lam / budget)
+    z1 = rt * (budget / mu_crit - 1.0)
+    z2 = -rt * (budget / mu_crit + 1.0)
+    # Numerically stable second term when 2*lam/mu_crit is large: exp(a)*Phi(z2) using erfc asymptotic
+    a = (2.0 * lam) / mu_crit
+    if a > 500.0 and z2 < -5.0:
+        # Mills ratio: exp(a) * Phi(z2) ~ exp(a - z2^2/2) / (|z2| * sqrt(2*pi))
+        exponent = a - 0.5 * (z2 ** 2)
+        term2 = math.exp(exponent) / (abs(z2) * math.sqrt(2.0 * math.pi)) if exponent > -700.0 else 0.0
+    else:
+        term2 = math.exp(a) * _phi(z2)
+    cdf = max(0.0, min(1.0, _phi(z1) + term2))
+    return {
+        "completion_prob": cdf,
+        "expected_score": s_star * cdf,
+    }
+
+
+
 
 
 

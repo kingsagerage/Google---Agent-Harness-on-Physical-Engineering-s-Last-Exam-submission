@@ -17,6 +17,7 @@ from ple_coder.harness.llm_client import LLMClient
 from ple_coder.harness.provenance_graph import (
     build_turn0_provenance_digest,
     probe_mcp_provenance_channels,
+    run_two_hop_provenance_search,
     scan_workspace_provenance_via_bridge,
 )
 from ple_coder.protocol import LocalWorkspaceBridge, MCPClient, TaskBridge, TaskMessage
@@ -99,6 +100,41 @@ _ZERO_COUNT_VISUAL_RE = re.compile(
 )
 
 _MAX_EXTRACTED_CHARS = 28_000
+
+
+def _compute_budget_status(step_idx: int, max_steps: int) -> dict[str, Any]:
+    """Theorem 87: Cache-invariant BATS remaining-budget tracker & Reserve-Horizon Synthesis Trigger.
+
+    Appended ONLY to the newest observation suffix (never mutating Turn-0 or earlier prefix messages),
+    so prompt-cache hit rates remain strictly invariant while eliminating sub-critical zero-deliverable timeouts.
+    """
+    remaining = max(0, max_steps - step_idx)
+    if max_steps <= 12:
+        reserve = max(2, max_steps // 3)
+    else:
+        reserve = min(max(12, int(round(0.22 * max_steps))), 22)
+    status: dict[str, Any] = {
+        "step": step_idx,
+        "max_steps": max_steps,
+        "remaining": remaining,
+        "reserve_steps": reserve,
+    }
+    if remaining <= 4:
+        status["phase"] = "FINAL_EMIT"
+        status["directive"] = (
+            f"FINAL {remaining} TURNS: Save/package all required deliverables immediately, verify non-empty outputs, "
+            f"and call finish before turn {max_steps}."
+        )
+    elif remaining <= reserve:
+        status["phase"] = "SYNTHESIS_RESERVE"
+        status["directive"] = (
+            f"RESERVE HORIZON ({remaining} turns left): Stop broad exploratory loops now. Synthesize all gathered "
+            f"physics, provenance, and specification findings, write and self-verify every required deliverable, "
+            f"and call finish before turn {max_steps}."
+        )
+    else:
+        status["phase"] = "explore"
+    return status
 
 
 def _dedupe_output_paths(paths: list[str]) -> list[str]:
@@ -1465,7 +1501,14 @@ class PLECoderAgent:
                     ),
                 }
                 trace.steps.append(ToolStep(step_idx=step_idx, action="parse_error", ok=False))
-                messages.append({"role": "user", "content": json.dumps({"observation": obs})})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                        ),
+                    }
+                )
                 continue
 
             messages.append(
@@ -1599,7 +1642,14 @@ class PLECoderAgent:
                         ),
                     }
                     trace.steps.append(ToolStep(step_idx=step_idx, action="finish", ok=False))
-                    messages.append({"role": "user", "content": json.dumps({"observation": obs})})
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": json.dumps(
+                                {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                            ),
+                        }
+                    )
                     continue
                 summary = candidate_summary
                 status = "completed"
@@ -2030,7 +2080,12 @@ class PLECoderAgent:
                             {
                                 "role": "user",
                                 "content": [
-                                    {"type": "text", "text": json.dumps({"observation": vis})},
+                                    {
+                                        "type": "text",
+                                        "text": json.dumps(
+                                            {"observation": vis, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                                        ),
+                                    },
                                     {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}"}},
                                 ],
                             }
@@ -2046,31 +2101,15 @@ class PLECoderAgent:
                     trace.steps.append(ToolStep(step_idx=step_idx, action="provenance_search", target="", ok=False))
                 else:
                     try:
-                        ws_res = await scan_workspace_provenance_via_bridge(
+                        obs, mcp_hits_n = await run_two_hop_provenance_search(
                             bridge=bridge,
                             workdir=task.workdir,
-                            seeds=[q_term],
-                            extra_query=q_term,
+                            query=q_term,
+                            mcp_clients=mcp_clients,
+                            mcp_tool_cache=mcp_tool_cache,
                         )
-                        mcp_res: list[dict[str, Any]] = []
-                        if mcp_clients:
-                            mcp_res = await probe_mcp_provenance_channels(
-                                mcp_clients=mcp_clients,
-                                mcp_tool_cache=mcp_tool_cache,
-                                seeds=[q_term],
-                                extra_neighbors=ws_res.get("one_hop_neighbors") if isinstance(ws_res, dict) else None,
-                                max_total_calls=6,
-                            )
-                            if mcp_res:
-                                mcp_called_count += len(mcp_res)
-                        obs = {
-                            "ok": True,
-                            "query": q_term,
-                            "workspace_hits": ws_res.get("entity_hits", {}),
-                            "discovered_1hop_entities": ws_res.get("one_hop_neighbors", []),
-                            "date_or_revision_conflicts": ws_res.get("date_conflicts", []),
-                            "mcp_channel_hits": mcp_res,
-                        }
+                        if mcp_hits_n > 0:
+                            mcp_called_count += mcp_hits_n
                         trace.steps.append(ToolStep(step_idx=step_idx, action="provenance_search", target=q_term[:80], ok=True))
                     except Exception as exc:
                         obs = {"ok": False, "query": q_term, "error": str(exc)}
@@ -2169,6 +2208,13 @@ class PLECoderAgent:
                 obs = {"ok": False, "error": f"Unknown action: {action.action!r}"}
                 trace.steps.append(ToolStep(step_idx=step_idx, action=action.action, ok=False))
 
-            messages.append({"role": "user", "content": json.dumps({"observation": obs})})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                    ),
+                }
+            )
 
         return SolveResult(status=status, summary=summary, trace=trace)

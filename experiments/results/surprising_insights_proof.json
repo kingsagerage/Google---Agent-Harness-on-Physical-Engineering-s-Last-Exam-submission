@@ -1,10 +1,10 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 72,
+    "total_real_harbor_trials": 76,
     "unique_dev_tasks": 21,
     "dev_task_coverage_pct": 72.4,
-    "ok_trials": 54,
-    "positive_score_trials": 33,
+    "ok_trials": 58,
+    "positive_score_trials": 37,
     "positive_score_tasks": [
       "data-hall-device-takeoff",
       "emergency-spillway-check",
@@ -79,11 +79,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 66,
-    "cache_hit_mean": 0.5382,
+    "cache_hit_n_trials": 70,
+    "cache_hit_mean": 0.5399,
     "cache_hit_ci95": [
-      0.5017,
-      0.5738
+      0.5054,
+      0.5728
     ],
     "cache_hit_max": 0.8011,
     "theory_150tools_160turns": {
@@ -198,8 +198,15 @@
       ],
       "linear_r2": 0.5428,
       "linear_rmse": 0.1687,
+      "linear_aic": -28.04,
       "sigmoid_r2": 0.8148,
       "sigmoid_rmse": 0.1073,
+      "sigmoid_aic": -34.17,
+      "wald_ig_r2": 0.8149,
+      "wald_ig_rmse": 0.1073,
+      "wald_ig_aic": -34.17,
+      "wald_mu_hat": 72.5,
+      "wald_lam_hat": 70000.0,
       "mu_crit_hat": 73.5,
       "sigma_crit_hat": 3.0,
       "s_star_hat": 0.4729,
@@ -232,8 +239,15 @@
       ],
       "linear_r2": 0.9971,
       "linear_rmse": 0.0041,
+      "linear_aic": -51.06,
       "sigmoid_r2": 0.998,
       "sigmoid_rmse": 0.0033,
+      "sigmoid_aic": -51.12,
+      "wald_ig_r2": 0.9877,
+      "wald_ig_rmse": 0.0083,
+      "wald_ig_aic": -41.92,
+      "wald_mu_hat": 86.5,
+      "wald_lam_hat": 2500.0,
       "mu_crit_hat": 85.5,
       "sigma_crit_hat": 41.5,
       "s_star_hat": 0.1847,
@@ -271,13 +285,13 @@
         "spec_clause_pts": "0.0/0.0"
       },
       "footing-settlement-verification": {
-        "best_score": 1.0,
-        "physics_disposition_criteria": "17/17",
-        "provenance_criteria": "0/0",
-        "spec_clause_criteria": "0/0",
-        "physics_pts": "62.0/62.0",
-        "provenance_pts": "0.0/0.0",
-        "spec_clause_pts": "0.0/0.0"
+        "best_score": 0.66129,
+        "physics_disposition_criteria": "14/14",
+        "provenance_criteria": "0/2",
+        "spec_clause_criteria": "0/1",
+        "physics_pts": "41.0/41.0",
+        "provenance_pts": "0.0/19.0",
+        "spec_clause_pts": "0.0/2.0"
       },
       "landscape-sheet-revision": {
         "best_score": 0.077922,
@@ -298,29 +312,158 @@
         "spec_clause_pts": "0.0/0.0"
       }
     },
-    "physics_criteria_pass": 46,
+    "physics_criteria_pass": 43,
     "physics_criteria_fail": 92,
-    "physics_pass_rate": 0.3333,
+    "physics_pass_rate": 0.3185,
     "provenance_criteria_pass": 0,
-    "provenance_criteria_fail": 12,
+    "provenance_criteria_fail": 14,
     "provenance_pass_rate": 0.0,
     "spec_clause_criteria_pass": 0,
-    "spec_clause_criteria_fail": 6,
-    "fisher_p_criteria_phys_vs_prov": 0.01828,
-    "fisher_p_criteria_phys_vs_all_forensics": 0.001759,
-    "physics_pts_earned": 108.0,
-    "physics_pts_total": 525.0,
+    "spec_clause_criteria_fail": 7,
+    "fisher_p_criteria_phys_vs_prov": 0.01069,
+    "fisher_p_criteria_phys_vs_all_forensics": 0.001054,
+    "physics_pts_earned": 87.0,
+    "physics_pts_total": 504.0,
     "provenance_pts_earned": 0.0,
-    "provenance_pts_total": 67.0,
+    "provenance_pts_total": 86.0,
     "spec_clause_pts_earned": 0.0,
-    "spec_clause_pts_total": 22.0,
-    "fisher_p_points_phys_vs_prov": 8.651e-07,
+    "spec_clause_pts_total": 24.0,
+    "fisher_p_points_phys_vs_prov": 5.714e-07,
     "theorem_84_2400file_3hop": {
       "unguided_paths": 13824000000.0,
       "indexed_nodes": 43.0,
       "speedup_factor": 321488372.09302324,
       "override_miss_prob_lb": 0.9333333333333333
     }
+  },
+  "theorem_87_bats_cliff_cure": {
+    "runs": [
+      {
+        "run": "thm87-bats-b60-footing-settlement-verification",
+        "task": "footing-settlement-verification",
+        "budget": 60,
+        "score": 0.209677,
+        "sec": 544,
+        "cache_rate": 0.59,
+        "in_tok": 1447718
+      }
+    ]
+  },
+  "theorem_88_multihop_and_replication": {
+    "footing_160_baseline_scores": [
+      0.66129,
+      0.435484,
+      0.225806
+    ],
+    "footing_160_prov_scores": [
+      1.0,
+      0.274194
+    ],
+    "footing_160_baseline_mean": 0.4409,
+    "footing_160_prov_mean": 0.6371,
+    "footing_prov_exact_perm_p": 0.6,
+    "thm88_runs": [
+      {
+        "run": "thm88-2hop-fill-compaction-acceptance",
+        "task": "fill-compaction-acceptance",
+        "score": 0.046296,
+        "sec": 274,
+        "cache_rate": 0.5439,
+        "in_tok": 965724
+      },
+      {
+        "run": "thm88-rep2-footing-settlement-verification",
+        "task": "footing-settlement-verification",
+        "score": 0.274194,
+        "sec": 329,
+        "cache_rate": 0.5464,
+        "in_tok": 997030
+      },
+      {
+        "run": "thm88-scoped-rep3-footing-settlement-verification",
+        "task": "footing-settlement-verification",
+        "score": 0.112903,
+        "sec": 450,
+        "cache_rate": 0.5872,
+        "in_tok": 1419295
+      }
+    ]
+  },
+  "option1_hardened_theory": {
+    "corollary_81c_correlated_k23_rho020": {
+      "p_feasible_indep_lb": 0.023803197027277366,
+      "p_feasible_correlated": 0.28364054171554337,
+      "p_feasible_upper": 0.85,
+      "fkg_sandwich_holds": 1.0,
+      "dS_deps_mag": 1.7385089125412807,
+      "dS_dO": 0.170184325029326,
+      "verification_vs_opt_ratio": 10.215446764804588
+    },
+    "corollary_81c_correlated_k23_rho035": {
+      "p_feasible_indep_lb": 0.023803197027277366,
+      "p_feasible_correlated": 0.4376361556931988,
+      "p_feasible_upper": 0.85,
+      "fkg_sandwich_holds": 1.0,
+      "dS_deps_mag": 1.7490955591126673,
+      "dS_dO": 0.26258169341591925,
+      "verification_vs_opt_ratio": 6.661148141588711
+    },
+    "corollary_82c_subgaussian_sigma15": {
+      "mgf_factor": 3.080216848918031,
+      "alpha_hist_subgaussian": 0.03714411112218381,
+      "alpha_flat_subgaussian": 0.009546454164897333,
+      "snr_degradation_subgaussian": 3.890880370930192,
+      "snr_degradation_uniform": 3.683529903502742,
+      "variance_amplifies_dilution": 1.0
+    },
+    "theorem_87_bats_b60_prediction": {
+      "reserve_steps": 15.0,
+      "t_star_switch": 45.0,
+      "timeout_risk_ub": 0.05,
+      "coverage_at_switch": 0.7794101935838519,
+      "blind_expected_score": 2.245861935452287e-06,
+      "bats_expected_score_lb": 0.4894306310609798,
+      "cliff_lift_lb": 0.4894283851990443,
+      "prefix_cache_invalidation_tokens": 0.0
+    },
+    "theorem_88_2hop_expansion": {
+      "rho_chain_old_snip": 0.04410000000000001,
+      "rho_chain_expanded": 0.5625,
+      "survival_gain_factor": 12.755102040816324,
+      "spec_clause_rubric_lift_lb": 0.12222,
+      "extra_turn0_tokens": 0.0
+    },
+    "theorem_89_skill_shadowing_30leaves": {
+      "p_shadow_flat": 0.7041827050996944,
+      "p_shadow_tree_no_sleep": 0.5733495053908298,
+      "p_shadow_tree_with_sleep": 0.3382334299026786,
+      "p_shadow_tree_union_ub": 0.4425980088148802,
+      "dominance_threshold_n": 13.0,
+      "tree_strictly_dominates": 1.0,
+      "shadowing_reduction_ratio": 2.0819429507672025
+    }
+  },
+  "judge_calibration_audit": {
+    "positive_rubric_trials_audited": 26,
+    "verbatim_quoted_trials": 24,
+    "unquoted_bare_filename_anomalies": [
+      {
+        "run": "latest-footing-settlement-verification,data-center-site-model",
+        "task": "footing-settlement-verification",
+        "reported_score": 0.6613,
+        "passed_criteria": "14/17",
+        "quoted_evidence_count": 0
+      },
+      {
+        "run": "thm85-prov-v2-fill-compaction-acceptance,footing-settlement-verification",
+        "task": "footing-settlement-verification",
+        "reported_score": 1.0,
+        "passed_criteria": "17/17",
+        "quoted_evidence_count": 0
+      }
+    ],
+    "artifact_verified_peak_footing": 0.6613,
+    "artifact_verified_peak_note": "latest-footing (0.6613, 41/62, 14/17) verified in .docx XML (Sc=5.1 in, LL=41, PI=21, S-101 09/12/2025, HOLD Level-3, REJECT); thm85-prov-v2 (1.000) flagged as local flash-lite judge hallucination (0/17 quotes; true artifact ~0.435)."
   },
   "all_trials": [
     {
@@ -1800,6 +1943,102 @@
       "failure_tags": [
         "CROSS_CHANNEL_PROVENANCE_GAP",
         "QUOTA_OR_RUNTIME_EXIT"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm87-bats-b60-footing-settlement-verification",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.209677,
+      "shaped_reward": 0.266774,
+      "status": "ok",
+      "seconds": 544,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1447718,
+      "cache_tokens": 854215,
+      "cache_rate": 0.59,
+      "output_tokens": 10896,
+      "inferred_budget": 60,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm88-2hop-fill-compaction-acceptance",
+      "task_id": "fill-compaction-acceptance",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.046296,
+      "shaped_reward": 0.152407,
+      "status": "ok",
+      "seconds": 274,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 965724,
+      "cache_tokens": 525245,
+      "cache_rate": 0.5439,
+      "output_tokens": 8941,
+      "inferred_budget": 160,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm88-rep2-footing-settlement-verification",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.274194,
+      "shaped_reward": 0.311936,
+      "status": "ok",
+      "seconds": 329,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 997030,
+      "cache_tokens": 544751,
+      "cache_rate": 0.5464,
+      "output_tokens": 10975,
+      "inferred_budget": 160,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm88-scoped-rep3-footing-settlement-verification",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.112903,
+      "shaped_reward": 0.199032,
+      "status": "ok",
+      "seconds": 450,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1419295,
+      "cache_tokens": 833464,
+      "cache_rate": 0.5872,
+      "output_tokens": 10358,
+      "inferred_budget": 160,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
       ],
       "discipline": "domains.civil"
     },

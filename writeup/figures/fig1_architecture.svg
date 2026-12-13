@@ -1,156 +1,174 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 10 1172 614" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 8 1172 614" font-family="Inter, 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
   
   <defs>
-    <marker id="arrDark" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#4b5563"/>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569"/>
     </marker>
-    <marker id="arrNavy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#24476e"/>
+    <marker id="arrSage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2f6f5e"/>
     </marker>
-    <marker id="arrSage" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 9.5 5 L 0 8.5 z" fill="#2f6f5e"/>
+    <marker id="arrNavy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#24476e"/>
     </marker>
   </defs>
 
-  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect width="1200" height="630" fill="#ffffff"/>
 
-  <!-- Title Bar -->
-  <text x="600" y="38" text-anchor="middle" font-size="20.5" font-weight="700" fill="#111827" letter-spacing="-0.2">PLE-Coder Architecture: Wake–Sleep Skill Tree &amp; Verification Harness</text>
-  <text x="600" y="59" text-anchor="middle" font-size="12.5" fill="#4b5563">Two-Container Protocol v1  •  30 Verified Python Leaves (b_max = 5)  •  Out-of-Band Nyquist Vision  •  Empirical-Bayes Offline Sleep</text>
+  <!-- Title -->
+  <text x="600" y="36" text-anchor="middle" font-size="20.5" font-weight="700" fill="#111827" letter-spacing="-0.2">PLE-Coder Architecture: Wake–Sleep Skill Tree &amp; Budget-Aware Verification Harness</text>
+  <text x="600" y="57" text-anchor="middle" font-size="12.2" fill="#4b5563">Two-Container Protocol v1  •  30 Verified Python Leaves (b_max = 5)  •  Thm 87 BATS Control  •  Empirical-Bayes Offline Sleep</text>
 
-  <!-- HARNESS CONTAINER -->
-  <rect x="28" y="80" width="750" height="402" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-  <path d="M 28 88 Q 28 80 36 80 L 770 80 Q 778 80 778 88 L 778 114 L 28 114 Z" fill="#f1f5f9"/>
-  <line x1="28" y1="114" x2="778" y2="114" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="28" y="80" width="750" height="3.5" rx="1.5" fill="#24476e"/>
-  <text x="46" y="102" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.4">HARNESS CONTAINER</text>
-  <text x="762" y="102" text-anchor="end" font-size="10.8" font-weight="500" fill="#475569">113 MiB  •  egress: model API only  •  45–80.1% prompt cache hit</text>
+  <!-- HARNESS CONTAINER (Left Main Box) -->
+  <rect x="28" y="78" width="750" height="404" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="28" y="78" width="750" height="34" rx="8" fill="#f1f5f9"/>
+  <rect x="28" y="102" width="750" height="10" fill="#f1f5f9"/>
+  <rect x="28" y="78" width="750" height="3.5" rx="2" fill="#24476e"/>
+  <line x1="28" y1="112" x2="778" y2="112" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="46" y="100" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.3">HARNESS CONTAINER</text>
+  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  54.0% mean (80.1% peak) cache</text>
 
   <!-- Step 1: Turn-0 Bootstrap -->
-  <rect x="46" y="132" width="212" height="174" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
-  <circle cx="67" cy="153" r="10" fill="#24476e"/>
-  <text x="67" y="157" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">1</text>
-  <text x="84" y="157" font-size="12.2" font-weight="700" fill="#111827">Turn-0 Bootstrap</text>
-  <text x="60" y="182" font-size="11" fill="#374151">• Reads task.md &amp; file tree</text>
-  <text x="60" y="201" font-size="11" fill="#374151">• Extracts .xlsx / .csv / .json</text>
-  <text x="69" y="216" font-size="11" fill="#374151">schemas &amp; row keys</text>
-  <text x="60" y="235" font-size="11" fill="#374151">• ~200 B MCP histogram +</text>
-  <text x="69" y="250" font-size="11" fill="#374151">O(M) provenance graph</text>
-  <line x1="60" y1="270" x2="244" y2="270" stroke="#e5e7eb" stroke-width="1"/>
-  <text x="152" y="290" text-anchor="middle" font-size="10.2" font-weight="600" fill="#24476e">&lt;2 s • Anti-dilution bounded</text>
+  <rect x="46" y="128" width="212" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
+  <circle cx="67" cy="149" r="10.5" fill="#24476e"/>
+  <text x="67" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">1</text>
+  <text x="85" y="153" font-size="12.5" font-weight="700" fill="#111827">Turn-0 Bootstrap</text>
+  <g font-size="11" fill="#374151">
+    <text x="60" y="178">• Reads task.md &amp; file tree</text>
+    <text x="60" y="198">• Extracts .xlsx / .csv / .json</text>
+    <text x="69" y="213">schemas &amp; row keys</text>
+    <text x="60" y="233">• ~200 B MCP histogram +</text>
+    <text x="69" y="248">verified-only conflict digest</text>
+  </g>
+  <line x1="58" y1="270" x2="246" y2="270" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="152" y="289" text-anchor="middle" font-size="10.3" font-weight="600" fill="#24476e">&lt;2 s • Zero Turn-0 dilution</text>
 
   <!-- Step 2: Wake Agent Loop -->
-  <rect x="282" y="132" width="232" height="174" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
-  <circle cx="303" cy="153" r="10" fill="#24476e"/>
-  <text x="303" y="157" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">2</text>
-  <text x="320" y="157" font-size="12.2" font-weight="700" fill="#111827">Wake Agent Loop</text>
-  <text x="296" y="182" font-size="11" fill="#374151">• Native tool_calls + JSON fallback</text>
-  <text x="296" y="200" font-size="11" fill="#374151">• OOB Nyquist tiled vision (W=1)</text>
-  <text x="296" y="218" font-size="11" fill="#374151">• Numeric O(W) sliding compactor</text>
-  <text x="296" y="236" font-size="11" fill="#374151">• 62 s TPM pacer + 136 s backoff</text>
-  <text x="296" y="254" font-size="11" fill="#374151">• provenance_search &amp; loop guard</text>
-  <line x1="296" y1="270" x2="500" y2="270" stroke="#e5e7eb" stroke-width="1"/>
-  <text x="398" y="290" text-anchor="middle" font-size="10.2" font-weight="600" fill="#24476e">Up to 160 steps • Cross-family safe</text>
+  <rect x="282" y="128" width="232" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
+  <circle cx="303" cy="149" r="10.5" fill="#24476e"/>
+  <text x="303" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">2</text>
+  <text x="321" y="153" font-size="12.5" font-weight="700" fill="#111827">Wake Agent Loop</text>
+  <g font-size="11" fill="#374151">
+    <text x="296" y="177">• Native tool_calls + JSON fallback</text>
+    <text x="296" y="195">• Thm 87 BATS reserve trigger</text>
+    <text x="296" y="213">• OOB Nyquist vision (W_img=1)</text>
+    <text x="296" y="231">• Numeric O(W) sliding compactor</text>
+    <text x="296" y="249">• Scoped provenance + loop guard</text>
+  </g>
+  <line x1="294" y1="270" x2="502" y2="270" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="398" y="289" text-anchor="middle" font-size="10.3" font-weight="600" fill="#24476e">Cache-safe • 62s pacer / 136s backoff</text>
 
   <!-- Step 4: 7-Layer Pre-Finish Gate -->
-  <rect x="538" y="132" width="222" height="174" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
-  <circle cx="559" cy="153" r="10" fill="#24476e"/>
-  <text x="559" y="157" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">4</text>
-  <text x="576" y="157" font-size="12.2" font-weight="700" fill="#111827">7-Layer Pre-Finish Gate</text>
-  <text x="552" y="180" font-size="10.8" fill="#374151">✓ ZIP/PDF/XLSX/DXF/IFC magic</text>
-  <text x="552" y="196" font-size="10.8" fill="#374151">✓ SHA-256 template mutation</text>
-  <text x="552" y="212" font-size="10.8" fill="#374151">✓ In-place row fill (min-check)</text>
-  <text x="552" y="228" font-size="10.8" fill="#374151">✓ Zero unevaluated =FORMULAs</text>
-  <text x="552" y="244" font-size="10.8" fill="#374151">✓ Column-scoped file citations</text>
-  <text x="552" y="260" font-size="10.8" fill="#374151">✓ Post-write + MCP + zoom check</text>
-  <line x1="552" y1="270" x2="746" y2="270" stroke="#e5e7eb" stroke-width="1"/>
-  <text x="649" y="290" text-anchor="middle" font-size="10.2" font-weight="600" fill="#2f6f5e">Blocks premature finish → repair</text>
+  <rect x="538" y="128" width="222" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
+  <circle cx="559" cy="149" r="10.5" fill="#24476e"/>
+  <text x="559" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">4</text>
+  <text x="577" y="153" font-size="12.5" font-weight="700" fill="#111827">7-Layer Pre-Finish Gate</text>
+  <g font-size="10.8" fill="#374151">
+    <text x="552" y="175">✓ ZIP/PDF/XLSX/DXF/IFC magic</text>
+    <text x="552" y="191">✓ SHA-256 template mutation</text>
+    <text x="552" y="207">✓ In-place row fill (min-check)</text>
+    <text x="552" y="223">✓ Zero unevaluated =FORMULAs</text>
+    <text x="552" y="239">✓ Column-scoped file citations</text>
+    <text x="552" y="255">✓ Post-write + MCP + zoom check</text>
+  </g>
+  <line x1="550" y1="270" x2="748" y2="270" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="649" y="289" text-anchor="middle" font-size="10.3" font-weight="600" fill="#2f6f5e">Blocks premature finish → repair</text>
 
-  <!-- Step 3: Progressive-Disclosure Skill Tree -->
-  <rect x="46" y="328" width="714" height="136" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
-  <circle cx="67" cy="349" r="10" fill="#2f6f5e"/>
-  <text x="67" y="353" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">3</text>
-  <text x="84" y="353" font-size="12.2" font-weight="700" fill="#111827">Progressive-Disclosure Hierarchical Skill Tree</text>
-  <text x="744" y="353" text-anchor="end" font-size="10.5" font-weight="600" fill="#4b5563">v0.5.0  •  30 Verified Leaves  •  b_max = 5</text>
+  <!-- Arrows inside Harness -->
+  <line x1="258" y1="216" x2="279" y2="216" stroke="#475569" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <line x1="514" y1="216" x2="535" y2="216" stroke="#475569" stroke-width="1.5" marker-end="url(#arrDark)"/>
+  <line x1="398" y1="304" x2="398" y2="323" stroke="#2f6f5e" stroke-width="1.5" marker-end="url(#arrSage)"/>
 
-  <!-- Three branch sub-cards -->
-  <rect x="60" y="368" width="162" height="82" rx="5" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="141" y="385" text-anchor="middle" font-size="11" font-weight="700" fill="#1f2937">shared (5, depth 2)</text>
-  <text x="141" y="402" text-anchor="middle" font-size="10.1" fill="#4b5563">manifest • unit converter</text>
-  <text x="141" y="417" text-anchor="middle" font-size="10.1" fill="#4b5563">CSV auditor • DXF parser</text>
-  <text x="141" y="432" text-anchor="middle" font-size="10.1" fill="#4b5563">spec text extractor</text>
+  <!-- Step 3: Progressive-Disclosure Hierarchical Skill Tree -->
+  <rect x="46" y="326" width="714" height="140" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <circle cx="67" cy="347" r="10.5" fill="#2f6f5e"/>
+  <text x="67" y="351" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">3</text>
+  <text x="85" y="351" font-size="12.5" font-weight="700" fill="#111827">Progressive-Disclosure Hierarchical Skill Tree</text>
+  <text x="746" y="351" text-anchor="end" font-size="10.8" fill="#4b5563">v0.5.0  •  30 Verified Leaves  •  b_max = 5 (2.5× lower shadowing)</text>
 
-  <rect x="234" y="368" width="174" height="82" rx="5" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="321" y="385" text-anchor="middle" font-size="11" font-weight="700" fill="#1f2937">verify (5, depth 2)</text>
-  <text x="321" y="402" text-anchor="middle" font-size="10.1" fill="#4b5563">safety gate • Pareto opt.</text>
-  <text x="321" y="417" text-anchor="middle" font-size="10.1" fill="#4b5563">physics conservation check</text>
-  <text x="321" y="432" text-anchor="middle" font-size="10.1" fill="#4b5563">register check • req. miner</text>
+  <rect x="60" y="366" width="168" height="86" rx="5" fill="#f9fafb" stroke="#e5e7eb"/>
+  <text x="144" y="384" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e293b">shared (5, depth 2)</text>
+  <text x="144" y="403" text-anchor="middle" font-size="10.2" fill="#4b5563">manifest • unit converter</text>
+  <text x="144" y="419" text-anchor="middle" font-size="10.2" fill="#4b5563">CSV auditor • DXF parser</text>
+  <text x="144" y="435" text-anchor="middle" font-size="10.2" fill="#4b5563">spec text extractor</text>
 
-  <rect x="420" y="368" width="326" height="82" rx="5" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="583" y="385" text-anchor="middle" font-size="11" font-weight="700" fill="#1f2937">domains (4 disciplines × 5 leaves = 20, depth 3)</text>
-  <text x="432" y="402" font-size="10" fill="#374151"><tspan font-weight="700" fill="#111827">Struct:</tspan> beam, diaphragm, deck, seismic, ACI318</text>
-  <text x="432" y="417" font-size="10" fill="#374151"><tspan font-weight="700" fill="#111827">Mech:</tspan> duct, LCC, flush, cooling tower, psychro</text>
-  <text x="432" y="432" font-size="10" fill="#374151"><tspan font-weight="700" fill="#111827">Elec / Civil:</tspan> V-drop, NEC, fault, Manning, footing</text>
-  <text x="432" y="445" font-size="9.5" fill="#6b7280">+ DER, transformer, spillway, Proctor, retaining wall</text>
+  <rect x="238" y="366" width="174" height="86" rx="5" fill="#f9fafb" stroke="#e5e7eb"/>
+  <text x="325" y="384" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e293b">verify (5, depth 2)</text>
+  <text x="325" y="403" text-anchor="middle" font-size="10.2" fill="#4b5563">safety gate • Pareto opt.</text>
+  <text x="325" y="419" text-anchor="middle" font-size="10.2" fill="#4b5563">physics conservation check</text>
+  <text x="325" y="435" text-anchor="middle" font-size="10.2" fill="#4b5563">register check • req. miner</text>
 
-  <!-- TASK CONTAINER -->
-  <rect x="832" y="80" width="340" height="248" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-  <path d="M 832 88 Q 832 80 840 80 L 1164 80 Q 1172 80 1172 88 L 1172 114 L 832 114 Z" fill="#f1f5f9"/>
-  <line x1="832" y1="114" x2="1172" y2="114" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="832" y="80" width="340" height="3.5" rx="1.5" fill="#2f6f5e"/>
-  <text x="850" y="102" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.4">TASK CONTAINER</text>
-  <text x="1156" y="102" text-anchor="end" font-size="10.6" font-weight="500" fill="#475569">isolated • no network</text>
+  <rect x="422" y="366" width="324" height="86" rx="5" fill="#f9fafb" stroke="#e5e7eb"/>
+  <text x="584" y="384" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1e293b">domains (4 disciplines × 5 leaves = 20, depth 3)</text>
+  <text x="434" y="403" font-size="10.1" fill="#374151"><tspan font-weight="700" fill="#111827">Struct:</tspan> beam, diaphragm, deck, seismic, ACI318</text>
+  <text x="434" y="419" font-size="10.1" fill="#374151"><tspan font-weight="700" fill="#111827">Mech:</tspan> duct, LCC, flush, cooling tower, psychro</text>
+  <text x="434" y="435" font-size="10.1" fill="#374151"><tspan font-weight="700" fill="#111827">Elec / Civil:</tspan> V-drop, NEC, fault, Manning, footing</text>
+  <text x="434" y="447" font-size="9.2" fill="#6b7280">+ DER, transformer, spillway, Proctor, retaining wall</text>
 
-  <text x="850" y="138" font-size="12" font-weight="700" fill="#111827">Engineering World &amp; Bridge</text>
-  <text x="850" y="160" font-size="11.2" fill="#374151">• Source docs: PDF, XLSX, DOCX, CAD, IFC</text>
-  <text x="850" y="180" font-size="11.2" fill="#374151">• Local MCP apps: email, RFIs, registers</text>
-  <text x="850" y="200" font-size="11.2" fill="#374151">• Auto binary→text &amp; OOB /tmp PNG render</text>
-  <text x="850" y="220" font-size="11.2" fill="#374151">• Python physics solvers &amp; IFC tessellation</text>
+  <!-- WS v1 Bridge Arrow -->
+  <line x1="780" y1="204" x2="831" y2="204" stroke="#24476e" stroke-width="1.8" marker-start="url(#arrNavy)" marker-end="url(#arrNavy)"/>
+  <rect x="784" y="179" width="44" height="18" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="806" y="191.5" text-anchor="middle" font-size="9.8" font-weight="700" fill="#24476e">WS v1</text>
 
-  <rect x="850" y="242" width="304" height="68" rx="6" fill="#f9fafb" stroke="#d1d5db"/>
-  <text x="1002" y="263" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1f2937">Verified Deliverables</text>
-  <text x="1002" y="282" text-anchor="middle" font-size="10.8" fill="#4b5563">submission.zip  •  .docx / .pdf memos</text>
-  <text x="1002" y="298" text-anchor="middle" font-size="10.8" fill="#4b5563">solution.py  •  model.ifc</text>
+  <!-- TASK CONTAINER (Top Right) -->
+  <rect x="834" y="78" width="338" height="250" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="834" y="78" width="338" height="34" rx="8" fill="#f1f5f9"/>
+  <rect x="834" y="102" width="338" height="10" fill="#f1f5f9"/>
+  <rect x="834" y="78" width="338" height="3.5" rx="2" fill="#2f6f5e"/>
+  <line x1="834" y1="112" x2="1172" y2="112" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="850" y="100" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.3">TASK CONTAINER</text>
+  <text x="1156" y="100" text-anchor="end" font-size="11" fill="#475569">isolated • no network</text>
 
-  <!-- MODEL GATEWAY -->
-  <rect x="832" y="346" width="340" height="136" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
-  <path d="M 832 354 Q 832 346 840 346 L 1164 346 Q 1172 346 1172 354 L 1172 380 L 832 380 Z" fill="#f1f5f9"/>
-  <line x1="832" y1="380" x2="1172" y2="380" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="832" y="346" width="340" height="3.5" rx="1.5" fill="#475569"/>
-  <text x="850" y="368" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.4">MULTI-FAMILY MODEL GATEWAY</text>
+  <text x="850" y="136" font-size="12" font-weight="700" fill="#111827">Engineering World &amp; Bridge</text>
+  <g font-size="11" fill="#374151">
+    <text x="850" y="158">• Source docs: PDF, XLSX, DOCX, CAD, IFC</text>
+    <text x="850" y="178">• Local MCP apps: email, RFIs, registers</text>
+    <text x="850" y="198">• Auto binary→text &amp; OOB /tmp PNG render</text>
+    <text x="850" y="218">• Python physics solvers &amp; IFC tessellation</text>
+  </g>
+  <rect x="850" y="241" width="306" height="72" rx="6" fill="#f9fafb" stroke="#d1d5db"/>
+  <text x="1003" y="262" text-anchor="middle" font-size="11.4" font-weight="700" fill="#111827">Verified Deliverables</text>
+  <text x="1003" y="282" text-anchor="middle" font-size="10.8" fill="#374151">submission.zip  •  .docx / .pdf memos</text>
+  <text x="1003" y="299" text-anchor="middle" font-size="10.8" fill="#374151">solution.py  •  model.ifc</text>
 
-  <text x="850" y="404" font-size="11.2" fill="#111827"><tspan font-weight="700" fill="#24476e">Competition:</tspan> google-cloud/gemini-4-argon</text>
+  <!-- MULTI-FAMILY MODEL GATEWAY (Middle Right) -->
+  <rect x="834" y="346" width="338" height="136" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="834" y="346" width="338" height="34" rx="8" fill="#f1f5f9"/>
+  <rect x="834" y="370" width="338" height="10" fill="#f1f5f9"/>
+  <rect x="834" y="346" width="338" height="3.5" rx="2" fill="#475569"/>
+  <line x1="834" y1="380" x2="1172" y2="380" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="850" y="368" font-size="12.2" font-weight="700" fill="#1e293b" letter-spacing="0.3">MULTI-FAMILY MODEL GATEWAY</text>
+
+  <text x="850" y="404" font-size="11.2" font-weight="700" fill="#24476e">Competition: <tspan fill="#111827">google-cloud/gemini-4-argon</tspan></text>
   <text x="850" y="424" font-size="11" fill="#374151"><tspan font-weight="700" fill="#111827">Live Harbor OK:</tspan> Gemini 3.5 &amp; 3.1 Flash-Lite,</text>
-  <text x="850" y="441" font-size="11" fill="#374151">Open-Weight Gemma 4 26B-A4B (MoE)</text>
-  <text x="850" y="462" font-size="10.5" fill="#4b5563">• Claude Opus 5.5 cache_control verified</text>
+  <text x="850" y="440" font-size="11" fill="#374151">Open-Weight Gemma 4 26B-A4B (MoE)</text>
+  <text x="850" y="460" font-size="10.5" fill="#4b5563">• Claude Opus 5.5 cache_control verified</text>
 
-  <!-- OFFLINE SLEEP PHASE -->
-  <rect x="28" y="506" width="1144" height="106" rx="8" fill="#f9fafb" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4"/>
-  <path d="M 28 514 Q 28 506 36 506 L 1164 506 Q 1172 506 1172 514 L 1172 538 L 28 538 Z" fill="#f1f5f9"/>
+  <!-- Bidirectional arrow Harness <-> Model Gateway -->
+  <line x1="780" y1="414" x2="831" y2="414" stroke="#475569" stroke-width="1.6" marker-start="url(#arrDark)" marker-end="url(#arrDark)"/>
+
+  <!-- Downward arrow to Offline Sleep -->
+  <line x1="600" y1="482" x2="600" y2="503" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+
+  <!-- Step 5: OFFLINE SLEEP PHASE (Bottom Banner) -->
+  <rect x="28" y="506" width="1144" height="104" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="6,4"/>
+  <rect x="28" y="506" width="1144" height="32" rx="8" fill="#f1f5f9"/>
+  <rect x="28" y="528" width="1144" height="10" fill="#f1f5f9"/>
   <line x1="28" y1="538" x2="1172" y2="538" stroke="#cbd5e1" stroke-width="1"/>
   <circle cx="50" cy="522" r="9.5" fill="#2f6f5e"/>
-  <text x="50" y="526" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">5</text>
-  <text x="68" y="526" font-size="12.4" font-weight="700" fill="#1e293b" letter-spacing="0.3">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
+  <text x="50" y="525.8" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">5</text>
+  <text x="68" y="526" font-size="12.5" font-weight="700" fill="#1e293b">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
-  <text x="48" y="562" font-size="11.6" fill="#374151">
-    <tspan font-weight="700" fill="#111827">Ingest 72 Harbor trials (21 dev tasks)</tspan>  →  <tspan font-weight="700" fill="#111827">Shaped reward credit assignment</tspan>  →  <tspan font-weight="700" fill="#111827">Empirical-Bayes branch priors</tspan>  →  <tspan font-weight="700" fill="#111827">Kraft–MDL guardrail gate (≤80 tok/node)</tspan>
-  </text>
-  <rect x="48" y="576" width="182" height="24" rx="4" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="139" y="592" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">3 Guardrails • 1.000 Peak</text>
-  <rect x="242" y="576" width="168" height="24" rx="4" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="326" y="592" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">112 / 112 Unit Tests OK</text>
-  <rect x="422" y="576" width="194" height="24" rx="4" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="519" y="592" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">86 Proved Theorems (24 docs)</text>
-  <rect x="628" y="576" width="236" height="24" rx="4" fill="#ffffff" stroke="#d1d5db"/>
-  <text x="746" y="592" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">kit validate &amp; Docker kit check PASS</text>
+  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 76 Harbor trials (21 dev tasks)  →  Shaped reward credit assignment  →  Empirical-Bayes branch priors  →  Kraft–MDL guardrail gate (≤80 tok/node)</text>
 
-  <!-- CONNECTORS -->
-  <line x1="258" y1="219" x2="280" y2="219" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arrDark)"/>
-  <line x1="514" y1="219" x2="536" y2="219" stroke="#4b5563" stroke-width="1.6" marker-end="url(#arrDark)"/>
-  <line x1="398" y1="306" x2="398" y2="326" stroke="#2f6f5e" stroke-width="1.8" marker-end="url(#arrSage)"/>
-  <line x1="778" y1="204" x2="830" y2="204" stroke="#24476e" stroke-width="2" marker-end="url(#arrNavy)" marker-start="url(#arrNavy)"/>
-  <rect x="783" y="182" width="42" height="16" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
-  <text x="804" y="193" text-anchor="middle" font-size="9.2" font-weight="700" fill="#24476e">WS v1</text>
-  <line x1="778" y1="414" x2="830" y2="414" stroke="#4b5563" stroke-width="1.8" marker-end="url(#arrDark)" marker-start="url(#arrDark)"/>
-  <line x1="600" y1="482" x2="600" y2="504" stroke="#4b5563" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <rect x="48" y="575" width="206" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="151" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">0.661 Verified Peak • 3 Guardrails</text>
+
+  <rect x="266" y="575" width="170" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="351" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">122 / 122 Unit Tests OK</text>
+
+  <rect x="448" y="575" width="202" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="549" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">89 Proved Theorems (25 docs)</text>
+
+  <rect x="662" y="575" width="236" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="780" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">kit validate &amp; Docker kit check PASS</text>
 </svg>
