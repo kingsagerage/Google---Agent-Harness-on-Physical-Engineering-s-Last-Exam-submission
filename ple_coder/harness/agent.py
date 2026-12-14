@@ -574,6 +574,76 @@ async def _audit_archive_and_templates_via_bridge(
         "              issues.append(f'JSON template item schema mismatch in {jlabel}[{k!r}]: missing field(s) {miss_nk[:8]}')\n"
         "    except Exception:\n"
         "      pass\n"
+        "# Theorem 90: Executable Pre-Finish Numeric & Constraint-Assertion Audit on .xlsx/.csv deliverables\n"
+        "ERR_TOKS = {'#ref!', '#div/0!', '#value!', '#name?', '#n/a', '#num!', 'nan', 'inf', '-inf'}\n"
+        "def _to_float(v):\n"
+        "  if isinstance(v, bool) or v is None:\n"
+        "    return None\n"
+        "  if isinstance(v, (int, float)):\n"
+        "    return None if (v != v or abs(v) == float('inf')) else float(v)\n"
+        "  s = str(v).strip().replace(',', '')\n"
+        "  if not s:\n"
+        "    return None\n"
+        "  pct = s.endswith('%')\n"
+        "  if pct:\n"
+        "    s = s[:-1].strip()\n"
+        "  try:\n"
+        "    fv = float(s)\n"
+        "    return (fv / 100.0) if pct else fv\n"
+        "  except Exception:\n"
+        "    return None\n"
+        "def _audit_table_constraints(tlabel, rows):\n"
+        "  if not rows:\n"
+        "    return\n"
+        "  err_hits = []\n"
+        "  viol_hits = []\n"
+        "  hdr_idx = None\n"
+        "  hdrs = []\n"
+        "  for ri, r in enumerate(rows[:6]):\n"
+        "    str_cells = [str(c).strip().lower() for c in r if c is not None and str(c).strip()]\n"
+        "    if len(str_cells) >= 2 and any(k in ' '.join(str_cells) for k in ('util', 'dcr', 'd/c', 'demand', 'capacity', 'allowable', 'limit', 'status', 'pass', 'cost', 'qty', 'size')):\n"
+        "      hdr_idx = ri\n"
+        "      hdrs = [str(c).strip().lower() if c is not None else '' for c in r]\n"
+        "      break\n"
+        "  util_cols = [i for i, h in enumerate(hdrs) if any(k in h for k in ('utilization', 'dcr', 'd/c', 'd_c', 'demand_capacity', 'stress_ratio')) and not any(ex in h for ex in ('void', 'aspect', 'poisson', 'gear', 'slender', 'compression'))]\n"
+        "  dem_cols = [i for i, h in enumerate(hdrs) if any(k in h for k in ('demand', 'applied', 'actual_drop', 'voltage_drop_pct')) and 'capacity' not in h and 'limit' not in h]\n"
+        "  cap_cols = [i for i, h in enumerate(hdrs) if any(k in h for k in ('capacity', 'allowable', 'max_limit', 'limit_pct')) and 'demand' not in h]\n"
+        "  for ri, r in enumerate(rows):\n"
+        "    r_text = ' '.join(str(c).lower() for c in r if c is not None)\n"
+        "    for ci, c in enumerate(r):\n"
+        "      if isinstance(c, float) and (c != c or abs(c) == float('inf')):\n"
+        "        err_hits.append(f'R{ri+1}C{ci+1}=NaN/Inf')\n"
+        "      elif isinstance(c, str) and c.strip().lower() in ERR_TOKS:\n"
+        "        err_hits.append(f'R{ri+1}C{ci+1}={c.strip()}')\n"
+        "    if hdr_idx is not None and ri > hdr_idx and not any(b in r_text for b in ('baseline', 'existing', 'before', 'unmitigated')):\n"
+        "      for uc in util_cols:\n"
+        "        if uc < len(r):\n"
+        "          fv = _to_float(r[uc])\n"
+        "          if fv is not None and fv > 1.005:\n"
+        "            viol_hits.append(f'R{ri+1} {hdrs[uc]}={fv:.3f}>1.0')\n"
+        "      if len(dem_cols) == 1 and len(cap_cols) == 1 and dem_cols[0] < len(r) and cap_cols[0] < len(r):\n"
+        "        dv = _to_float(r[dem_cols[0]])\n"
+        "        cv = _to_float(r[cap_cols[0]])\n"
+        "        if dv is not None and cv is not None and cv > 0 and dv > cv * 1.005:\n"
+        "          viol_hits.append(f'R{ri+1} {hdrs[dem_cols[0]]}={dv:.3g}>{hdrs[cap_cols[0]]}={cv:.3g}')\n"
+        "  if err_hits:\n"
+        "    issues.append(f'numeric/formula error cell(s) in {tlabel}: {err_hits[:6]}')\n"
+        "  if viol_hits:\n"
+        "    issues.append(f'constraint assertion warning: design violation(s) in {tlabel}: {viol_hits[:6]}; repair violating rows so demand <= capacity (DCR <= 1.0) before finish')\n"
+        "for xlabel, xraw in xlsx_blobs:\n"
+        "  try:\n"
+        "    wb_c = openpyxl.load_workbook(io.BytesIO(xraw), data_only=True)\n"
+        "    for sn in wb_c.sheetnames:\n"
+        "      rows_c = [list(r) for r in wb_c[sn].iter_rows(max_row=200, values_only=True) if any(v is not None for v in r)]\n"
+        "      _audit_table_constraints(f'{xlabel}[{sn}]', rows_c)\n"
+        "  except Exception:\n"
+        "    pass\n"
+        "for clabel, craw in csv_blobs:\n"
+        "  try:\n"
+        "    rows_c = [r for r in csv.reader(io.StringIO(craw.decode('utf-8', errors='replace'))) if any(v.strip() for v in r)][:200]\n"
+        "    _audit_table_constraints(clabel, rows_c)\n"
+        "  except Exception:\n"
+        "    pass\n"
         "print(json.dumps(issues))\n"
     )
     try:
@@ -1346,11 +1416,13 @@ class PLECoderAgent:
             if s_name and s_url:
                 mcp_clients[s_name] = MCPClient(bridge=bridge, url=s_url)
 
+        disable_skill_tree = os.environ.get("PLE_CODER_DISABLE_SKILL_TREE", "").strip() == "1"
         initial_payload: dict[str, object] = {
             "instruction": task.instruction,
             "workdir": task.workdir,
-            "skill_tree_trunk": trunk_view,
         }
+        if not disable_skill_tree:
+            initial_payload["skill_tree_trunk"] = trunk_view
         if task.mcp_servers:
             initial_payload["mcp_servers"] = task.mcp_servers
             # Theorems 1 & 75: Turn-0 ultra-compact MCP namespace summary (~200B, zero context dilution)
@@ -1422,8 +1494,21 @@ class PLECoderAgent:
                 except Exception:
                     pass
 
+        sys_prompt = SYSTEM_PROMPT
+        if disable_skill_tree:
+            sys_prompt = re.sub(
+                r"SKILL TREE PROTOCOL \(IMPORTANT\):.*?(?=Available actions:)",
+                (
+                    "ENGINEERING EXECUTION PROTOCOL (NO-TREE ABLATION BASELINE):\n"
+                    "- Solve the engineering task using run_command, read_file, write_file, inspect_visual, provenance_search, and MCP tools.\n"
+                    "- Do NOT call tree_inspect, leaf_run, or crystallize_leaf (Skill Tree disabled for controlled ablation).\n"
+                    "- Verify all hard constraints and populate all required deliverables cleanly before calling finish.\n\n"
+                ),
+                SYSTEM_PROMPT,
+                flags=re.DOTALL,
+            )
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": sys_prompt},
             {
                 "role": "user",
                 "content": json.dumps(initial_payload, indent=2),
@@ -1557,7 +1642,7 @@ class PLECoderAgent:
                                 inspected_refs=inspected_refs,
                             )
                             for iss in all_issues:
-                                if iss.startswith("insufficient project input coverage"):
+                                if iss.startswith(("insufficient project input coverage", "constraint assertion warning:")):
                                     if soft_finish_blocks < max_soft_blocks:
                                         soft_audit_issues.append(iss)
                                 else:

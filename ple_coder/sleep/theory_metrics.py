@@ -1937,6 +1937,71 @@ def wald_inverse_gaussian_cliff_cdf(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 71-74 — Theorems 90-91: Constraint Repair & Row-Aware Provenance
+# ---------------------------------------------------------------------------
+
+def iterative_constraint_repair_convergence(
+    num_checks: int = 23,
+    eps_0: float = 0.15,
+    repair_rate_q: float = 0.65,
+    rounds: int = 3,
+    optimality_o_prime: float = 0.956,
+    target_delta: float = 0.05,
+) -> dict[str, float]:
+    """Theorem 90: Doubly-exponential [h=1] recovery & logarithmic repair horizon bound."""
+    if num_checks < 1 or not (0.0 < eps_0 < 1.0) or not (0.0 < repair_rate_q < 1.0):
+        raise ValueError("Invalid parameters for iterative_constraint_repair_convergence")
+    if rounds < 0 or not (0.0 <= optimality_o_prime <= 1.0) or not (0.0 < target_delta < 1.0):
+        raise ValueError("Invalid rounds/optimality/target_delta")
+    eps_r = eps_0 * ((1.0 - repair_rate_q) ** rounds)
+    p_base = (1.0 - eps_0) ** num_checks
+    p_after = (1.0 - eps_r) ** num_checks
+    p_bernoulli_lb = max(0.0, 1.0 - num_checks * eps_r)
+    bonus_gain = 0.6 * optimality_o_prime * (p_after - p_base)
+    r_star = max(
+        0,
+        math.ceil(math.log(max(1e-12, (num_checks * eps_0) / target_delta)) / math.log(1.0 / (1.0 - repair_rate_q))),
+    )
+    return {
+        "eps_after_rounds": eps_r,
+        "p_feasible_baseline": p_base,
+        "p_feasible_after_repair": p_after,
+        "p_feasible_bernoulli_lb": p_bernoulli_lb,
+        "closure_lift_ratio": p_after / max(1e-12, p_base),
+        "expected_bonus_recovery": bonus_gain,
+        "r_star_rounds": float(r_star),
+    }
+
+
+def row_aware_provenance_and_fallback_bound(
+    num_unique_strings: int = 600,
+    window_strings: int = 12,
+    p_search_tok: float = 0.0,
+    k_list: int = 40,
+    n_mcp_records: int = 35,
+    rho_match: float = 0.95,
+) -> dict[str, float]:
+    """Theorem 91: Row-aware .xlsx co-occurrence preservation & Search-to-List MCP fallback recall."""
+    if num_unique_strings < 2 or window_strings < 1 or k_list < 1 or n_mcp_records < 1:
+        raise ValueError("Counts must be positive")
+    if not (0.0 <= p_search_tok <= 1.0 and 0.0 <= rho_match <= 1.0):
+        raise ValueError("Probabilities must lie in [0, 1]")
+    shared_strings_recall_ub = min(1.0, (2.0 * window_strings) / float(num_unique_strings))
+    rho_row_aware = 1.0
+    rho_list = min(1.0, k_list / float(n_mcp_records)) * rho_match
+    rho_fallback = p_search_tok + (1.0 - p_search_tok) * rho_list
+    return {
+        "shared_strings_row_recall_ub": shared_strings_recall_ub,
+        "row_aware_recall": rho_row_aware,
+        "row_recall_gain_factor": rho_row_aware / max(1e-12, shared_strings_recall_ub),
+        "rho_search_only": p_search_tok,
+        "rho_list_fallback_combined": rho_fallback,
+        "fallback_dominates_max": 1.0 if rho_fallback >= max(p_search_tok, rho_list) - 1e-12 else 0.0,
+    }
+
+
+
 
 
 

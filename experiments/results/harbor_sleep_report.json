@@ -1,5 +1,5 @@
 {
-  "total_trials": 76,
+  "total_trials": 81,
   "unique_tasks": [
     "cooling-water-flush-plan",
     "data-center-site-model",
@@ -10,17 +10,20 @@
     "emergency-spillway-check",
     "eor-review-corrections",
     "fill-compaction-acceptance",
+    "fire-solve-convergence",
     "fire-test-validation-memo",
     "footing-settlement-verification",
     "foundation-strategy",
     "frame-extension-method",
     "heat-rejection-life-cycle-cost",
     "landscape-sheet-revision",
+    "les-mesh-resolution",
     "lv-cable-sizing",
     "mv-conveyance-study",
     "roof-deck-design",
     "seismic-diaphragm-shear",
     "shoring-design-verification",
+    "solar-supplemental-review",
     "wind-diaphragm-shear"
   ],
   "failure_tag_counts": {
@@ -33,22 +36,22 @@
   },
   "discipline_branch_stats": {
     "domains.mechanical": {
-      "trials": 7,
-      "ok": 6,
-      "pos_score": 1,
-      "mean_score": 0.0055,
-      "mean_shaped": 0.021,
-      "max_score": 0.038462,
-      "eb_posterior_mean": 0.1274
+      "trials": 9,
+      "ok": 8,
+      "pos_score": 3,
+      "mean_score": 0.0108,
+      "mean_shaped": 0.0476,
+      "max_score": 0.046512,
+      "eb_posterior_mean": 0.1299
     },
     "domains.electrical": {
-      "trials": 11,
-      "ok": 8,
-      "pos_score": 5,
-      "mean_score": 0.0343,
-      "mean_shaped": 0.1344,
+      "trials": 13,
+      "ok": 10,
+      "pos_score": 6,
+      "mean_score": 0.0303,
+      "mean_shaped": 0.1252,
       "max_score": 0.104348,
-      "eb_posterior_mean": 0.1906
+      "eb_posterior_mean": 0.1752
     },
     "domains.civil": {
       "trials": 42,
@@ -60,20 +63,20 @@
       "eb_posterior_mean": 0.1902
     },
     "domains.structural": {
-      "trials": 16,
-      "ok": 11,
-      "pos_score": 6,
-      "mean_score": 0.0098,
-      "mean_shaped": 0.0594,
-      "max_score": 0.028571,
-      "eb_posterior_mean": 0.1084
+      "trials": 17,
+      "ok": 12,
+      "pos_score": 7,
+      "mean_score": 0.0118,
+      "mean_shaped": 0.0647,
+      "max_score": 0.042857,
+      "eb_posterior_mean": 0.1105
     }
   },
   "sleep_distilled_guardrails": 3,
   "evolved_node_visits": {
     "domains": {
-      "visits": 76,
-      "mean_reward": 0.1284,
+      "visits": 81,
+      "mean_reward": 0.1276,
       "guardrails": 0
     },
     "domains.civil": {
@@ -82,28 +85,28 @@
       "guardrails": 0
     },
     "domains.electrical": {
-      "visits": 11,
-      "mean_reward": 0.1344,
+      "visits": 13,
+      "mean_reward": 0.1252,
       "guardrails": 0
     },
     "domains.mechanical": {
-      "visits": 7,
-      "mean_reward": 0.021,
+      "visits": 9,
+      "mean_reward": 0.0476,
       "guardrails": 0
     },
     "domains.structural": {
-      "visits": 16,
-      "mean_reward": 0.0519,
+      "visits": 17,
+      "mean_reward": 0.0576,
       "guardrails": 0
     },
     "root": {
-      "visits": 76,
-      "mean_reward": 0.1284,
+      "visits": 81,
+      "mean_reward": 0.1276,
       "guardrails": 1
     },
     "shared": {
-      "visits": 76,
-      "mean_reward": 0.1284,
+      "visits": 81,
+      "mean_reward": 0.1276,
       "guardrails": 0
     },
     "shared.csv_schedule_auditor": {
@@ -112,8 +115,8 @@
       "guardrails": 1
     },
     "verify": {
-      "visits": 76,
-      "mean_reward": 0.1284,
+      "visits": 81,
+      "mean_reward": 0.1276,
       "guardrails": 0
     },
     "verify.register_completeness_checker": {

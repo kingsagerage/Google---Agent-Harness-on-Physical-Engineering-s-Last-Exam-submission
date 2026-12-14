@@ -214,22 +214,36 @@ def select_readonly_mcp_search_tools(
             candidates.append((_CHANNEL_RANK.get(channel, 9), -score, channel, name, q_param, wrapper_key, props))
 
     candidates.sort(key=lambda item: (item[0], item[1], item[3]))
+    # Theorem 91 Part 2: Track best zero-arg list_* fallback per channel in case search_* returns 0 hits
+    list_fallback_by_ch: dict[str, dict[str, Any]] = {}
+    for _, _, ch, name, q_param, wrapper_key, eff_props in candidates:
+        if q_param is None and ch not in list_fallback_by_ch:
+            list_fallback_by_ch[ch] = {
+                "channel": ch,
+                "name": name,
+                "q_param": None,
+                "wrapper_key": wrapper_key,
+                "wrapped_request": wrapper_key is not None,
+                "props": eff_props,
+            }
+
     chosen: list[dict[str, Any]] = []
     per_ch: dict[str, int] = {}
     for _, _, ch, name, q_param, wrapper_key, eff_props in candidates:
         if per_ch.get(ch, 0) >= max_per_channel:
             continue
         per_ch[ch] = per_ch.get(ch, 0) + 1
-        chosen.append(
-            {
-                "channel": ch,
-                "name": name,
-                "q_param": q_param,
-                "wrapper_key": wrapper_key,
-                "wrapped_request": wrapper_key is not None,
-                "props": eff_props,
-            }
-        )
+        entry: dict[str, Any] = {
+            "channel": ch,
+            "name": name,
+            "q_param": q_param,
+            "wrapper_key": wrapper_key,
+            "wrapped_request": wrapper_key is not None,
+            "props": eff_props,
+        }
+        if q_param is not None and ch in list_fallback_by_ch and list_fallback_by_ch[ch]["name"] != name:
+            entry["fallback_list_tool"] = list_fallback_by_ch[ch]
+        chosen.append(entry)
         if len(chosen) >= 4:
             break
     return chosen
@@ -385,12 +399,29 @@ async def scan_workspace_provenance_via_bridge(
         "                raw = zf.read('word/document.xml').decode('utf-8', errors='replace')\n"
         "                return re.sub(r'<[^>]+>', ' ', raw)[:28000]\n"
         "        if ext == '.xlsx':\n"
-        "            with zipfile.ZipFile(fp) as zf:\n"
-        "                parts = []\n"
-        "                for nm in ('xl/sharedStrings.xml', 'xl/workbook.xml'):\n"
-        "                    if nm in zf.namelist():\n"
-        "                        parts.append(re.sub(r'<[^>]+>', ' ', zf.read(nm).decode('utf-8', errors='replace')))\n"
-        "                return ' '.join(parts)[:28000]\n"
+        "            try:\n"
+        "                import openpyxl\n"
+        "                wb = openpyxl.load_workbook(fp, data_only=True, read_only=True)\n"
+        "                row_lines = []\n"
+        "                for sname in wb.sheetnames[:8]:\n"
+        "                    ws = wb[sname]\n"
+        "                    for r_idx, row in enumerate(ws.iter_rows(values_only=True)):\n"
+        "                        if r_idx > 260:\n"
+        "                            break\n"
+        "                        cells = [re.sub(r'\\s+', ' ', str(c).strip()) for c in row if c is not None and str(c).strip()]\n"
+        "                        if cells:\n"
+        "                            row_lines.append(f'{sname} | ' + ' | '.join(cells[:12]))\n"
+        "                        if len(row_lines) >= 420:\n"
+        "                            break\n"
+        "                wb.close()\n"
+        "                return '\\n'.join(row_lines)[:32000]\n"
+        "            except Exception:\n"
+        "                with zipfile.ZipFile(fp) as zf:\n"
+        "                    parts = []\n"
+        "                    for nm in ('xl/sharedStrings.xml', 'xl/workbook.xml'):\n"
+        "                        if nm in zf.namelist():\n"
+        "                            parts.append(re.sub(r'<[^>]+>', ' ', zf.read(nm).decode('utf-8', errors='replace')))\n"
+        "                    return ' '.join(parts)[:28000]\n"
         "        if ext == '.pdf':\n"
         "            try:\n"
         "                import pypdf\n"
@@ -551,6 +582,7 @@ async def probe_mcp_provenance_channels(
             props = tool_info.get("props") if isinstance(tool_info.get("props"), dict) else {}
 
             if q_param:
+                ch_search_hits = 0
                 for term in probe_terms[:4]:
                     if calls_made >= max_total_calls:
                         break
@@ -567,6 +599,7 @@ async def probe_mcp_provenance_channels(
                             raw, max_items=max_search_items, max_chars=snip_chars, expanded=expanded
                         )
                         if snips:
+                            ch_search_hits += len(snips)
                             findings.append(
                                 {
                                     "channel": tool_info["channel"],
@@ -577,6 +610,38 @@ async def probe_mcp_provenance_channels(
                             )
                     except Exception:
                         continue
+                # Theorem 91 Part 2: Search-to-List fallback when search_* returned 0 hits on this channel
+                fb = tool_info.get("fallback_list_tool")
+                if ch_search_hits == 0 and isinstance(fb, dict) and calls_made < max_total_calls:
+                    fb_props = fb.get("props") if isinstance(fb.get("props"), dict) else {}
+                    fb_wkey = fb.get("wrapper_key")
+                    fb_inner: dict[str, Any] = {}
+                    for lim_k in ("limit", "max_results", "maxResults", "page_size"):
+                        if lim_k in fb_props:
+                            fb_inner[lim_k] = 40
+                            break
+                    fb_args = {fb_wkey: fb_inner} if fb_wkey else fb_inner
+                    try:
+                        calls_made += 1
+                        raw_fb = await client.call_tool(str(fb["name"]), fb_args)
+                        snips_fb = _compact_mcp_result_snippets(
+                            raw_fb,
+                            max_items=max_list_items,
+                            max_chars=snip_chars,
+                            client_filter_terms=probe_terms,
+                            expanded=expanded,
+                        )
+                        if snips_fb:
+                            findings.append(
+                                {
+                                    "channel": tool_info["channel"],
+                                    "tool": str(fb["name"]),
+                                    "query": ",".join(probe_terms[:4]),
+                                    "hits": snips_fb,
+                                }
+                            )
+                    except Exception:
+                        pass
             else:
                 # Theorem 86 Part 2: Client-side list-filter equivalence (fetch up to 40, keep only matching hits)
                 inner_args = {}

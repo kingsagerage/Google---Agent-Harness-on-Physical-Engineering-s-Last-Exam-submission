@@ -23,7 +23,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ple_coder.serve")
 
-DEFAULT_TREE_PATH = Path(__file__).parent / "ple_coder" / "leaves" / "tree.json"
+_BASE_TREE_PATH = Path(__file__).parent / "ple_coder" / "leaves" / "tree.json"
+_SLEEP_TREE_PATH = Path(__file__).parent / "ple_coder" / "leaves" / "tree_sleep_evolved.json"
+DEFAULT_TREE_PATH = _SLEEP_TREE_PATH if _SLEEP_TREE_PATH.is_file() else _BASE_TREE_PATH
 
 
 async def handle_connection(websocket) -> None:

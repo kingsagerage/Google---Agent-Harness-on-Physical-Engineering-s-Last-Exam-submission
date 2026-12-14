@@ -28,9 +28,11 @@ from ple_coder.sleep.theory_metrics import (
     budget_aware_reserve_horizon_control,
     correlated_feasibility_collapse_beta_binomial,
     cross_channel_provenance_complexity,
+    iterative_constraint_repair_convergence,
     multihop_snippet_closure_bound,
     multiplicative_feasibility_collapse,
     renewal_horizon_synthesis_cliff,
+    row_aware_provenance_and_fallback_bound,
     skill_shadowing_tree_vs_flat,
     subgaussian_turn0_context_dilution,
     turn0_context_dilution_tax,
@@ -492,6 +494,8 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         "theorem_87_bats_b60_prediction": budget_aware_reserve_horizon_control(budget=60),
         "theorem_88_2hop_expansion": multihop_snippet_closure_bound(),
         "theorem_89_skill_shadowing_30leaves": skill_shadowing_tree_vs_flat(30, 3, 5, 2.5, 0.8),
+        "theorem_90_constraint_repair_k23": iterative_constraint_repair_convergence(23, 0.15, 0.65, 3, 0.956),
+        "theorem_91_row_aware_and_fallback": row_aware_provenance_and_fallback_bound(),
     }
 
     # Ensure canonical controlled budget sweep points are explicitly verified

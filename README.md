@@ -59,10 +59,17 @@ An autonomous agent harness for **Google – Agent Harness on Physical-Engineeri
   - [iterations_55_to_57_multimodal_mcp_and_schema_parity.md](theory/iterations_55_to_57_multimodal_mcp_and_schema_parity.md)
   - [iteration_58_multiscale_visual_tiling.md](theory/iteration_58_multiscale_visual_tiling.md)
   - [iterations_59_to_60_citation_grounding_and_harbor_sleep.md](theory/iterations_59_to_60_citation_grounding_and_harbor_sleep.md)
+- **Iterations 61–74:** Multiplicative Feasibility Collapse (Correlated FKG/Beta-Binomial), Sub-Gaussian Turn-0 Dilution, Renewal-Horizon Cliff (Wald IG vs. Gaussian CDF), BATS Reserve-Horizon Phase-Transition Control, Cross-Channel Provenance Graph & Local-Window Scoping, Skill Shadowing Bound, Iterative Constraint-Repair Convergence, and Row-Aware Workbook / Search-to-List MCP Fallback (**Theorems 81–91 & Corollaries 81-C–83-C, 88-B**):
+  - [iterations_61_to_64_surprising_laws.md](theory/iterations_61_to_64_surprising_laws.md)
+  - [iteration_65_harness_vs_scale_and_provenance_graph.md](theory/iteration_65_harness_vs_scale_and_provenance_graph.md)
+  - [iteration_66_two_hop_multichannel_closure.md](theory/iteration_66_two_hop_multichannel_closure.md)
+  - [iterations_67_to_70_budget_control_multihop_and_shadowing.md](theory/iterations_67_to_70_budget_control_multihop_and_shadowing.md)
+  - [iterations_71_to_74_constraint_repair_and_row_provenance.md](theory/iterations_71_to_74_constraint_repair_and_row_provenance.md)
 
 ## Stage 1 Technical Write-Up & Figures
 
-- [writeup/STAGE1_WRITEUP.md](writeup/STAGE1_WRITEUP.md) (`< 2,000` words, with publication-grade SVG & 2× PNG figures in [writeup/figures/](writeup/figures/)).
+- [writeup/STAGE1_WRITEUP.md](writeup/STAGE1_WRITEUP.md) (`< 2,000` raw tokens, cohesive narrative prose, with calm-palette SVG & 3000 px Retina PNG figures in [writeup/figures/](writeup/figures/)).
+- Production `serve.py` loads the Sleep-evolved Skill Tree [ple_coder/leaves/tree_sleep_evolved.json](ple_coder/leaves/tree_sleep_evolved.json) (calibrated over all measured live Harbor trials, with fallback to [ple_coder/leaves/tree.json](ple_coder/leaves/tree.json)).
 
 ## Verified Skill Tree (`v0.5.0` — 30 Leaves, $b_{\max} = 5$)
 
@@ -79,7 +86,7 @@ An autonomous agent harness for **Google – Agent Harness on Physical-Engineeri
 # Install editable package (plus pytest for dev)
 pip install -e ".[dev]"
 
-# Run full 102-test unit & theoretical regression suite
+# Run full unit & theoretical regression suite
 py -m unittest discover -s tests -v
 
 # Run final 50-iteration structural, mathematical, and Harbor Sleep audit

@@ -20,9 +20,9 @@
         "calculators"
       ],
       "stats": {
-        "visits": 76,
-        "successes": 38,
-        "total_reward": 9.756873
+        "visits": 81,
+        "successes": 42,
+        "total_reward": 10.337603000000001
       }
     },
     {
@@ -527,9 +527,9 @@
         "transformer"
       ],
       "stats": {
-        "visits": 11,
-        "successes": 6,
-        "total_reward": 1.478078
+        "visits": 13,
+        "successes": 7,
+        "total_reward": 1.627714
       }
     },
     {
@@ -1038,9 +1038,9 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 7,
-        "successes": 1,
-        "total_reward": 0.146923
+        "visits": 9,
+        "successes": 3,
+        "total_reward": 0.428017
       }
     },
     {
@@ -1514,9 +1514,9 @@
         "asce7"
       ],
       "stats": {
-        "visits": 16,
-        "successes": 6,
-        "total_reward": 0.8300000000000001
+        "visits": 17,
+        "successes": 7,
+        "total_reward": 0.9800000000000001
       }
     },
     {
@@ -2022,9 +2022,9 @@
         "protocol"
       ],
       "stats": {
-        "visits": 76,
-        "successes": 38,
-        "total_reward": 9.756873
+        "visits": 81,
+        "successes": 42,
+        "total_reward": 10.337603000000001
       }
     },
     {
@@ -2047,9 +2047,9 @@
         "units"
       ],
       "stats": {
-        "visits": 76,
-        "successes": 38,
-        "total_reward": 9.756873
+        "visits": 81,
+        "successes": 42,
+        "total_reward": 10.337603000000001
       }
     },
     {
@@ -2346,9 +2346,9 @@
         "requirements"
       ],
       "stats": {
-        "visits": 76,
-        "successes": 38,
-        "total_reward": 9.756873
+        "visits": 81,
+        "successes": 42,
+        "total_reward": 10.337603000000001
       }
     },
     {

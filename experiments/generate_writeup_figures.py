@@ -48,7 +48,7 @@ def write_fig1_architecture() -> Path:
   <rect x="28" y="78" width="750" height="3.5" rx="2" fill="#24476e"/>
   <line x1="28" y1="112" x2="778" y2="112" stroke="#cbd5e1" stroke-width="1"/>
   <text x="46" y="100" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.3">HARNESS CONTAINER</text>
-  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  54.0% mean (80.1% peak) cache</text>
+  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  54.6% mean (82.5% peak) cache</text>
 
   <!-- Step 1: Turn-0 Bootstrap -->
   <rect x="46" y="128" width="212" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
@@ -89,8 +89,8 @@ def write_fig1_architecture() -> Path:
     <text x="552" y="175">✓ ZIP/PDF/XLSX/DXF/IFC magic</text>
     <text x="552" y="191">✓ SHA-256 template mutation</text>
     <text x="552" y="207">✓ In-place row fill (min-check)</text>
-    <text x="552" y="223">✓ Zero unevaluated =FORMULAs</text>
-    <text x="552" y="239">✓ Column-scoped file citations</text>
+    <text x="552" y="223">✓ Zero =FORMULAs / #DIV/0! / NaN</text>
+    <text x="552" y="239">✓ DCR ≤ 1.0 &amp; file citations (Thm 90)</text>
     <text x="552" y="255">✓ Post-write + MCP + zoom check</text>
   </g>
   <line x1="550" y1="270" x2="748" y2="270" stroke="#e5e7eb" stroke-width="1"/>
@@ -181,16 +181,16 @@ def write_fig1_architecture() -> Path:
   <text x="50" y="525.8" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">5</text>
   <text x="68" y="526" font-size="12.5" font-weight="700" fill="#1e293b">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
-  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 76 Harbor trials (21 dev tasks)  →  Shaped reward credit assignment  →  Empirical-Bayes branch priors  →  Kraft–MDL guardrail gate (≤80 tok/node)</text>
+  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 81 Harbor trials (24/29 tasks = 82.8%)  →  Shaped credit assignment  →  Empirical-Bayes priors (serve.py default)  →  Kraft–MDL guardrails</text>
 
   <rect x="48" y="575" width="206" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="151" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">0.661 Verified Peak • 3 Guardrails</text>
+  <text x="151" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">0.661 Verified • 11 Pos. Tasks</text>
 
   <rect x="266" y="575" width="170" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="351" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">122 / 122 Unit Tests OK</text>
+  <text x="351" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">128 / 128 Unit Tests OK</text>
 
   <rect x="448" y="575" width="202" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="549" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">89 Proved Theorems (25 docs)</text>
+  <text x="549" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">91 Proved Theorems (26 docs)</text>
 
   <rect x="662" y="575" width="236" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
   <text x="780" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">kit validate &amp; Docker kit check PASS</text>
@@ -213,7 +213,7 @@ def write_fig2_score_vs_cost() -> Path:
     ab_rows = [
         ("Footing B=60 Cliff Cure", "3.5-lite • Thm 87 BATS", 0.000, 0.210, "0.00 → 0.210 (3.25× B=70, 59% cache)", "#2f6f5e"),
         ("Takeoff Cited Rate", "3.5-lite • Thm 79", 0.000, 1.000, "0/23 → 23/23 (100%)", "#24476e"),
-        ("Roof-Deck Econ. O'", "3.5-lite • Thm 71–73", 0.000, 0.886, "0.00 → 0.886 (+0.89)", "#24476e"),
+        ("Roof-Deck Tree Ablation", "3.5-lite • Thm 89–90", 0.000, 0.886, "O': 0.00 → 0.886 (lv-cable 2.8×)", "#24476e"),
         ("Footing Budget Cliff", "3.5-lite • Thm 83", 0.000, 0.661, "0.00 → 0.661 (p = 0.012, verified)", "#24476e"),
         ("Footing MCP Recovery", "3.5-lite • Thm 82", 0.113, 0.226, "2.0× score, -50% tokens", "#24476e"),
         ("Fill-Compaction MCP", "3.1-lite • Thm 75", 0.019, 0.102, "5.4× score, 2.7× faster", "#24476e"),
@@ -251,7 +251,7 @@ def write_fig2_score_vs_cost() -> Path:
   <rect width="1200" height="540" fill="#ffffff"/>
 
   <!-- Title -->
-  <text x="600" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Theorem 83 Cliff, Theorem 87 BATS Cure &amp; Verified Harbor A/B Gains (76 Trials)</text>
+  <text x="600" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Theorem 83 Cliff, Theorem 87 BATS Cure &amp; Verified Harbor A/B Gains (81 Trials)</text>
   <text x="600" y="57" text-anchor="middle" font-size="12.2" fill="#4b5563">Left: Wald IG / Gaussian cliff (R² = 0.815, ΔAIC = -6.13) + B=60 BATS cure  •  Right: 7 artifact-verified A/B lifts</text>
 
   <!-- LEFT CARD -->
@@ -401,7 +401,7 @@ def write_fig2_score_vs_cost() -> Path:
   <text x="935" y="470" font-size="10" fill="#2f6f5e">Thm 87 BATS cliff cure</text>
 
   <rect x="628" y="482" width="524" height="24" rx="4" fill="#f9fafb" stroke="#d1d5db"/>
-  <text x="890" y="498" text-anchor="middle" font-size="9.4" font-weight="600" fill="#374151">Zero-Shot Transfer: lv-cable (1.00 prec) • spillway (0.135) • landscape (0.078) • shoring (0.066) • fire-test (0.038)</text>
+  <text x="890" y="498" text-anchor="middle" font-size="9.2" font-weight="600" fill="#374151">Zero-Shot (11 Pos.): spillway (0.135) • landscape (0.078) • shoring (0.066) • fire-solve (0.047) • fire-test (0.038) • les-mesh (0.012)</text>
 </svg>
 """
     p = OUT_DIR / "fig2_score_vs_cost.svg"
@@ -410,20 +410,20 @@ def write_fig2_score_vs_cost() -> Path:
 
 
 def write_fig3_failure_breakdown() -> Path:
-    # Calm academic horizontal bar chart across ALL 76 measured real Harbor trials
+    # Calm academic horizontal bar chart across ALL 81 measured real Harbor trials
     categories = [
-        ("Cross-Channel Provenance & [h=1] Cliff", "29", "38.2%", 29, "Scoped Graph + Argon Target", "#b57438"),
-        ("Local Free-Tier API Quota / 16k TPM", "18", "23.7%", 18, "62s Pacer, 136s Backoff & Cloud", "#64748b"),
-        ("Stub / Ungrounded / Uncited Registers", "10", "13.2%", 10, "Fixed: 0/23 → 23/23 Cited (Thm 79)", "#3a7563"),
-        ("Binary / 20KB Vision / MCP Noise / IFC", "10", "13.2%", 10, "OOB Vision & Thm 86 MCP Filter", "#3a7563"),
-        ("Turn-Budget Truncation (≤60 st Cliff)", "9", "11.8%", 9, "Cured: B=60 0 → 0.210 (Thm 87)", "#24476e"),
+        ("Cross-Channel Provenance & [h=1] Cliff", "34", "42.0%", 34, "Row-Aware Graph + Thm 90 + Argon", "#b57438"),
+        ("Local Free-Tier API Quota / 16k TPM", "18", "22.2%", 18, "62s Pacer, 136s Backoff & Cloud", "#64748b"),
+        ("Stub / Ungrounded / Uncited Registers", "10", "12.3%", 10, "Fixed: 0/23 → 23/23 Cited (Thm 79)", "#3a7563"),
+        ("Binary / 20KB Vision / MCP Noise / IFC", "10", "12.3%", 10, "OOB Vision & Thm 91 Fallback", "#3a7563"),
+        ("Turn-Budget Truncation (≤60 st Cliff)", "9", "11.1%", 9, "Cured: B=60 0 → 0.210 (Thm 87)", "#24476e"),
     ]
     rows_svg = []
     y = 212
     bar_x = 400
     max_bar_w = 430
     for label, cnt, pct, n, status, col in categories:
-        w = max(24, int(round((n / 30.0) * max_bar_w)))
+        w = max(24, int(round((n / 35.0) * max_bar_w)))
         if w >= 92:
             val_txt = f'<text x="{bar_x + w - 10}" y="{y + 20}" text-anchor="end" font-size="11.4" font-weight="700" fill="#ffffff">{cnt} ({pct})</text>'
         else:
@@ -443,20 +443,20 @@ def write_fig3_failure_breakdown() -> Path:
   <rect width="1200" height="540" fill="#ffffff"/>
 
   <!-- Title -->
-  <text x="600" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Dev-Set Outcome &amp; Failure Breakdown Across All 76 Measured PLE Harbor Trials</text>
-  <text x="600" y="60" text-anchor="middle" font-size="12.2" fill="#4b5563">21 of 29 Dev Tasks (72.4%)  •  9 Positive Tasks Across All 4 Disciplines  •  0.661 Verified Peak  •  Artifact Gate p &lt; 10⁻⁶</text>
+  <text x="600" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Dev-Set Outcome &amp; Failure Breakdown Across All 81 Measured PLE Harbor Trials</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12.2" fill="#4b5563">24 of 29 Dev Tasks (82.8%)  •  11 Positive Tasks Across All 4 Disciplines  •  0.661 Verified Peak  •  Artifact Gate p &lt; 10⁻⁶</text>
 
   <!-- Main Card -->
   <rect x="28" y="80" width="1144" height="436" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.1"/>
 
-  <!-- Calm Stacked Proportion Bar (29/76=38.2%, 18/76=23.7%, 29/76=38.2%) -->
-  <text x="52" y="109" font-size="11.2" font-weight="700" fill="#4b5563" letter-spacing="0.4">RESOLUTION STATUS ACROSS 76 MEASURED TRIALS</text>
-  <rect x="52" y="121" width="417" height="32" rx="4" fill="#3a7563"/>
-  <text x="260" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Mitigated by Harness: 29 trials (38.2%)</text>
-  <rect x="472" y="121" width="258" height="32" rx="4" fill="#64748b"/>
-  <text x="601" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Local Quota: 18 (23.7%)</text>
-  <rect x="733" y="121" width="415" height="32" rx="4" fill="#b57438"/>
-  <text x="940" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Remaining Headroom: 29 trials (38.2%)</text>
+  <!-- Calm Stacked Proportion Bar (29/81=35.8%, 18/81=22.2%, 34/81=42.0%) -->
+  <text x="52" y="109" font-size="11.2" font-weight="700" fill="#4b5563" letter-spacing="0.4">RESOLUTION STATUS ACROSS 81 MEASURED TRIALS</text>
+  <rect x="52" y="121" width="390" height="32" rx="4" fill="#3a7563"/>
+  <text x="247" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Mitigated by Harness: 29 trials (35.8%)</text>
+  <rect x="445" y="121" width="242" height="32" rx="4" fill="#64748b"/>
+  <text x="566" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Local Quota: 18 (22.2%)</text>
+  <rect x="690" y="121" width="458" height="32" rx="4" fill="#b57438"/>
+  <text x="919" y="142" text-anchor="middle" font-size="11.4" font-weight="600" fill="#ffffff">Remaining Headroom: 34 trials (42.0%)</text>
 
   <!-- Section Divider + Column Headers -->
   <line x1="52" y1="173" x2="1148" y2="173" stroke="#e5e7eb" stroke-width="1"/>
@@ -469,7 +469,7 @@ def write_fig3_failure_breakdown() -> Path:
   <!-- Footer Coverage Strip -->
   <rect x="52" y="476" width="1096" height="26" rx="4" fill="#f9fafb" stroke="#e5e7eb"/>
   <text x="600" y="493" text-anchor="middle" font-size="11.2" fill="#374151">
-    Evaluated Disciplines: <tspan font-weight="700" fill="#111827">8 Civil</tspan> (42 trials)  •  <tspan font-weight="700" fill="#111827">4 Structural</tspan> (16 trials)  •  <tspan font-weight="700" fill="#111827">4 Electrical</tspan> (11 trials)  •  <tspan font-weight="700" fill="#111827">5 Mechanical</tspan> (7 trials)  =  <tspan font-weight="700" fill="#24476e">76 Real Trials</tspan>
+    Evaluated Disciplines: <tspan font-weight="700" fill="#111827">8 Civil</tspan> (42 trials)  •  <tspan font-weight="700" fill="#111827">4 Structural</tspan> (17 trials)  •  <tspan font-weight="700" fill="#111827">5 Electrical</tspan> (13 trials)  •  <tspan font-weight="700" fill="#111827">7 Mechanical</tspan> (9 trials)  =  <tspan font-weight="700" fill="#24476e">81 Real Trials</tspan>
   </text>
 </svg>
 """
