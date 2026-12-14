@@ -1,10 +1,10 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 81,
+    "total_real_harbor_trials": 84,
     "unique_dev_tasks": 24,
     "dev_task_coverage_pct": 82.8,
-    "ok_trials": 63,
-    "positive_score_trials": 41,
+    "ok_trials": 66,
+    "positive_score_trials": 43,
     "positive_score_tasks": [
       "data-hall-device-takeoff",
       "emergency-spillway-check",
@@ -84,11 +84,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 75,
-    "cache_hit_mean": 0.5461,
+    "cache_hit_n_trials": 78,
+    "cache_hit_mean": 0.5512,
     "cache_hit_ci95": [
-      0.5113,
-      0.5786
+      0.5183,
+      0.5825
     ],
     "cache_hit_max": 0.8255,
     "theory_150tools_160turns": {
@@ -483,9 +483,106 @@
       "fallback_dominates_max": 1.0
     }
   },
+  "theorems_92_to_94_kv_epoch_pareto": {
+    "theorem_92_optimal_kv_epoch_w8_gamma010": {
+      "e_star_continuous": 12.0,
+      "e_star_int": 12.0,
+      "epoch_cost_sliding_per_turn": 10800.0,
+      "epoch_cost_optimal_per_turn": 1725.0,
+      "epoch_cost_reduction_factor": 6.260869565217392,
+      "episode_uncached_sliding": 642750.0,
+      "episode_uncached_optimal": 148500.0,
+      "uncached_reduction_pct": 76.89614935822637,
+      "episode_cache_hit_sliding": 0.5265193370165746,
+      "episode_cache_hit_optimal": 0.9123893805309734,
+      "episode_billed_sliding": 714225.0,
+      "episode_billed_optimal": 303150.0,
+      "episode_billed_savings_pct": 57.55539220833771,
+      "mean_verbatim_memory_sliding": 8.0,
+      "mean_verbatim_memory_optimal": 13.5
+    },
+    "theorem_93_batching_cliff_and_dedup": {
+      "mu_sequential": 55.0,
+      "mu_batched": 35.0,
+      "cliff_shift_turns": 20.0,
+      "effective_speedup": 1.5714285714285714,
+      "completion_prob_seq": 0.662009377892643,
+      "completion_prob_batch": 0.9434181378948223,
+      "expected_score_seq": 0.4369261894091444,
+      "expected_score_batch": 0.6226559710105828,
+      "reread_dedup_token_savings": 19600.0
+    },
+    "theorem_94_5axis_pareto_dominance": {
+      "score_slide": 0.4369261894091444,
+      "score_opt": 0.6226559710105828,
+      "billed_cost_slide": 714225.0,
+      "billed_cost_opt": 192913.63636363635,
+      "billed_cost_reduction_pct": 72.98979504166945,
+      "latency_slide_sec": 193.99875,
+      "latency_opt_sec": 98.94340909090909,
+      "latency_reduction_pct": 48.997914114957396,
+      "thrash_rate_slide": 0.095,
+      "thrash_rate_opt": 0.018999999999999996,
+      "timeout_risk_slide": 0.337990622107357,
+      "timeout_risk_opt": 0.05658186210517768,
+      "strict_5axis_pareto_dominance": 1.0
+    },
+    "live_ab_pairs": [
+      {
+        "task_id": "footing-settlement-verification",
+        "baseline_run": "thm87-bats-b60-footing-settlement-verification",
+        "optimized_run": "thm92-epoch-batch-b60-footing-g35",
+        "score_base": 0.2097,
+        "score_opt": 0.4677,
+        "cache_hit_base": 0.59,
+        "cache_hit_opt": 0.64,
+        "cache_hit_delta_pp": 5.0,
+        "uncached_base": 593564,
+        "uncached_opt": 560087,
+        "billed_base": 678979.4,
+        "billed_opt": 659657.9,
+        "seconds_base": 544,
+        "seconds_opt": 397
+      },
+      {
+        "task_id": "fire-solve-convergence",
+        "baseline_run": "unseen-breadth25-g31",
+        "optimized_run": "thm92-epoch-batch-g31-fire-les",
+        "score_base": 0.0465,
+        "score_opt": 0.0465,
+        "cache_hit_base": 0.5163,
+        "cache_hit_opt": 0.6585,
+        "cache_hit_delta_pp": 14.2,
+        "uncached_base": 240588,
+        "uncached_opt": 303601,
+        "billed_base": 266268.3,
+        "billed_opt": 362143.2,
+        "seconds_base": 143,
+        "seconds_opt": 249
+      },
+      {
+        "task_id": "les-mesh-resolution",
+        "baseline_run": "unseen-breadth25-g31",
+        "optimized_run": "thm92-epoch-batch-g31-fire-les",
+        "score_base": 0.0122,
+        "score_opt": 0.0,
+        "cache_hit_base": 0.4354,
+        "cache_hit_opt": 0.7315,
+        "cache_hit_delta_pp": 29.6,
+        "uncached_base": 205845,
+        "uncached_opt": 153065,
+        "billed_base": 221719.1,
+        "billed_opt": 194766.0,
+        "seconds_base": 95,
+        "seconds_opt": 222
+      }
+    ],
+    "live_ab_mean_cache_hit_lift_pp": 16.3,
+    "live_ab_cache_win_count": 3
+  },
   "judge_calibration_audit": {
-    "positive_rubric_trials_audited": 28,
-    "verbatim_quoted_trials": 26,
+    "positive_rubric_trials_audited": 30,
+    "verbatim_quoted_trials": 28,
     "unquoted_bare_filename_anomalies": [
       {
         "run": "latest-footing-settlement-verification,data-center-site-model",
@@ -2081,6 +2178,76 @@
         "CROSS_CHANNEL_PROVENANCE_GAP"
       ],
       "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm92-epoch-batch-b60-footing-g35",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.5-flash-lite",
+      "score": 0.467742,
+      "shaped_reward": 0.447419,
+      "status": "ok",
+      "seconds": 397,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1555796,
+      "cache_tokens": 995748,
+      "cache_rate": 0.64,
+      "output_tokens": 19538,
+      "inferred_budget": 60,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm92-epoch-batch-g31-fire-les",
+      "task_id": "fire-solve-convergence",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.046512,
+      "shaped_reward": 0.152558,
+      "status": "ok",
+      "seconds": 249,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 889023,
+      "cache_tokens": 585433,
+      "cache_rate": 0.6585,
+      "output_tokens": 2442,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.mechanical"
+    },
+    {
+      "run_name": "thm92-epoch-batch-g31-fire-les",
+      "task_id": "les-mesh-resolution",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 222,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 570075,
+      "cache_tokens": 416997,
+      "cache_rate": 0.7315,
+      "output_tokens": 1865,
+      "inferred_budget": null,
+      "failure_tags": [
+        "TURN_BUDGET_SYNTHESIS_CLIFF"
+      ],
+      "discipline": "domains.mechanical"
     },
     {
       "run_name": "tree-ablation-notree-roof-deck-design,lv-cable-sizing",

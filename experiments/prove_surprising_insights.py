@@ -25,12 +25,15 @@ from ple_coder.sleep.harbor_trace_miner import (
     parse_harbor_run_dir_with_telemetry,
 )
 from ple_coder.sleep.theory_metrics import (
+    batching_cliff_and_reread_savings,
     budget_aware_reserve_horizon_control,
     correlated_feasibility_collapse_beta_binomial,
     cross_channel_provenance_complexity,
+    evaluate_pareto_harness_dominance,
     iterative_constraint_repair_convergence,
     multihop_snippet_closure_bound,
     multiplicative_feasibility_collapse,
+    optimal_kv_compaction_epoch,
     renewal_horizon_synthesis_cliff,
     row_aware_provenance_and_fallback_bound,
     skill_shadowing_tree_vs_flat,
@@ -444,7 +447,7 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         b = m["inferred_budget"]
         if m["task_id"] == "footing-settlement-verification" and "3.5-flash-lite" in m["model"]:
             # Keep baseline budget curve controlled (same harness without flat-dump sabotage, Thm 85 graph, or Thm 87 BATS)
-            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2", "thm87-bats", "thm88-")):
+            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2", "thm87-bats", "thm88-", "thm92-")):
                 continue
             if b is not None:
                 footing_pts.append((float(b), float(m["score"])))
@@ -558,6 +561,58 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
     invalid_zero = sum(1 for t in ok_tels if (not t.valid) and t.score == 0.0)
     gate_fisher_p = fisher_exact_two_sided(valid_pos, valid_zero, invalid_pos, invalid_zero)
 
+    # --- Theorems 92-94: Live Controlled A/B Validation (Block-Epoch E*=12 + SHA-256 Dedup + Parallel Batching) ---
+    by_run_task = {(m["run_name"], m["task_id"]): m for m in trial_meta}
+    pareto_ab_pairs: list[dict[str, Any]] = []
+    pair_specs = [
+        ("footing-settlement-verification", "thm87-bats-b60-footing-settlement-verification", "thm92-epoch-batch-b60-footing-g35"),
+        ("fire-solve-convergence", "unseen-breadth25-g31", "thm92-epoch-batch-g31-fire-les"),
+        ("les-mesh-resolution", "unseen-breadth25-g31", "thm92-epoch-batch-g31-fire-les"),
+    ]
+    for tid, r_base, r_opt in pair_specs:
+        mb = by_run_task.get((r_base, tid))
+        mo = by_run_task.get((r_opt, tid))
+        if mb and mo:
+            b_in = int(mb["input_tokens"] or 0)
+            b_cr = float(mb["cache_rate"] or 0.0)
+            b_ca = int(round(b_in * b_cr))
+            o_in = int(mo["input_tokens"] or 0)
+            o_cr = float(mo["cache_rate"] or 0.0)
+            o_ca = int(round(o_in * o_cr))
+            b_unc, o_unc = max(0, b_in - b_ca), max(0, o_in - o_ca)
+            b_bill, o_bill = b_unc + 0.10 * b_ca, o_unc + 0.10 * o_ca
+            pareto_ab_pairs.append(
+                {
+                    "task_id": tid,
+                    "baseline_run": r_base,
+                    "optimized_run": r_opt,
+                    "score_base": round(float(mb["score"]), 4),
+                    "score_opt": round(float(mo["score"]), 4),
+                    "cache_hit_base": round(b_cr, 4),
+                    "cache_hit_opt": round(o_cr, 4),
+                    "cache_hit_delta_pp": round(100.0 * (o_cr - b_cr), 1),
+                    "uncached_base": b_unc,
+                    "uncached_opt": o_unc,
+                    "billed_base": round(b_bill, 1),
+                    "billed_opt": round(o_bill, 1),
+                    "seconds_base": mb["seconds"],
+                    "seconds_opt": mo["seconds"],
+                }
+            )
+    mean_cache_lift_pp = (
+        round(sum(p["cache_hit_delta_pp"] for p in pareto_ab_pairs) / len(pareto_ab_pairs), 1)
+        if pareto_ab_pairs
+        else 0.0
+    )
+    thm92_94_theory = {
+        "theorem_92_optimal_kv_epoch_w8_gamma010": optimal_kv_compaction_epoch(w_min=8, cache_discount_gamma=0.10),
+        "theorem_93_batching_cliff_and_dedup": batching_cliff_and_reread_savings(),
+        "theorem_94_5axis_pareto_dominance": evaluate_pareto_harness_dominance(),
+        "live_ab_pairs": pareto_ab_pairs,
+        "live_ab_mean_cache_hit_lift_pp": mean_cache_lift_pp,
+        "live_ab_cache_win_count": sum(1 for p in pareto_ab_pairs if p["cache_hit_delta_pp"] > 0),
+    }
+
     report = {
         "corpus_summary": {
             "total_real_harbor_trials": len(all_tels),
@@ -617,6 +672,7 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
             ],
         },
         "option1_hardened_theory": option1_theory,
+        "theorems_92_to_94_kv_epoch_pareto": thm92_94_theory,
         "judge_calibration_audit": {
             "positive_rubric_trials_audited": judge_audit_total_pos,
             "verbatim_quoted_trials": judge_audit_grounded,

@@ -108,6 +108,14 @@ class LLMClient(ABC):
     async def next_action(self, messages: list[dict[str, str]]) -> AgentAction:
         """Given conversation history, return the next structured tool action."""
 
+    async def next_actions(
+        self,
+        messages: list[dict[str, Any]],
+        max_batch: int = 6,
+    ) -> list[AgentAction]:
+        """Theorem 93: Return 1..max_batch actions emitted in a single LLM turn."""
+        return [await self.next_action(messages)]
+
 
 class FallbackLLMClient(LLMClient):
     """Stateful fallback wrapper that switches to the next model upon daily QuotaExhaustedError."""
@@ -129,16 +137,24 @@ class FallbackLLMClient(LLMClient):
         return getattr(self.active_client, "model", f"client-{self._idx}")
 
     async def next_action(self, messages: list[dict[str, str]]) -> AgentAction:
+        acts = await self.next_actions(messages, max_batch=1)
+        return acts[0]
+
+    async def next_actions(
+        self,
+        messages: list[dict[str, Any]],
+        max_batch: int = 6,
+    ) -> list[AgentAction]:
         last_err: Exception | None = None
         while self._idx < len(self._clients):
             client = self._clients[self._idx]
             cur_name = getattr(client, "model", f"client-{self._idx}")
             try:
-                action = await client.next_action(messages)
+                actions = await client.next_actions(messages, max_batch=max_batch)
                 self.last_usage = getattr(client, "last_usage", None)
                 if cur_name not in self.models_used:
                     self.models_used.append(cur_name)
-                return action
+                return actions
             except (QuotaExhaustedError, TimeoutError, RuntimeError) as exc:
                 if isinstance(exc, RuntimeError) and not isinstance(exc, QuotaExhaustedError):
                     msg = str(exc)
@@ -477,13 +493,21 @@ PLE_CODER_OPENAI_TOOLS: list[dict[str, Any]] = [
 ]
 
 
-def parse_openai_message_to_action(message: dict[str, Any]) -> AgentAction:
-    """Theorem 41: Parse native OpenAI tool_calls first, falling back seamlessly to JSON text."""
+def parse_openai_message_to_actions(
+    message: dict[str, Any],
+    max_batch: int = 6,
+) -> list[AgentAction]:
+    """Theorems 41 & 93: Parse 1..max_batch native OpenAI tool_calls, falling back to JSON text."""
     tool_calls = message.get("tool_calls")
     if isinstance(tool_calls, list) and tool_calls:
-        first_tc = tool_calls[0]
-        fn = first_tc.get("function") if isinstance(first_tc, dict) else None
-        if isinstance(fn, dict) and fn.get("name"):
+        thought_raw = message.get("content")
+        thought = str(thought_raw).strip() if isinstance(thought_raw, str) else ""
+        cap = max(1, int(max_batch))
+        parsed_actions: list[AgentAction] = []
+        for idx, tc in enumerate(tool_calls[:cap]):
+            fn = tc.get("function") if isinstance(tc, dict) else None
+            if not (isinstance(fn, dict) and fn.get("name")):
+                continue
             raw_args = fn.get("arguments", {})
             if isinstance(raw_args, dict):
                 parsed_args = raw_args
@@ -495,17 +519,24 @@ def parse_openai_message_to_action(message: dict[str, Any]) -> AgentAction:
                     parsed_args = json.loads(repaired, strict=False)
             else:
                 parsed_args = {}
-            thought_raw = message.get("content")
-            thought = str(thought_raw).strip() if isinstance(thought_raw, str) else ""
-            return AgentAction(
-                action=str(fn["name"]),
-                args=dict(parsed_args) if isinstance(parsed_args, dict) else {},
-                thought=thought,
+            parsed_actions.append(
+                AgentAction(
+                    action=str(fn["name"]),
+                    args=dict(parsed_args) if isinstance(parsed_args, dict) else {},
+                    thought=thought if idx == 0 else "",
+                )
             )
+        if parsed_actions:
+            return parsed_actions
     content = message.get("content")
     if isinstance(content, list):
         content = "\n".join(str(blk.get("text", "")) for blk in content if isinstance(blk, dict))
-    return parse_action_json(str(content or ""))
+    return [parse_action_json(str(content or ""))]
+
+
+def parse_openai_message_to_action(message: dict[str, Any]) -> AgentAction:
+    """Theorem 41: Parse native OpenAI tool_calls first, falling back seamlessly to JSON text."""
+    return parse_openai_message_to_actions(message, max_batch=1)[0]
 
 
 def _apply_claude_cache_breakpoints(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -635,7 +666,11 @@ class OpenAICompatibleLLMClient(LLMClient):
         text_bytes = max(0, payload_bytes - b64_bytes)
         return max(500, text_bytes // 4 + 300 + img_count * 1200)
 
-    def _sync_call(self, messages: list[dict[str, Any]]) -> AgentAction:
+    def _sync_call_actions(
+        self,
+        messages: list[dict[str, Any]],
+        max_batch: int = 6,
+    ) -> list[AgentAction]:
         req_body = build_openai_request_body(
             model=self.model,
             messages=messages,
@@ -674,7 +709,7 @@ class OpenAICompatibleLLMClient(LLMClient):
                         ts0, est0 = self._recent_token_events[-1]
                         self._recent_token_events[-1] = (ts0, max(est0, real_in))
                 msg = body["choices"][0]["message"]
-                return parse_openai_message_to_action(msg)
+                return parse_openai_message_to_actions(msg, max_batch=max_batch)
             except urllib.error.HTTPError as exc:
                 err_body = exc.read().decode("utf-8", errors="replace")[:2500]
                 if exc.code == 429 and _is_daily_quota_error(err_body):
@@ -701,8 +736,18 @@ class OpenAICompatibleLLMClient(LLMClient):
                 raise
         raise RuntimeError(f"OpenAI-compat request failed after retries: {last_err}")
 
+    def _sync_call(self, messages: list[dict[str, Any]]) -> AgentAction:
+        return self._sync_call_actions(messages, max_batch=1)[0]
+
     async def next_action(self, messages: list[dict[str, str]]) -> AgentAction:
         return await asyncio.to_thread(self._sync_call, messages)
+
+    async def next_actions(
+        self,
+        messages: list[dict[str, Any]],
+        max_batch: int = 6,
+    ) -> list[AgentAction]:
+        return await asyncio.to_thread(self._sync_call_actions, messages, max_batch)
 
 
 def build_llm_client_from_env(model_override: str | None = None) -> LLMClient:

@@ -2001,6 +2001,183 @@ def row_aware_provenance_and_fallback_bound(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 75-78 — Theorems 92-94: KV-Epoch Compaction, Batching & Pareto
+# ---------------------------------------------------------------------------
+
+def optimal_kv_compaction_epoch(
+    w_min: int = 8,
+    cache_discount_gamma: float = 0.10,
+    write_multiplier: float = 1.0,
+    delta_l: float = 1500.0,
+    compacted_delta: float = 250.0,
+    prefix_l0: float = 6000.0,
+    horizon_t: int = 60,
+) -> dict[str, float]:
+    """Theorem 92: Scale-invariant square-root optimal KV-cache compaction epoch E* & cost/hit comparison."""
+    if w_min < 1 or horizon_t < 1 or delta_l <= 0.0 or compacted_delta < 0.0 or prefix_l0 < 0.0:
+        raise ValueError("Invalid dimensions for optimal_kv_compaction_epoch")
+    if not (0.0 < cache_discount_gamma < 1.0) or write_multiplier < cache_discount_gamma:
+        raise ValueError("Require 0 < gamma < 1 and write_multiplier >= gamma")
+    alpha_miss = write_multiplier - cache_discount_gamma
+    e_star_cont = math.sqrt((2.0 * alpha_miss * float(w_min)) / cache_discount_gamma)
+    e_star = max(1, round(e_star_cont))
+
+    def _epoch_cost(e_val: float) -> float:
+        return (alpha_miss * w_min * delta_l) / e_val + 0.5 * cache_discount_gamma * (e_val - 1.0) * delta_l
+
+    cost_sliding = _epoch_cost(1.0)
+    cost_optimal = _epoch_cost(float(e_star))
+
+    # Exact episode uncached tokens under sliding (E=1) vs block-aligned epoch (E=E*)
+    def _simulate_episode_tokens(e_val: int) -> tuple[float, float, float]:
+        total_prompt = 0.0
+        total_uncached = 0.0
+        prev_cutoff = 0
+        for t in range(1, horizon_t + 1):
+            n_obs = t - 1
+            cutoff = ((max(0, n_obs - w_min)) // e_val) * e_val
+            uncompacted_obs = n_obs - cutoff
+            prompt_t = prefix_l0 + cutoff * compacted_delta + uncompacted_obs * delta_l
+            if t == 1:
+                uncached_t = prompt_t
+            elif cutoff > prev_cutoff:
+                newly_compacted = cutoff - prev_cutoff
+                uncached_t = newly_compacted * compacted_delta + uncompacted_obs * delta_l
+            else:
+                # Bit-for-bit append-only prefix: only the single new observation is uncached!
+                uncached_t = delta_l
+            total_prompt += prompt_t
+            total_uncached += min(prompt_t, uncached_t)
+            prev_cutoff = cutoff
+        hit_rate = 1.0 - (total_uncached / max(1.0, total_prompt))
+        billed = total_uncached * write_multiplier + (total_prompt - total_uncached) * cache_discount_gamma
+        return total_uncached, hit_rate, billed
+
+    u_slide, eta_slide, bill_slide = _simulate_episode_tokens(1)
+    u_opt, eta_opt, bill_opt = _simulate_episode_tokens(e_star)
+    return {
+        "e_star_continuous": e_star_cont,
+        "e_star_int": float(e_star),
+        "epoch_cost_sliding_per_turn": cost_sliding,
+        "epoch_cost_optimal_per_turn": cost_optimal,
+        "epoch_cost_reduction_factor": cost_sliding / max(1e-12, cost_optimal),
+        "episode_uncached_sliding": u_slide,
+        "episode_uncached_optimal": u_opt,
+        "uncached_reduction_pct": 100.0 * (u_slide - u_opt) / max(1.0, u_slide),
+        "episode_cache_hit_sliding": eta_slide,
+        "episode_cache_hit_optimal": eta_opt,
+        "episode_billed_sliding": bill_slide,
+        "episode_billed_optimal": bill_opt,
+        "episode_billed_savings_pct": 100.0 * (bill_slide - bill_opt) / max(1.0, bill_slide),
+        "mean_verbatim_memory_sliding": float(w_min),
+        "mean_verbatim_memory_optimal": float(w_min) + 0.5 * (e_star - 1.0),
+    }
+
+
+def batching_cliff_and_reread_savings(
+    mu_gather: float = 40.0,
+    mu_synth: float = 15.0,
+    lambda_shape: float = 220.0,
+    budget_b: float = 60.0,
+    batch_factor_k: float = 2.0,
+    dup_reads_n: int = 5,
+    doc_tokens: float = 4000.0,
+    ptr_tokens: float = 80.0,
+    s_star: float = 0.66,
+) -> dict[str, float]:
+    """Theorem 93: SHA-256 duplicate-read token savings & parallel multi-tool batching IG cliff shift."""
+    if mu_gather <= 0.0 or mu_synth < 0.0 or lambda_shape <= 0.0 or budget_b <= 0.0 or batch_factor_k < 1.0:
+        raise ValueError("Invalid parameters for batching_cliff_and_reread_savings")
+    mu_seq = mu_gather + mu_synth
+    mu_batch = (mu_gather / batch_factor_k) + mu_synth
+    cliff_shift = mu_seq - mu_batch
+    ig_seq = wald_inverse_gaussian_cliff_cdf(budget_b, mu_crit=mu_seq, lam=lambda_shape, s_star=s_star)
+    ig_batch = wald_inverse_gaussian_cliff_cdf(budget_b, mu_crit=mu_batch, lam=lambda_shape, s_star=s_star)
+    dedup_savings = max(0, dup_reads_n) * max(0.0, doc_tokens - ptr_tokens)
+    return {
+        "mu_sequential": mu_seq,
+        "mu_batched": mu_batch,
+        "cliff_shift_turns": cliff_shift,
+        "effective_speedup": mu_seq / max(1e-12, mu_batch),
+        "completion_prob_seq": ig_seq["completion_prob"],
+        "completion_prob_batch": ig_batch["completion_prob"],
+        "expected_score_seq": ig_seq["expected_score"],
+        "expected_score_batch": ig_batch["expected_score"],
+        "reread_dedup_token_savings": dedup_savings,
+    }
+
+
+def evaluate_pareto_harness_dominance(
+    w_min: int = 8,
+    cache_discount_gamma: float = 0.10,
+    mu_gather: float = 40.0,
+    mu_synth: float = 15.0,
+    budget_b: float = 60.0,
+    batch_factor_k: float = 2.0,
+    reread_rate_baseline: float = 0.095,
+    reread_suppression_eff: float = 0.80,
+    ttft_uncached_sec_per_10k: float = 1.2,
+    ttft_cached_sec_per_10k: float = 0.25,
+    decode_sec_per_turn: float = 1.8,
+) -> dict[str, float]:
+    """Theorem 94: Evaluate 5-axis multi-objective Pareto dominance of optimized vs sliding-window harness."""
+    kv = optimal_kv_compaction_epoch(
+        w_min=w_min,
+        cache_discount_gamma=cache_discount_gamma,
+        horizon_t=int(round(budget_b)),
+    )
+    bt = batching_cliff_and_reread_savings(
+        mu_gather=mu_gather,
+        mu_synth=mu_synth,
+        budget_b=budget_b,
+        batch_factor_k=batch_factor_k,
+    )
+    # Wall-clock latency approximation (turns * decode + cached/uncached prefill time)
+    t_seq = bt["mu_sequential"]
+    t_opt = bt["mu_batched"]
+    u_slide = kv["episode_uncached_sliding"]
+    c_slide = u_slide * (kv["episode_cache_hit_sliding"] / max(1e-9, 1.0 - kv["episode_cache_hit_sliding"]))
+    u_opt = kv["episode_uncached_optimal"] / bt["effective_speedup"]
+    c_opt = u_opt * (kv["episode_cache_hit_optimal"] / max(1e-9, 1.0 - kv["episode_cache_hit_optimal"]))
+
+    lat_slide = t_seq * decode_sec_per_turn + (u_slide / 10000.0) * ttft_uncached_sec_per_10k + (c_slide / 10000.0) * ttft_cached_sec_per_10k
+    lat_opt = t_opt * decode_sec_per_turn + (u_opt / 10000.0) * ttft_uncached_sec_per_10k + (c_opt / 10000.0) * ttft_cached_sec_per_10k
+
+    bill_slide = kv["episode_billed_sliding"]
+    bill_opt = kv["episode_billed_optimal"] / bt["effective_speedup"]
+    thrash_slide = reread_rate_baseline
+    thrash_opt = reread_rate_baseline * (1.0 - reread_suppression_eff)
+    timeout_slide = 1.0 - bt["completion_prob_seq"]
+    timeout_opt = 1.0 - bt["completion_prob_batch"]
+    score_slide = bt["expected_score_seq"]
+    score_opt = bt["expected_score_batch"]
+
+    strict_dom = (
+        score_opt >= score_slide - 1e-12
+        and bill_opt < bill_slide
+        and lat_opt < lat_slide
+        and thrash_opt < thrash_slide
+        and timeout_opt < timeout_slide
+    )
+    return {
+        "score_slide": score_slide,
+        "score_opt": score_opt,
+        "billed_cost_slide": bill_slide,
+        "billed_cost_opt": bill_opt,
+        "billed_cost_reduction_pct": 100.0 * (bill_slide - bill_opt) / max(1.0, bill_slide),
+        "latency_slide_sec": lat_slide,
+        "latency_opt_sec": lat_opt,
+        "latency_reduction_pct": 100.0 * (lat_slide - lat_opt) / max(1.0, lat_slide),
+        "thrash_rate_slide": thrash_slide,
+        "thrash_rate_opt": thrash_opt,
+        "timeout_risk_slide": timeout_slide,
+        "timeout_risk_opt": timeout_opt,
+        "strict_5axis_pareto_dominance": 1.0 if strict_dom else 0.0,
+    }
+
+
+
 
 
 

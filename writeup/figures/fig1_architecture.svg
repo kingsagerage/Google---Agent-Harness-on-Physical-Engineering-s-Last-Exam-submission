@@ -16,7 +16,7 @@
 
   <!-- Title -->
   <text x="600" y="36" text-anchor="middle" font-size="20.5" font-weight="700" fill="#111827" letter-spacing="-0.2">PLE-Coder Architecture: Wake–Sleep Skill Tree &amp; Budget-Aware Verification Harness</text>
-  <text x="600" y="57" text-anchor="middle" font-size="12.2" fill="#4b5563">Two-Container Protocol v1  •  30 Verified Python Leaves (b_max = 5)  •  Thm 87 BATS Control  •  Empirical-Bayes Offline Sleep</text>
+  <text x="600" y="57" text-anchor="middle" font-size="12.2" fill="#4b5563">Two-Container Protocol v1  •  30 Verified Leaves (b_max = 5)  •  Thm 87 BATS + Thm 92–94 Pareto Control  •  Empirical-Bayes Sleep</text>
 
   <!-- HARNESS CONTAINER (Left Main Box) -->
   <rect x="28" y="78" width="750" height="404" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
@@ -25,7 +25,7 @@
   <rect x="28" y="78" width="750" height="3.5" rx="2" fill="#24476e"/>
   <line x1="28" y1="112" x2="778" y2="112" stroke="#cbd5e1" stroke-width="1"/>
   <text x="46" y="100" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.3">HARNESS CONTAINER</text>
-  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  54.6% mean (82.5% peak) cache</text>
+  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  55.1% mean (82.5% peak) cache</text>
 
   <!-- Step 1: Turn-0 Bootstrap -->
   <rect x="46" y="128" width="212" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
@@ -48,14 +48,14 @@
   <text x="303" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">2</text>
   <text x="321" y="153" font-size="12.5" font-weight="700" fill="#111827">Wake Agent Loop</text>
   <g font-size="11" fill="#374151">
-    <text x="296" y="177">• Native tool_calls + JSON fallback</text>
+    <text x="296" y="177">• Native parallel tool_calls (Thm 93)</text>
     <text x="296" y="195">• Thm 87 BATS reserve trigger</text>
     <text x="296" y="213">• OOB Nyquist vision (W_img=1)</text>
-    <text x="296" y="231">• Numeric O(W) sliding compactor</text>
-    <text x="296" y="249">• Scoped provenance + loop guard</text>
+    <text x="296" y="231">• Block-epoch KV compactor (E*=12)</text>
+    <text x="296" y="249">• SHA-256 read dedup + provenance</text>
   </g>
   <line x1="294" y1="270" x2="502" y2="270" stroke="#e5e7eb" stroke-width="1"/>
-  <text x="398" y="289" text-anchor="middle" font-size="10.3" font-weight="600" fill="#24476e">Cache-safe • 62s pacer / 136s backoff</text>
+  <text x="398" y="289" text-anchor="middle" font-size="10.3" font-weight="600" fill="#24476e">5-axis Pareto • 62s pacer / 136s backoff</text>
 
   <!-- Step 4: 7-Layer Pre-Finish Gate -->
   <rect x="538" y="128" width="222" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
@@ -158,16 +158,16 @@
   <text x="50" y="525.8" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">5</text>
   <text x="68" y="526" font-size="12.5" font-weight="700" fill="#1e293b">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
-  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 81 Harbor trials (24/29 tasks = 82.8%)  →  Shaped credit assignment  →  Empirical-Bayes priors (serve.py default)  →  Kraft–MDL guardrails</text>
+  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 84 Harbor trials (24/29 tasks = 82.8%)  →  Shaped credit assignment  →  Empirical-Bayes priors (serve.py default)  →  Kraft–MDL guardrails</text>
 
   <rect x="48" y="575" width="206" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
   <text x="151" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">0.661 Verified • 11 Pos. Tasks</text>
 
   <rect x="266" y="575" width="170" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="351" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">128 / 128 Unit Tests OK</text>
+  <text x="351" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">136 / 136 Unit Tests OK</text>
 
   <rect x="448" y="575" width="202" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="549" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">91 Proved Theorems (26 docs)</text>
+  <text x="549" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">94 Proved Theorems (27 docs)</text>
 
   <rect x="662" y="575" width="236" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
   <text x="780" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#374151">kit validate &amp; Docker kit check PASS</text>

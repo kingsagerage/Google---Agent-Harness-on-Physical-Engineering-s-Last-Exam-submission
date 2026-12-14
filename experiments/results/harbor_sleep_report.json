@@ -1,5 +1,5 @@
 {
-  "total_trials": 81,
+  "total_trials": 84,
   "unique_tasks": [
     "cooling-water-flush-plan",
     "data-center-site-model",
@@ -27,22 +27,22 @@
     "wind-diaphragm-shear"
   ],
   "failure_tag_counts": {
-    "CROSS_CHANNEL_PROVENANCE_GAP": 25,
+    "CROSS_CHANNEL_PROVENANCE_GAP": 26,
     "QUOTA_OR_RUNTIME_EXIT": 18,
-    "TURN_BUDGET_SYNTHESIS_CLIFF": 11,
+    "TURN_BUDGET_SYNTHESIS_CLIFF": 12,
     "REGISTER_CITATION_FORFEIT": 3,
     "HARD_CONSTRAINT_CLIFF": 2,
     "SCHEMA_PARSEABILITY_COLLAPSE": 2
   },
   "discipline_branch_stats": {
     "domains.mechanical": {
-      "trials": 9,
-      "ok": 8,
-      "pos_score": 3,
-      "mean_score": 0.0108,
-      "mean_shaped": 0.0476,
+      "trials": 11,
+      "ok": 10,
+      "pos_score": 4,
+      "mean_score": 0.0131,
+      "mean_shaped": 0.0528,
       "max_score": 0.046512,
-      "eb_posterior_mean": 0.1299
+      "eb_posterior_mean": 0.1216
     },
     "domains.electrical": {
       "trials": 13,
@@ -54,13 +54,13 @@
       "eb_posterior_mean": 0.1752
     },
     "domains.civil": {
-      "trials": 42,
-      "ok": 33,
-      "pos_score": 25,
-      "mean_score": 0.135,
-      "mean_shaped": 0.1755,
+      "trials": 43,
+      "ok": 34,
+      "pos_score": 26,
+      "mean_score": 0.1427,
+      "mean_shaped": 0.1818,
       "max_score": 1.0,
-      "eb_posterior_mean": 0.1902
+      "eb_posterior_mean": 0.1959
     },
     "domains.structural": {
       "trials": 17,
@@ -75,13 +75,13 @@
   "sleep_distilled_guardrails": 3,
   "evolved_node_visits": {
     "domains": {
-      "visits": 81,
-      "mean_reward": 0.1276,
+      "visits": 84,
+      "mean_reward": 0.1305,
       "guardrails": 0
     },
     "domains.civil": {
-      "visits": 42,
-      "mean_reward": 0.1739,
+      "visits": 43,
+      "mean_reward": 0.1807,
       "guardrails": 0
     },
     "domains.electrical": {
@@ -90,8 +90,8 @@
       "guardrails": 0
     },
     "domains.mechanical": {
-      "visits": 9,
-      "mean_reward": 0.0476,
+      "visits": 11,
+      "mean_reward": 0.0528,
       "guardrails": 0
     },
     "domains.structural": {
@@ -100,13 +100,13 @@
       "guardrails": 0
     },
     "root": {
-      "visits": 81,
-      "mean_reward": 0.1276,
+      "visits": 84,
+      "mean_reward": 0.1305,
       "guardrails": 1
     },
     "shared": {
-      "visits": 81,
-      "mean_reward": 0.1276,
+      "visits": 84,
+      "mean_reward": 0.1305,
       "guardrails": 0
     },
     "shared.csv_schedule_auditor": {
@@ -115,8 +115,8 @@
       "guardrails": 1
     },
     "verify": {
-      "visits": 81,
-      "mean_reward": 0.1276,
+      "visits": 84,
+      "mean_reward": 0.1305,
       "guardrails": 0
     },
     "verify.register_completeness_checker": {

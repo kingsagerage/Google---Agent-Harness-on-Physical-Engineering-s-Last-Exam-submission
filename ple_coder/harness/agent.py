@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import json
 import os
 import re
@@ -13,7 +15,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from ple_coder.harness.crystallizer import TaskLocalCrystallizer, VerificationTestCase
-from ple_coder.harness.llm_client import LLMClient
+from ple_coder.harness.llm_client import AgentAction, LLMClient
 from ple_coder.harness.provenance_graph import (
     build_turn0_provenance_digest,
     probe_mcp_provenance_channels,
@@ -42,6 +44,7 @@ SKILL TREE PROTOCOL (IMPORTANT):
 - If `mcp_servers` is non-empty in the task payload, use `"provenance_search"`, the Turn-0 `mcp_tool_catalog` (or `"mcp_list_tools"` with a keyword `query`), and `"mcp_call"` to inspect the task's live project MCP servers.
 - NEVER call "finish" with a progress update, "next steps" plan, or placeholder/mock quantities — execute every required calculation, visual/MCP check, script, and file write until all deliverables are saved in the requested output path.
 - NEVER create 0-byte/stub files (`touch`), unmodified copies of `templates/*`, dummy placeholder cells (`data`, `TODO`), unpopulated template register rows, or unevaluated raw Excel formulas (`=SUM(...)` without LibreOffice recalculation, since `data_only=True` graders read them as `None`); compute and write concrete Python numeric values into every required template row and cell matching exact `.xlsx`/`.csv`/`.json` template schemas.
+- EFFICIENCY: When native tools are enabled, you may emit multiple independent read-only tool calls (e.g., reading 2-4 source files, inspecting multiple Skill Tree branches, or querying multiple MCP channels) in ONE turn; avoid re-reading unmodified files already loaded in context.
 
 Available actions:
 1. "tree_inspect": {"node_id": "<branch_or_leaf_id>"}
@@ -1288,21 +1291,39 @@ def _suggest_mcp_tools(
     return _format_compact_mcp_catalog([t for _, t in scored[:top_k]], max_tools=top_k)
 
 
+def _compute_compaction_cutoff(
+    num_obs: int,
+    keep_recent_obs: int,
+    compaction_epoch: int = 1,
+) -> int:
+    """Theorem 92: Compute block-aligned epoch compaction cutoff (immutable prefix across E-1 interior turns)."""
+    excess = max(0, num_obs - max(0, keep_recent_obs))
+    ep = max(1, int(compaction_epoch))
+    if ep <= 1:
+        return excess
+    return (excess // ep) * ep
+
+
 def _compact_messages_for_llm(
     messages: list[dict[str, Any]],
     keep_recent_obs: int = 8,
     max_old_obs_chars: int = 600,
+    compaction_epoch: int = 1,
 ) -> list[dict[str, Any]]:
-    """Theorems 30, 47 & 76: Non-destructive sliding-window numeric-preserving + ephemeral W_img=1 vision compaction.
+    """Theorems 30, 47, 76 & 92: Block-aligned KV-cache-preserving numeric compaction + ephemeral W_img=1 vision compaction.
 
     - Preserves messages[0] (system), messages[1] (initial task + Turn-0 dossier), any pinned `task.md` read,
-      and the most recent `keep_recent_obs` user text observations verbatim.
+      and the most recent uncompacted tail verbatim.
+    - Theorem 92: When `compaction_epoch = E > 1` (e.g. optimal E* = 12 for gamma=0.10, W_min=8), compacts
+      older observations ONLY at fixed epoch boundaries `cutoff = floor((n - W_min) / E) * E`, keeping the
+      prompt prefix bit-for-bit immutable across E-1 consecutive turns so provider KV caches stay >85% hot.
     - Theorem 76: Any multimodal list message containing an `image_url` that is NOT the immediately active
       latest message (`idx < len(messages) - 1`) is ALWAYS compacted into its lightweight text receipt so
       visual tokens remain O(V * T_img) rather than O(V * T * T_img).
     """
     obs_indices = [i for i in range(2, len(messages)) if messages[i].get("role") == "user"]
-    cutoff_set = set(obs_indices[:-keep_recent_obs]) if len(obs_indices) > keep_recent_obs else set()
+    cutoff_n = _compute_compaction_cutoff(len(obs_indices), keep_recent_obs, compaction_epoch)
+    cutoff_set = set(obs_indices[:cutoff_n]) if cutoff_n > 0 else set()
     last_idx = len(messages) - 1
     compacted: list[dict[str, Any]] = []
     for idx, msg in enumerate(messages):
@@ -1539,71 +1560,27 @@ class PLECoderAgent:
         is_tight_tpm = "gemma" in getattr(self.llm, "model", "").lower()
         comp_keep = 2 if is_tight_tpm else 8
         comp_max_old = 240 if is_tight_tpm else 600
+        env_epoch = os.environ.get("PLE_CODER_COMPACTION_EPOCH", "").strip()
+        if env_epoch.isdigit() and int(env_epoch) >= 1:
+            comp_epoch = int(env_epoch)
+        else:
+            # Theorem 92: Scale-invariant EOQ optimal epoch E* = sqrt(2 * 0.90 * 8 / 0.10) = 12
+            comp_epoch = 1 if is_tight_tpm else 12
+        dedup_reads = os.environ.get("PLE_CODER_DEDUP_READS", "1").strip() != "0"
+        allow_parallel_batch = os.environ.get("PLE_CODER_PARALLEL_BATCH", "1").strip() != "0"
+        file_read_history: dict[str, dict[str, Any]] = {}
+        _read_only_batch_actions = frozenset({"tree_inspect", "read_file", "provenance_search", "mcp_list_tools"})
 
-        for step_idx in range(1, self.max_steps + 1):
-            try:
-                prompt_messages = _compact_messages_for_llm(
-                    messages,
-                    keep_recent_obs=comp_keep,
-                    max_old_obs_chars=comp_max_old,
-                )
-                if is_tight_tpm:
-                    # Keep every Gemma single request strictly <= ~7,500 tokens (under 16k TPM ceiling)
-                    clipped_msgs: list[dict[str, Any]] = []
-                    for idx, m in enumerate(prompt_messages):
-                        c = m.get("content", "")
-                        lim = 4200 if idx == 1 else (3200 if idx >= len(prompt_messages) - 4 else 280)
-                        if isinstance(c, list):
-                            new_blks = []
-                            for blk in c:
-                                if isinstance(blk, dict) and blk.get("type") == "text":
-                                    t_txt = str(blk.get("text", ""))
-                                    if len(t_txt) > lim:
-                                        t_txt = t_txt[:lim] + "\n...[clipped for tight TPM]"
-                                    new_blks.append({**blk, "text": t_txt})
-                                else:
-                                    new_blks.append(blk)
-                            clipped_msgs.append({**m, "content": new_blks})
-                        else:
-                            c_str = str(c)
-                            if idx > 0 and len(c_str) > lim:
-                                c_str = c_str[:lim] + "\n...[clipped for tight TPM]"
-                            clipped_msgs.append({**m, "content": c_str})
-                    if len(clipped_msgs) > 14:
-                        clipped_msgs = clipped_msgs[:2] + clipped_msgs[-12:]
-                    prompt_messages = clipped_msgs
-                self.llm.last_usage = None
-                action = await self.llm.next_action(prompt_messages)
-                if on_usage is not None and self.llm.last_usage:
-                    await on_usage(self.llm.last_usage)
-            except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
-                obs = {
-                    "ok": False,
-                    "error": (
-                        f"Action JSON parse error ({type(exc).__name__}: {exc}). "
-                        "Respond ONLY with one valid JSON object: "
-                        '{"thought": "...", "action": "...", "args": {...}}.'
-                    ),
-                }
-                trace.steps.append(ToolStep(step_idx=step_idx, action="parse_error", ok=False))
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": json.dumps(
-                            {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
-                        ),
-                    }
-                )
-                continue
-
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": json.dumps(
-                        {"thought": action.thought, "action": action.action, "args": action.args}
-                    ),
-                }
-            )
+        async def _execute_single_action(
+            action: AgentAction,
+            step_idx: int,
+            cur_obs_idx: int,
+            cur_cutoff: int,
+        ) -> tuple[bool, str, dict[str, Any], dict[str, Any] | None]:
+            """Execute one AgentAction. Returns (is_finished, finish_summary, obs_dict, optional_image_block)."""
+            nonlocal hard_finish_blocks, soft_finish_blocks, last_deliverable_write_step, last_verify_step
+            nonlocal post_write_audit_prompted, mcp_called_count, mcp_audit_prompted
+            nonlocal cropped_visual_views, visual_zoom_audit_prompted, requested_outputs
 
             if action.action == "finish":
                 candidate_summary = str(action.args.get("summary", "Completed."))
@@ -1727,19 +1704,9 @@ class PLECoderAgent:
                         ),
                     }
                     trace.steps.append(ToolStep(step_idx=step_idx, action="finish", ok=False))
-                    messages.append(
-                        {
-                            "role": "user",
-                            "content": json.dumps(
-                                {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
-                            ),
-                        }
-                    )
-                    continue
-                summary = candidate_summary
-                status = "completed"
+                    return False, "", obs, None
                 trace.steps.append(ToolStep(step_idx=step_idx, action="finish", ok=True))
-                break
+                return True, candidate_summary, {"ok": True}, None
 
             if action.action == "tree_inspect":
                 node_id = str(action.args.get("node_id", task_registry.tree.root_id))
@@ -1761,8 +1728,9 @@ class PLECoderAgent:
                     trace.steps.append(
                         ToolStep(step_idx=step_idx, action="tree_inspect", target=node_id, ok=False)
                     )
+                return False, "", obs, None
 
-            elif action.action == "leaf_run":
+            if action.action == "leaf_run":
                 leaf_id = str(
                     action.args.get("leaf_id")
                     or action.args.get("node_id")
@@ -1781,7 +1749,6 @@ class PLECoderAgent:
                         for k, v in action.args.items()
                         if k not in ("leaf_id", "node_id", "id", "leaf", "name", "leaf_args", "args")
                     }
-                # Resolve relative file_path / root_dir arguments against task.workdir
                 for path_key in ("file_path", "root_dir"):
                     if path_key in leaf_args and isinstance(leaf_args[path_key], str):
                         raw_p = leaf_args[path_key]
@@ -1792,7 +1759,6 @@ class PLECoderAgent:
                             else:
                                 leaf_args[path_key] = str((Path(task.workdir) / p).resolve())
 
-                # Theorem 21 two-container bridge dispatch for remote task-container paths
                 res = None
                 if (
                     leaf_id == "shared.workspace_manifest"
@@ -1967,8 +1933,9 @@ class PLECoderAgent:
                         contract_error=res.contract_error,
                     )
                 )
+                return False, "", obs, None
 
-            elif action.action == "crystallize_leaf":
+            if action.action == "crystallize_leaf":
                 raw_leaf_id = str(action.args.get("leaf_id", "custom_leaf"))
                 code = str(action.args.get("code", ""))
                 try:
@@ -2029,8 +1996,9 @@ class PLECoderAgent:
                             contract_error=True,
                         )
                     )
+                return False, "", obs, None
 
-            elif action.action == "run_command":
+            if action.action == "run_command":
                 cmd = str(action.args.get("command") or "").strip()
                 if not cmd:
                     obs = {"ok": False, "error": "run_command requires a non-empty 'command' string."}
@@ -2058,19 +2026,48 @@ class PLECoderAgent:
                     except Exception as exc:
                         obs = {"ok": False, "error": f"run_command error: {exc}"}
                         trace.steps.append(ToolStep(step_idx=step_idx, action="run_command", target=cmd, ok=False))
+                return False, "", obs, None
 
-            elif action.action == "read_file":
+            if action.action == "read_file":
                 path = str(action.args.get("path", ""))
+                norm_p = path.replace("\\", "/").strip()
                 inspected_refs.append(path)
                 try:
                     raw = await bridge.read_file(path)
+                    digest = hashlib.sha256(raw).hexdigest()
+                    prev = file_read_history.get(norm_p)
+                    is_task_md = Path(path).name.lower() == "task.md"
+                    still_verbatim = prev is not None and (prev["obs_idx"] >= cur_cutoff or is_task_md)
+                    if dedup_reads and prev is not None and prev["sha256"] == digest and (still_verbatim or prev["read_count"] >= 2):
+                        prev["read_count"] += 1
+                        obs = {
+                            "ok": True,
+                            "path": path,
+                            "deduplicated_unchanged_read": True,
+                            "sha256_prefix": digest[:12],
+                            "raw_bytes": len(raw),
+                            "already_read_at_step": prev["step_idx"],
+                            "read_count": prev["read_count"],
+                            "still_verbatim_in_context": still_verbatim,
+                            "numeric_facts": prev.get("numeric_facts", [])[:12],
+                            "note": (
+                                f"File {Path(path).name} is byte-identical (SHA-256 unchanged) to step {prev['step_idx']} "
+                                "and already loaded in context; full re-extraction omitted (Theorem 93). "
+                                "Use existing context or run a targeted Python query if you need specific lines/cells."
+                            ),
+                        }
+                        trace.steps.append(ToolStep(step_idx=step_idx, action="read_file", target=path, ok=True))
+                        return False, "", obs, None
+
                     if _is_binary_bytes(raw):
                         obs = await _extract_binary_via_bridge(bridge, path, raw)
+                        body_txt = str(obs.get("content") or "")
                     else:
                         content = raw.decode("utf-8", errors="replace")
                         obs = {"ok": True, "path": path, "content": content}
+                        body_txt = content
                         # Theorem 23: dynamically harvest deliverable checklist from task.md
-                        if Path(path).name.lower() == "task.md":
+                        if is_task_md:
                             base_dir = path.rsplit("/", 1)[0] if "/" in path else ""
                             for d in _extract_requested_output_dirs(content):
                                 if d not in requested_output_dirs:
@@ -2084,16 +2081,27 @@ class PLECoderAgent:
                                 if full_f not in requested_outputs:
                                     requested_outputs.append(full_f)
                             requested_outputs = _dedupe_output_paths(requested_outputs)
+                    if dedup_reads and norm_p:
+                        prev_cnt = prev["read_count"] if (prev is not None and prev["sha256"] == digest) else 0
+                        file_read_history[norm_p] = {
+                            "sha256": digest,
+                            "step_idx": step_idx,
+                            "obs_idx": cur_obs_idx,
+                            "read_count": prev_cnt + 1,
+                            "numeric_facts": _extract_numeric_fact_lines(body_txt, max_lines=12),
+                        }
                     trace.steps.append(ToolStep(step_idx=step_idx, action="read_file", target=path, ok=True))
                 except Exception as exc:
                     obs = {"ok": False, "path": path, "error": str(exc)}
                     trace.steps.append(ToolStep(step_idx=step_idx, action="read_file", target=path, ok=False))
+                return False, "", obs, None
 
-            elif action.action == "write_file":
+            if action.action == "write_file":
                 path = str(action.args.get("path", ""))
                 content = str(action.args.get("content", ""))
                 try:
                     await bridge.write_file(path, content.encode("utf-8"))
+                    file_read_history.pop(path.replace("\\", "/").strip(), None)
                     if path.endswith(".py"):
                         trace.record_script(path, content)
                     if "/output/" in path.replace("\\", "/").lower() or path.lower().startswith("output/"):
@@ -2103,8 +2111,9 @@ class PLECoderAgent:
                 except Exception as exc:
                     obs = {"ok": False, "path": path, "error": str(exc)}
                     trace.steps.append(ToolStep(step_idx=step_idx, action="write_file", target=path, ok=False))
+                return False, "", obs, None
 
-            elif action.action == "inspect_visual":
+            if action.action == "inspect_visual":
                 v_path = str(action.args.get("path", "")).strip()
                 if v_path and not v_path.startswith("/") and not Path(v_path).is_absolute():
                     if task.workdir.startswith("/"):
@@ -2142,44 +2151,31 @@ class PLECoderAgent:
                         ),
                     }
                     trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
-                else:
-                    seen_visual_keys[vis_key] = seen_cnt + 1
-                    inspected_refs.append(v_path)
-                    vis = await _render_visual_via_bridge(
-                        bridge=bridge,
-                        path=v_path,
-                        page=v_page,
-                        crop=resolved_crop,
-                        max_dim=v_max_dim,
-                        tile=None,
-                    )
-                    if vis.get("ok") and vis.get("b64"):
-                        if vis.get("crop") is not None:
-                            cropped_visual_views += 1
-                        elif float(vis.get("downscale_factor") or 1.0) >= 1.5 and v_path not in highres_fullpage_visuals:
-                            highres_fullpage_visuals.append(v_path)
-                        b64_img = str(vis.pop("b64"))
-                        mime = str(vis.get("mime") or "image/png")
-                        trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=True))
-                        messages.append(
-                            {
-                                "role": "user",
-                                "content": [
-                                    {
-                                        "type": "text",
-                                        "text": json.dumps(
-                                            {"observation": vis, "budget": _compute_budget_status(step_idx, self.max_steps)}
-                                        ),
-                                    },
-                                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}"}},
-                                ],
-                            }
-                        )
-                        continue
-                    obs = vis
-                    trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
+                    return False, "", obs, None
+                seen_visual_keys[vis_key] = seen_cnt + 1
+                inspected_refs.append(v_path)
+                vis = await _render_visual_via_bridge(
+                    bridge=bridge,
+                    path=v_path,
+                    page=v_page,
+                    crop=resolved_crop,
+                    max_dim=v_max_dim,
+                    tile=None,
+                )
+                if vis.get("ok") and vis.get("b64"):
+                    if vis.get("crop") is not None:
+                        cropped_visual_views += 1
+                    elif float(vis.get("downscale_factor") or 1.0) >= 1.5 and v_path not in highres_fullpage_visuals:
+                        highres_fullpage_visuals.append(v_path)
+                    b64_img = str(vis.pop("b64"))
+                    mime = str(vis.get("mime") or "image/png")
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=True))
+                    img_blk = {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}"}}
+                    return False, "", vis, img_blk
+                trace.steps.append(ToolStep(step_idx=step_idx, action="inspect_visual", target=v_path, ok=False))
+                return False, "", vis, None
 
-            elif action.action == "provenance_search":
+            if action.action == "provenance_search":
                 q_term = str(action.args.get("query") or "").strip()
                 if not q_term:
                     obs = {"ok": False, "error": "provenance_search requires a non-empty 'query' string."}
@@ -2199,8 +2195,9 @@ class PLECoderAgent:
                     except Exception as exc:
                         obs = {"ok": False, "query": q_term, "error": str(exc)}
                         trace.steps.append(ToolStep(step_idx=step_idx, action="provenance_search", target=q_term[:80], ok=False))
+                return False, "", obs, None
 
-            elif action.action == "mcp_list_tools":
+            if action.action == "mcp_list_tools":
                 srv_name = str(action.args.get("server") or "").strip()
                 if not srv_name and len(mcp_clients) == 1:
                     srv_name = next(iter(mcp_clients))
@@ -2227,7 +2224,6 @@ class PLECoderAgent:
                             ]
                         else:
                             matched = all_tools
-                        # Theorem 75: Full inputSchema when narrowed to <=12 tools; compact index up to 150 tools otherwise
                         if query and len(matched) <= 12:
                             shown = matched
                         else:
@@ -2243,8 +2239,9 @@ class PLECoderAgent:
                     except Exception as exc:
                         obs = {"ok": False, "server": srv_name, "error": str(exc)}
                         trace.steps.append(ToolStep(step_idx=step_idx, action="mcp_list_tools", target=srv_name, ok=False))
+                return False, "", obs, None
 
-            elif action.action == "mcp_call":
+            if action.action == "mcp_call":
                 srv_name = str(action.args.get("server") or "").strip()
                 if not srv_name and len(mcp_clients) == 1:
                     srv_name = next(iter(mcp_clients))
@@ -2288,18 +2285,170 @@ class PLECoderAgent:
                         elif cached:
                             obs["suggested_tools"] = _suggest_mcp_tools(tool_name, cached, top_k=8)
                         trace.steps.append(ToolStep(step_idx=step_idx, action="mcp_call", target=f"{srv_name}:{tool_name}", ok=False))
+                return False, "", obs, None
 
-            else:
-                obs = {"ok": False, "error": f"Unknown action: {action.action!r}"}
-                trace.steps.append(ToolStep(step_idx=step_idx, action=action.action, ok=False))
+            obs = {"ok": False, "error": f"Unknown action: {action.action!r}"}
+            trace.steps.append(ToolStep(step_idx=step_idx, action=action.action, ok=False))
+            return False, "", obs, None
 
-            messages.append(
-                {
-                    "role": "user",
-                    "content": json.dumps(
-                        {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+        for step_idx in range(1, self.max_steps + 1):
+            cur_obs_count = sum(1 for m in messages[2:] if m.get("role") == "user")
+            cur_cutoff = _compute_compaction_cutoff(cur_obs_count, comp_keep, comp_epoch)
+            try:
+                prompt_messages = _compact_messages_for_llm(
+                    messages,
+                    keep_recent_obs=comp_keep,
+                    max_old_obs_chars=comp_max_old,
+                    compaction_epoch=comp_epoch,
+                )
+                if is_tight_tpm:
+                    # Keep every Gemma single request strictly <= ~7,500 tokens (under 16k TPM ceiling)
+                    clipped_msgs: list[dict[str, Any]] = []
+                    for idx, m in enumerate(prompt_messages):
+                        c = m.get("content", "")
+                        lim = 4200 if idx == 1 else (3200 if idx >= len(prompt_messages) - 4 else 280)
+                        if isinstance(c, list):
+                            new_blks = []
+                            for blk in c:
+                                if isinstance(blk, dict) and blk.get("type") == "text":
+                                    t_txt = str(blk.get("text", ""))
+                                    if len(t_txt) > lim:
+                                        t_txt = t_txt[:lim] + "\n...[clipped for tight TPM]"
+                                    new_blks.append({**blk, "text": t_txt})
+                                else:
+                                    new_blks.append(blk)
+                            clipped_msgs.append({**m, "content": new_blks})
+                        else:
+                            c_str = str(c)
+                            if idx > 0 and len(c_str) > lim:
+                                c_str = c_str[:lim] + "\n...[clipped for tight TPM]"
+                            clipped_msgs.append({**m, "content": c_str})
+                    if len(clipped_msgs) > 14:
+                        clipped_msgs = clipped_msgs[:2] + clipped_msgs[-12:]
+                    prompt_messages = clipped_msgs
+                self.llm.last_usage = None
+                actions = await self.llm.next_actions(
+                    prompt_messages,
+                    max_batch=(6 if allow_parallel_batch else 1),
+                )
+                if on_usage is not None and self.llm.last_usage:
+                    await on_usage(self.llm.last_usage)
+            except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
+                obs = {
+                    "ok": False,
+                    "error": (
+                        f"Action JSON parse error ({type(exc).__name__}: {exc}). "
+                        "Respond ONLY with one valid JSON object: "
+                        '{"thought": "...", "action": "...", "args": {...}}.'
                     ),
                 }
-            )
+                trace.steps.append(ToolStep(step_idx=step_idx, action="parse_error", ok=False))
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                        ),
+                    }
+                )
+                continue
+
+            if len(actions) == 1:
+                action = actions[0]
+                messages.append(
+                    {
+                        "role": "assistant",
+                        "content": json.dumps(
+                            {"thought": action.thought, "action": action.action, "args": action.args}
+                        ),
+                    }
+                )
+                is_done, done_summary, obs, img_blk = await _execute_single_action(
+                    action, step_idx, cur_obs_count, cur_cutoff
+                )
+                if is_done:
+                    summary = done_summary
+                    status = "completed"
+                    break
+                if img_blk is not None:
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(
+                                        {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                                    ),
+                                },
+                                img_blk,
+                            ],
+                        }
+                    )
+                else:
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": json.dumps(
+                                {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                            ),
+                        }
+                    )
+            else:
+                # Theorem 93(b): Native parallel multi-tool batch execution
+                messages.append(
+                    {
+                        "role": "assistant",
+                        "content": json.dumps(
+                            {
+                                "thought": actions[0].thought,
+                                "actions": [{"action": a.action, "args": a.args} for a in actions],
+                            }
+                        ),
+                    }
+                )
+                all_ro = all(a.action in _read_only_batch_actions for a in actions)
+                distinct_keys = {(a.action, json.dumps(a.args, sort_keys=True, default=str)) for a in actions}
+                if all_ro and len(distinct_keys) == len(actions):
+                    results = await asyncio.gather(
+                        *(_execute_single_action(a, step_idx, cur_obs_count, cur_cutoff) for a in actions)
+                    )
+                else:
+                    results = []
+                    for a in actions:
+                        r = await _execute_single_action(a, step_idx, cur_obs_count, cur_cutoff)
+                        results.append(r)
+                        if r[0]:
+                            break
+                batch_obs: list[dict[str, Any]] = []
+                batch_imgs: list[dict[str, Any]] = []
+                finished_in_batch = False
+                for act, (is_done, done_summary, obs, img_blk) in zip(actions, results):
+                    if is_done:
+                        summary = done_summary
+                        status = "completed"
+                        finished_in_batch = True
+                        break
+                    batch_obs.append({"action": act.action, "observation": obs})
+                    if img_blk is not None:
+                        batch_imgs.append(img_blk)
+                if finished_in_batch:
+                    break
+                payload_txt = json.dumps(
+                    {
+                        "batch_observations": batch_obs,
+                        "batch_size": len(batch_obs),
+                        "budget": _compute_budget_status(step_idx, self.max_steps),
+                    }
+                )
+                if batch_imgs:
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": [{"type": "text", "text": payload_txt}, *batch_imgs],
+                        }
+                    )
+                else:
+                    messages.append({"role": "user", "content": payload_txt})
 
         return SolveResult(status=status, summary=summary, trace=trace)
