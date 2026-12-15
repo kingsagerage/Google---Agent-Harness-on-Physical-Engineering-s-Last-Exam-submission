@@ -1,10 +1,10 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 84,
+    "total_real_harbor_trials": 88,
     "unique_dev_tasks": 24,
     "dev_task_coverage_pct": 82.8,
-    "ok_trials": 66,
-    "positive_score_trials": 43,
+    "ok_trials": 70,
+    "positive_score_trials": 47,
     "positive_score_tasks": [
       "data-hall-device-takeoff",
       "emergency-spillway-check",
@@ -84,13 +84,13 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 78,
-    "cache_hit_mean": 0.5512,
+    "cache_hit_n_trials": 82,
+    "cache_hit_mean": 0.5608,
     "cache_hit_ci95": [
-      0.5183,
-      0.5825
+      0.5283,
+      0.5929
     ],
-    "cache_hit_max": 0.8255,
+    "cache_hit_max": 0.8482,
     "theory_150tools_160turns": {
       "alpha_hist": 0.025954648245095666,
       "alpha_flat": 0.009327280184553683,
@@ -527,6 +527,34 @@
       "timeout_risk_opt": 0.05658186210517768,
       "strict_5axis_pareto_dominance": 1.0
     },
+    "theorem_95_shell_transpilation_savings": {
+      "p_avoidable_failure": 0.18,
+      "expected_wasted_turns_eliminated": 4.390243902439024,
+      "expected_prompt_tokens_saved": 96585.36585365853,
+      "expected_latency_sec_saved": 32.92682926829268,
+      "completion_prob_before": 0.41770149314689653,
+      "completion_prob_after": 0.4674958959663556,
+      "expected_score_lift": 0.03291410026366248
+    },
+    "theorem_96_pareto_observation_distillation": {
+      "mean_bytes_raw_capped92k": 11983.386994925339,
+      "mean_bytes_distilled": 7700.186864330211,
+      "mean_byte_reduction_pct": 35.74281738884803,
+      "p95_bytes_raw": 48059.43470124858,
+      "p95_bytes_distilled": 16000.0,
+      "p95_spike_reduction_pct": 66.70788972142378,
+      "tail_traceback_recall_head_only": 0.8360009343216511,
+      "tail_traceback_recall_distilled": 1.0
+    },
+    "theorem_97_6axis_pareto_dominance": {
+      "unguided_meta_discovery_prob": 0.07563025210084033,
+      "indexed_meta_discovery_prob": 0.95,
+      "expected_meta_score_gain": 0.18728999999999998,
+      "exec_fail_rate_base": 0.203,
+      "exec_fail_rate_opt": 0.068,
+      "p95_spike_reduction_pct": 66.70788972142378,
+      "strict_6axis_pareto_dominance": 1.0
+    },
     "live_ab_pairs": [
       {
         "task_id": "footing-settlement-verification",
@@ -575,14 +603,46 @@
         "billed_opt": 194766.0,
         "seconds_base": 95,
         "seconds_opt": 222
+      },
+      {
+        "task_id": "footing-settlement-verification",
+        "baseline_run": "xmodel-g31-pair-footing-settlement-verification,roof-deck-design",
+        "optimized_run": "thm95-97-pareto-g31-footing-fill",
+        "score_base": 0.2097,
+        "score_opt": 0.1774,
+        "cache_hit_base": 0.2584,
+        "cache_hit_opt": 0.8123,
+        "cache_hit_delta_pp": 55.4,
+        "uncached_base": 238790,
+        "uncached_opt": 133487,
+        "billed_base": 247110.3,
+        "billed_opt": 191255.7,
+        "seconds_base": 315,
+        "seconds_opt": 194
+      },
+      {
+        "task_id": "fill-compaction-acceptance",
+        "baseline_run": "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance",
+        "optimized_run": "thm95-97-pareto-g31-footing-fill",
+        "score_base": 0.1019,
+        "score_opt": 0.0278,
+        "cache_hit_base": 0.6624,
+        "cache_hit_opt": 0.8482,
+        "cache_hit_delta_pp": 18.6,
+        "uncached_base": 156055,
+        "uncached_opt": 59839,
+        "billed_base": 186674.2,
+        "billed_opt": 93274.5,
+        "seconds_base": 90,
+        "seconds_opt": 97
       }
     ],
-    "live_ab_mean_cache_hit_lift_pp": 16.3,
-    "live_ab_cache_win_count": 3
+    "live_ab_mean_cache_hit_lift_pp": 24.6,
+    "live_ab_cache_win_count": 5
   },
   "judge_calibration_audit": {
-    "positive_rubric_trials_audited": 30,
-    "verbatim_quoted_trials": 28,
+    "positive_rubric_trials_audited": 34,
+    "verbatim_quoted_trials": 31,
     "unquoted_bare_filename_anomalies": [
       {
         "run": "latest-footing-settlement-verification,data-center-site-model",
@@ -596,6 +656,13 @@
         "task": "footing-settlement-verification",
         "reported_score": 1.0,
         "passed_criteria": "17/17",
+        "quoted_evidence_count": 0
+      },
+      {
+        "run": "thm95-97-pareto-g31-footing-fill",
+        "task": "footing-settlement-verification",
+        "reported_score": 0.1774,
+        "passed_criteria": "8/17",
         "quoted_evidence_count": 0
       }
     ],
@@ -2248,6 +2315,102 @@
         "TURN_BUDGET_SYNTHESIS_CLIFF"
       ],
       "discipline": "domains.mechanical"
+    },
+    {
+      "run_name": "thm95-97-bingrd-g31-footing-fill",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.145161,
+      "shaped_reward": 0.221613,
+      "status": "ok",
+      "seconds": 86,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 488713,
+      "cache_tokens": 389903,
+      "cache_rate": 0.7978,
+      "output_tokens": 2718,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm95-97-bingrd-g31-footing-fill",
+      "task_id": "fill-compaction-acceptance",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.018519,
+      "shaped_reward": 0.132963,
+      "status": "ok",
+      "seconds": 105,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 398980,
+      "cache_tokens": 214058,
+      "cache_rate": 0.5365,
+      "output_tokens": 3786,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm95-97-pareto-g31-footing-fill",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.177419,
+      "shaped_reward": 0.244193,
+      "status": "ok",
+      "seconds": 194,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 711174,
+      "cache_tokens": 577653,
+      "cache_rate": 0.8123,
+      "output_tokens": 2057,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm95-97-pareto-g31-footing-fill",
+      "task_id": "fill-compaction-acceptance",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.027778,
+      "shaped_reward": 0.139445,
+      "status": "ok",
+      "seconds": 97,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 394194,
+      "cache_tokens": 334356,
+      "cache_rate": 0.8482,
+      "output_tokens": 3686,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
     },
     {
       "run_name": "tree-ablation-notree-roof-deck-design,lv-cable-sizing",

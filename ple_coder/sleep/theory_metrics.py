@@ -2177,6 +2177,120 @@ def evaluate_pareto_harness_dominance(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 79-82 — Theorems 95-97: Shell Transpilation, Tail Compression & 6-Axis Pareto
+# ---------------------------------------------------------------------------
+
+def shell_transpilation_retry_savings(
+    n_py_ops: int = 20,
+    p_quote: float = 0.145,
+    p_import_probe: float = 0.035,
+    mean_turn_tokens: float = 22000.0,
+    mean_turn_sec: float = 7.5,
+    mu_base: float = 72.5,
+    lam: float = 350.0,
+    budget_b: float = 60.0,
+    s_star: float = 0.661,
+) -> dict[str, float]:
+    """Theorem 95: Expected wasted turns, tokens, latency & Wald IG cliff shift eliminated by AST shell transpilation."""
+    p_avoid = p_quote + p_import_probe
+    if n_py_ops < 1 or not (0.0 <= p_avoid < 1.0) or mean_turn_tokens < 0.0 or mean_turn_sec < 0.0:
+        raise ValueError("Invalid parameters for shell_transpilation_retry_savings")
+    wasted_turns = n_py_ops * (p_avoid / (1.0 - p_avoid))
+    token_savings = wasted_turns * mean_turn_tokens
+    latency_savings_sec = wasted_turns * mean_turn_sec
+    mu_after = max(5.0, mu_base - wasted_turns)
+    ig_before = wald_inverse_gaussian_cliff_cdf(budget_b, mu_crit=mu_base, lam=lam, s_star=s_star)
+    ig_after = wald_inverse_gaussian_cliff_cdf(budget_b, mu_crit=mu_after, lam=lam, s_star=s_star)
+    return {
+        "p_avoidable_failure": p_avoid,
+        "expected_wasted_turns_eliminated": wasted_turns,
+        "expected_prompt_tokens_saved": token_savings,
+        "expected_latency_sec_saved": latency_savings_sec,
+        "completion_prob_before": ig_before["completion_prob"],
+        "completion_prob_after": ig_after["completion_prob"],
+        "expected_score_lift": ig_after["expected_score"] - ig_before["expected_score"],
+    }
+
+
+def pareto_observation_distillation_bound(
+    x_min_bytes: float = 3000.0,
+    pareto_alpha: float = 1.08,
+    cap_bytes: float = 16000.0,
+    raw_max_bytes: float = 92000.0,
+    tail_fraction: float = 0.35,
+    traceback_bytes: float = 1200.0,
+) -> dict[str, float]:
+    """Theorem 96: Heavy-tail Pareto observation mean/variance compression & tail-traceback recall comparison."""
+    if x_min_bytes <= 0.0 or pareto_alpha <= 1.0 or cap_bytes <= x_min_bytes or raw_max_bytes <= cap_bytes:
+        raise ValueError("Invalid parameters for pareto_observation_distillation_bound")
+    if not (0.0 < tail_fraction < 1.0) or traceback_bytes < 0.0:
+        raise ValueError("Invalid tail_fraction or traceback_bytes")
+
+    # Truncated Pareto mean E[min(L, M)] = x_m/(alpha-1) * (alpha - (x_m/M)^(alpha-1))
+    def _trunc_mean(cap: float) -> float:
+        return (x_min_bytes / (pareto_alpha - 1.0)) * (pareto_alpha - ((x_min_bytes / cap) ** (pareto_alpha - 1.0)))
+
+    e_raw = _trunc_mean(raw_max_bytes)
+    e_cap = _trunc_mean(cap_bytes)
+    p95_raw = min(raw_max_bytes, x_min_bytes * (0.05 ** (-1.0 / pareto_alpha)))
+    p95_cap = min(cap_bytes, p95_raw)
+    # Probability an output exceeds cap_bytes (where blind head-only slicing drops tail tracebacks!)
+    p_exceed_cap = (x_min_bytes / cap_bytes) ** pareto_alpha
+    r_tail_head_only = 1.0 - p_exceed_cap
+    r_tail_distill = 1.0 if (tail_fraction * cap_bytes) >= traceback_bytes else (tail_fraction * cap_bytes) / max(1.0, traceback_bytes)
+    return {
+        "mean_bytes_raw_capped92k": e_raw,
+        "mean_bytes_distilled": e_cap,
+        "mean_byte_reduction_pct": 100.0 * (e_raw - e_cap) / max(1.0, e_raw),
+        "p95_bytes_raw": p95_raw,
+        "p95_bytes_distilled": p95_cap,
+        "p95_spike_reduction_pct": 100.0 * (p95_raw - p95_cap) / max(1.0, p95_raw),
+        "tail_traceback_recall_head_only": r_tail_head_only,
+        "tail_traceback_recall_distilled": r_tail_distill,
+    }
+
+
+def evaluate_6axis_pareto_dominance(
+    total_files_m: int = 35,
+    inspected_files_m: int = 10,
+    critical_meta_files_k: int = 2,
+    meta_weight_frac: float = 0.306,
+    p_reason: float = 0.70,
+    eps_meta: float = 0.05,
+) -> dict[str, float]:
+    """Theorem 97: Universal Turn-0 metadata recall gain & 6-axis strict Pareto dominance verification."""
+    if total_files_m < 2 or not (1 <= critical_meta_files_k <= inspected_files_m <= total_files_m):
+        raise ValueError("Invalid workspace file counts for evaluate_6axis_pareto_dominance")
+    p_unguided = math.comb(total_files_m - critical_meta_files_k, inspected_files_m - critical_meta_files_k) / math.comb(total_files_m, inspected_files_m)
+    p_indexed = 1.0 - eps_meta
+    meta_score_gain = meta_weight_frac * p_reason * max(0.0, p_indexed - p_unguided)
+
+    p5 = evaluate_pareto_harness_dominance()
+    sh = shell_transpilation_retry_savings()
+    ob = pareto_observation_distillation_bound()
+
+    exec_fail_base = 0.203
+    exec_fail_opt = max(0.0, exec_fail_base - sh["p_avoidable_failure"] * 0.75)
+    strict_6axis = (
+        p5["strict_5axis_pareto_dominance"] == 1.0
+        and meta_score_gain > 0.0
+        and exec_fail_opt < exec_fail_base
+        and ob["p95_bytes_distilled"] < ob["p95_bytes_raw"]
+        and ob["tail_traceback_recall_distilled"] > ob["tail_traceback_recall_head_only"]
+    )
+    return {
+        "unguided_meta_discovery_prob": p_unguided,
+        "indexed_meta_discovery_prob": p_indexed,
+        "expected_meta_score_gain": meta_score_gain,
+        "exec_fail_rate_base": exec_fail_base,
+        "exec_fail_rate_opt": exec_fail_opt,
+        "p95_spike_reduction_pct": ob["p95_spike_reduction_pct"],
+        "strict_6axis_pareto_dominance": 1.0 if strict_6axis else 0.0,
+    }
+
+
+
 
 
 

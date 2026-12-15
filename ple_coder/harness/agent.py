@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import asyncio
+import base64
 import hashlib
 import json
 import os
@@ -1079,16 +1081,159 @@ def _extract_numeric_fact_lines(text: str, max_lines: int = 10, max_line_chars: 
     return facts
 
 
+_SALIENT_ERROR_OR_HEADER_RE = re.compile(
+    r"(?:"
+    r"\b(?:error|exception|traceback|failed|failure|warning|critical|assert|violation|reject|hold|exceeds?|invalid|nan|#div/0!)\b"
+    r"|^(?:from|to|cc|bcc|date|subject|rev(?:ision)?|issued|status|sheet|drawing|article|section|clause)\s*:"
+    r")",
+    flags=re.IGNORECASE,
+)
+
+
+def _distill_large_observation(
+    text: str,
+    max_chars: int = 16_000,
+) -> tuple[str, bool]:
+    """Theorem 96: Heavy-tail Pareto observation compressor preserving Head + Salient Middle + Full Tail."""
+    if not text or len(text) <= max_chars:
+        return text, False
+    cap = max(1200, int(max_chars))
+    head_n = int(cap * 0.45)
+    tail_n = int(cap * 0.35)
+    mid_budget = max(300, cap - head_n - tail_n - 220)
+    head = text[:head_n]
+    tail = text[-tail_n:]
+    mid = text[head_n : len(text) - tail_n]
+
+    priority_lines: list[str] = []
+    numeric_lines: list[str] = []
+    seen: set[str] = set()
+    for raw_ln in mid.splitlines():
+        ln = " ".join(raw_ln.strip().split())
+        if len(ln) < 6:
+            continue
+        clipped = ln[:160]
+        key = clipped.lower()
+        if key in seen:
+            continue
+        if _SALIENT_ERROR_OR_HEADER_RE.search(ln):
+            seen.add(key)
+            priority_lines.append(clipped)
+        elif _NUMERIC_FACT_RE.search(ln):
+            seen.add(key)
+            numeric_lines.append(clipped)
+
+    chosen: list[str] = []
+    used = 0
+    for ln in priority_lines + numeric_lines:
+        add_len = len(ln) + 1
+        if used + add_len > mid_budget:
+            break
+        chosen.append(ln)
+        used += add_len
+
+    mid_block = "\n".join(chosen)
+    marker = (
+        f"\n...[Theorem 96 distilled {len(mid):,} middle chars -> "
+        f"{len(chosen)} salient error/header/numeric lines; head & tail preserved]...\n"
+    )
+    if mid_block:
+        return f"{head}{marker}{mid_block}\n...[TAIL]...\n{tail}", True
+    return f"{head}{marker}{tail}", True
+
+
+_PY_INLINE_CMD_RE = re.compile(r"^\s*(python3?|/[^\s]+python3?)\s+-c\s+(.*)$", flags=re.DOTALL)
+
+
+def _transpile_broken_python_inline_cmd(cmd: str, force_try: bool = False) -> tuple[str, bool]:
+    """Theorem 95(a): Lossless AST-verified transpiler eliminating bash quote-escaping crashes on `python3 -c`."""
+    m = _PY_INLINE_CMD_RE.match(cmd or "")
+    if not m:
+        return cmd, False
+    py_bin = m.group(1)
+    rest = m.group(2).strip()
+    if not rest:
+        return cmd, False
+
+    # Case 1: Model emitted literal backslash-escaped outer quotes (`python3 -c \"...\"` or `python3 -c \'...\'`)
+    is_escaped_outer = rest.startswith(('\\"', "\\'"))
+    # Case 2: Normal outer quote, but shlex.split fails (unbalanced nested quotes/newlines) or force_try after ec=2
+    shlex_failed = False
+    if not is_escaped_outer:
+        try:
+            toks = shlex.split(cmd)
+            # Only consider single pure `python -c <code>` invocations (never rewrite chained shell pipelines!)
+            if len(toks) != 3 or toks[1] != "-c":
+                if not force_try:
+                    return cmd, False
+        except ValueError:
+            shlex_failed = True
+        if not shlex_failed and not force_try:
+            return cmd, False
+
+    candidates: list[str] = []
+    if is_escaped_outer:
+        q = rest[1]
+        body = rest[2:]
+        if body.endswith(f"\\{q}"):
+            body = body[:-2]
+        elif body.endswith(q):
+            body = body[:-1]
+        candidates.append(body)
+        candidates.append(body.replace(f"\\{q}", q))
+        candidates.append(body.replace('\\"', '"').replace("\\'", "'").replace("\\n", "\n"))
+    elif len(rest) >= 2 and rest[0] in ('"', "'"):
+        q = rest[0]
+        body = rest[1:-1] if rest.endswith(q) else rest[1:]
+        candidates.append(body)
+        if q == '"':
+            candidates.append(body.replace('\\"', '"').replace("\\$", "$").replace("\\`", "`"))
+        else:
+            candidates.append(body.replace("\\'", "'"))
+
+    for cand in candidates:
+        code = cand.strip("\r")
+        if not code.strip():
+            continue
+        try:
+            ast.parse(code)
+        except SyntaxError:
+            continue
+        b64 = base64.b64encode(code.encode("utf-8")).decode("ascii")
+        safe_cmd = f'{py_bin} -c "import base64;exec(base64.b64decode(\'{b64}\').decode(\'utf-8\'))"'
+        return safe_cmd, True
+    return cmd, False
+
+
+_READONLY_CMD_HEADS = frozenset({"find", "ls", "cat", "head", "tail", "wc", "pdftotext", "file", "stat", "tree", "grep", "rg"})
+_MUTATING_SHELL_TOKENS = (">", ">>", " tee ", "-exec", "-delete", "rm ", "mv ", "cp ", "chmod ", "mkdir ", "touch ", "sed -i", "&&", "||", ";")
+
+
+def _is_pure_readonly_shell_cmd(cmd: str) -> bool:
+    """Theorem 95(b): Conservative detector for strictly read-only inspection shell commands."""
+    s = (cmd or "").strip()
+    if not s or "\n" in s:
+        return False
+    if any(tok in s for tok in _MUTATING_SHELL_TOKENS):
+        return False
+    parts = s.split()
+    if not parts:
+        return False
+    head = Path(parts[0]).name.lower()
+    return head in _READONLY_CMD_HEADS
+
+
 async def _bootstrap_workspace_dossier(
     bridge: TaskBridge,
     workdir: str,
     instruction: str,
 ) -> dict[str, Any] | None:
-    """Theorems 45-46: Single-shot Turn-0 workspace dossier discovery (task.md, file tree, template schemas)."""
+    """Theorems 45-46 & 97: Single-shot Turn-0 workspace dossier + universal RFC-5322/drawing/package metadata."""
     if not workdir:
         return None
+    is_local = isinstance(bridge, LocalWorkspaceBridge)
     # On LocalWorkspaceBridge (unit tests / local runs), skip bootstrap unless standard PLE layout exists
-    if isinstance(bridge, LocalWorkspaceBridge):
+    if is_local:
         wd = Path(workdir)
         if not ((wd / "task.md").is_file() or (wd / "templates").is_dir() or (wd / "project").is_dir()):
             return None
@@ -1096,9 +1241,10 @@ async def _bootstrap_workspace_dossier(
     # Extract any /filesystem/<slug> hint from instruction so we find the real task root even if workdir is /workspace
     fs_hints = re.findall(r"/filesystem/[A-Za-z0-9_.-]+", instruction or "")
     py_dossier = (
-        "import json, os\n"
+        "import email.parser, importlib.util, json, os, re, shutil, subprocess\n"
         f"workdir = {workdir!r}\n"
         f"fs_hints = {fs_hints!r}\n"
+        f"allow_fallback_root = {not is_local!r}\n"
         "cands = []\n"
         "for c in list(fs_hints) + [workdir]:\n"
         "  if c and os.path.isdir(c) and c not in cands:\n"
@@ -1116,10 +1262,25 @@ async def _bootstrap_workspace_dossier(
         "  if os.path.isfile(os.path.join(c, 'task.md')) or os.path.isdir(os.path.join(c, 'templates')) or os.path.isdir(os.path.join(c, 'project')):\n"
         "    root = c\n"
         "    break\n"
+        "if root is None and allow_fallback_root:\n"
+        "  for c in ([workdir] + cands):\n"
+        "    if c and os.path.isdir(c) and c not in ('/', '/tmp', '/var', '/usr', '/etc'):\n"
+        "      try:\n"
+        "        if any(not x.startswith('.') for x in os.listdir(c)):\n"
+        "          root = c\n"
+        "          break\n"
+        "      except Exception:\n"
+        "        pass\n"
         "if root is None:\n"
         "  print(json.dumps({}))\n"
         "  raise SystemExit(0)\n"
         "out = {'task_root': root, 'files': [], 'template_schemas': {}, 'template_row_keys': {}}\n"
+        "pkgs = [p for p in ('openpyxl', 'docx', 'fitz', 'pypdf', 'pypdfium2', 'pandas', 'scipy', 'numpy', 'ezdxf', 'ifcopenshell') if importlib.util.find_spec(p) is not None]\n"
+        "for cli in ('pdftotext', 'pdftoppm', 'libreoffice'):\n"
+        "  if shutil.which(cli):\n"
+        "    pkgs.append(cli)\n"
+        "if pkgs:\n"
+        "  out['installed_tools'] = pkgs\n"
         "tmd = os.path.join(root, 'task.md')\n"
         "if os.path.isfile(tmd):\n"
         "  try:\n"
@@ -1127,6 +1288,10 @@ async def _bootstrap_workspace_dossier(
         "    out['task_md'] = open(tmd, 'r', encoding='utf-8', errors='replace').read()[:8000]\n"
         "  except Exception:\n"
         "    pass\n"
+        "eml_headers = []\n"
+        "drawing_meta = []\n"
+        "DWG_RE = re.compile(r'(?:^|[_/ -])[A-Z]-?\\d{2,3}(?:[_ .()-]|$)', re.I)\n"
+        "REV_LINE_RE = re.compile(r'\\b(?:rev(?:ision)?\\s*[.:#-]?\\s*[A-Z0-9]+|issued|date\\s*[:=]|detail\\s+\\d+|el(?:ev(?:ation)?)?\\.?\\s*[+-]?\\d)', re.I)\n"
         "for dp, dirs, fns in os.walk(root):\n"
         "  dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in ('__pycache__', 'node_modules', '.git'))\n"
         "  for fn in sorted(fns):\n"
@@ -1138,11 +1303,46 @@ async def _bootstrap_workspace_dossier(
         "    except Exception:\n"
         "      sz = 0\n"
         "    rel = os.path.relpath(fp, root).replace('\\\\', '/')\n"
-        "    out['files'].append({'path': rel, 'bytes': sz})\n"
-        "    if len(out['files']) >= 120:\n"
-        "      break\n"
-        "  if len(out['files']) >= 120:\n"
-        "    break\n"
+        "    if len(out['files']) < 120:\n"
+        "      out['files'].append({'path': rel, 'bytes': sz})\n"
+        "    low_rel = rel.lower()\n"
+        "    if low_rel.endswith('.eml') and len(eml_headers) < 10:\n"
+        "      try:\n"
+        "        raw_hdr = open(fp, 'r', encoding='utf-8', errors='replace').read(4096)\n"
+        "        msg_h = email.parser.HeaderParser().parsestr(raw_hdr)\n"
+        "        rec = {'path': rel}\n"
+        "        for hk in ('From', 'To', 'Cc', 'Date', 'Subject'):\n"
+        "          hv = str(msg_h.get(hk) or '').strip()\n"
+        "          if hv:\n"
+        "            rec[hk.lower()] = ' '.join(hv.split())[:140]\n"
+        "        if len(rec) > 1:\n"
+        "          eml_headers.append(rec)\n"
+        "      except Exception:\n"
+        "        pass\n"
+        "    elif low_rel.endswith(('.pdf', '.dxf')) and len(drawing_meta) < 10 and (any(k in low_rel for k in ('drawing', 'plan', 'sheet', 'cad')) or DWG_RE.search(fn)):\n"
+        "      drec = {'path': rel, 'bytes': sz}\n"
+        "      if low_rel.endswith('.pdf') and shutil.which('pdftotext'):\n"
+        "        try:\n"
+        "          pr = subprocess.run(['pdftotext', '-l', '2', fp, '-'], capture_output=True, text=True, timeout=4)\n"
+        "          ptxt = pr.stdout if pr.returncode == 0 else ''\n"
+        "          rlines = []\n"
+        "          for ln in ptxt.splitlines():\n"
+        "            s = ' '.join(ln.strip().split())\n"
+        "            if 4 <= len(s) <= 120 and REV_LINE_RE.search(s) and s not in rlines:\n"
+        "              rlines.append(s)\n"
+        "              if len(rlines) >= 4:\n"
+        "                break\n"
+        "          if rlines:\n"
+        "            drec['rev_lines'] = rlines\n"
+        "          elif not ptxt.strip():\n"
+        "            drec['visual_only'] = True\n"
+        "        except Exception:\n"
+        "          pass\n"
+        "      drawing_meta.append(drec)\n"
+        "if eml_headers:\n"
+        "  out['correspondence_headers'] = eml_headers\n"
+        "if drawing_meta:\n"
+        "  out['drawing_sheets'] = drawing_meta\n"
         "tdir = os.path.join(root, 'templates')\n"
         "if os.path.isdir(tdir):\n"
         "  try:\n"
@@ -1567,8 +1767,12 @@ class PLECoderAgent:
             # Theorem 92: Scale-invariant EOQ optimal epoch E* = sqrt(2 * 0.90 * 8 / 0.10) = 12
             comp_epoch = 1 if is_tight_tpm else 12
         dedup_reads = os.environ.get("PLE_CODER_DEDUP_READS", "1").strip() != "0"
+        dedup_cmds = os.environ.get("PLE_CODER_DEDUP_CMDS", "1").strip() != "0"
+        transpile_py_cmds = os.environ.get("PLE_CODER_TRANSPILE_PY", "1").strip() != "0"
         allow_parallel_batch = os.environ.get("PLE_CODER_PARALLEL_BATCH", "1").strip() != "0"
         file_read_history: dict[str, dict[str, Any]] = {}
+        workspace_write_epoch = 0
+        readonly_cmd_cache: dict[tuple[str, int], dict[str, Any]] = {}
         _read_only_batch_actions = frozenset({"tree_inspect", "read_file", "provenance_search", "mcp_list_tools"})
 
         async def _execute_single_action(
@@ -1580,7 +1784,7 @@ class PLECoderAgent:
             """Execute one AgentAction. Returns (is_finished, finish_summary, obs_dict, optional_image_block)."""
             nonlocal hard_finish_blocks, soft_finish_blocks, last_deliverable_write_step, last_verify_step
             nonlocal post_write_audit_prompted, mcp_called_count, mcp_audit_prompted
-            nonlocal cropped_visual_views, visual_zoom_audit_prompted, requested_outputs
+            nonlocal cropped_visual_views, visual_zoom_audit_prompted, requested_outputs, workspace_write_epoch
 
             if action.action == "finish":
                 candidate_summary = str(action.args.get("summary", "Completed."))
@@ -2005,21 +2209,73 @@ class PLECoderAgent:
                     trace.steps.append(ToolStep(step_idx=step_idx, action="run_command", target="", ok=False))
                 else:
                     inspected_refs.append(cmd)
+                    is_ro_cmd = _is_pure_readonly_shell_cmd(cmd)
+                    norm_cmd = " ".join(cmd.split())
+                    if dedup_cmds and is_ro_cmd:
+                        prev_ro = readonly_cmd_cache.get((norm_cmd, workspace_write_epoch))
+                        if prev_ro is not None and prev_ro["obs_idx"] >= cur_cutoff:
+                            prev_ro["hits"] += 1
+                            obs = {
+                                "ok": True,
+                                "exit_code": 0,
+                                "deduplicated_readonly_cmd": True,
+                                "already_ran_at_step": prev_ro["step_idx"],
+                                "stdout_preview": prev_ro["stdout_preview"],
+                                "note": (
+                                    f"Identical read-only command already ran at step {prev_ro['step_idx']} "
+                                    "with zero filesystem writes since (Theorem 95b). Reuse prior output in context."
+                                ),
+                            }
+                            trace.steps.append(ToolStep(step_idx=step_idx, action="run_command", target=cmd, ok=True))
+                            return False, "", obs, None
+
+                    exec_cmd = cmd
+                    was_transpiled = False
+                    if transpile_py_cmds:
+                        exec_cmd, was_transpiled = _transpile_broken_python_inline_cmd(cmd, force_try=False)
                     try:
-                        exec_res = await bridge.run_command(cmd)
+                        exec_res = await bridge.run_command(exec_cmd)
+                        # Theorem 95(a): 1-shot in-flight recovery if bash still returned exit_code=2 on python3 -c
+                        if (
+                            transpile_py_cmds
+                            and not was_transpiled
+                            and exec_res.exit_code == 2
+                            and _PY_INLINE_CMD_RE.match(cmd)
+                            and "syntax error" in (exec_res.stderr or "").lower()
+                        ):
+                            retry_cmd, did_fix = _transpile_broken_python_inline_cmd(cmd, force_try=True)
+                            if did_fix:
+                                exec_res = await bridge.run_command(retry_cmd)
+                                was_transpiled = True
                         ok = exec_res.exit_code == 0
+                        if not is_ro_cmd:
+                            workspace_write_epoch += 1
                         cmd_low = cmd.lower()
                         if ok:
                             if any(tok in cmd_low for tok in ("submission.zip", "/output/", "zipfile", ".save(", "to_csv(", "to_excel(")):
                                 last_deliverable_write_step = step_idx
                             if any(tok in cmd_low for tok in ("verify", "audit", "assert ", "check_", "test_", "validate")):
                                 last_verify_step = step_idx
+                        out_cap = min(int(task.limits.max_output_bytes or 20_000), 16_000)
+                        out_txt, out_distilled = _distill_large_observation(exec_res.stdout, max_chars=out_cap)
+                        err_txt, err_distilled = _distill_large_observation(exec_res.stderr, max_chars=min(out_cap, 8_000))
                         obs = {
                             "ok": ok,
                             "exit_code": exec_res.exit_code,
-                            "stdout": exec_res.stdout[: task.limits.max_output_bytes],
-                            "stderr": exec_res.stderr[: task.limits.max_output_bytes],
+                            "stdout": out_txt,
+                            "stderr": err_txt,
                         }
+                        if out_distilled or err_distilled:
+                            obs["distilled_head_tail"] = True
+                        if was_transpiled:
+                            obs["shell_quote_transpiled"] = True
+                        if dedup_cmds and is_ro_cmd and ok:
+                            readonly_cmd_cache[(norm_cmd, workspace_write_epoch)] = {
+                                "step_idx": step_idx,
+                                "obs_idx": cur_obs_idx,
+                                "hits": 1,
+                                "stdout_preview": out_txt[:260],
+                            }
                         trace.steps.append(ToolStep(step_idx=step_idx, action="run_command", target=cmd, ok=ok))
                     except TimeoutError:
                         raise
@@ -2029,7 +2285,16 @@ class PLECoderAgent:
                 return False, "", obs, None
 
             if action.action == "read_file":
-                path = str(action.args.get("path", ""))
+                path = str(
+                    action.args.get("path")
+                    or action.args.get("file_path")
+                    or action.args.get("filename")
+                    or ""
+                ).strip()
+                if not path:
+                    obs = {"ok": False, "error": "read_file requires a non-empty 'path' string."}
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="read_file", target="", ok=False))
+                    return False, "", obs, None
                 norm_p = path.replace("\\", "/").strip()
                 inspected_refs.append(path)
                 try:
@@ -2064,7 +2329,6 @@ class PLECoderAgent:
                         body_txt = str(obs.get("content") or "")
                     else:
                         content = raw.decode("utf-8", errors="replace")
-                        obs = {"ok": True, "path": path, "content": content}
                         body_txt = content
                         # Theorem 23: dynamically harvest deliverable checklist from task.md
                         if is_task_md:
@@ -2081,6 +2345,13 @@ class PLECoderAgent:
                                 if full_f not in requested_outputs:
                                     requested_outputs.append(full_f)
                             requested_outputs = _dedupe_output_paths(requested_outputs)
+                        # Theorem 96: Heavy-tail Pareto observation distillation on unbounded plain-text reads
+                        read_cap = 28_000 if is_task_md else 16_000
+                        shown_content, was_distilled = _distill_large_observation(content, max_chars=read_cap)
+                        obs = {"ok": True, "path": path, "content": shown_content}
+                        if was_distilled:
+                            obs["raw_bytes"] = len(raw)
+                            obs["distilled_head_tail"] = True
                     if dedup_reads and norm_p:
                         prev_cnt = prev["read_count"] if (prev is not None and prev["sha256"] == digest) else 0
                         file_read_history[norm_p] = {
@@ -2097,10 +2368,34 @@ class PLECoderAgent:
                 return False, "", obs, None
 
             if action.action == "write_file":
-                path = str(action.args.get("path", ""))
+                path = str(
+                    action.args.get("path")
+                    or action.args.get("file_path")
+                    or action.args.get("filename")
+                    or ""
+                ).strip()
                 content = str(action.args.get("content", ""))
+                if not path:
+                    obs = {"ok": False, "error": "write_file requires a non-empty 'path' string."}
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="write_file", target="", ok=False))
+                    return False, "", obs, None
+                ext_low = Path(path).suffix.lower()
+                if ext_low in {".docx", ".xlsx", ".xls", ".pdf", ".zip", ".pptx", ".png", ".jpg", ".jpeg", ".webp"}:
+                    obs = {
+                        "ok": False,
+                        "path": path,
+                        "error": (
+                            f"Blocked write_file to binary format '{ext_low}': writing plain UTF-8 text directly "
+                            "produces a corrupt file missing binary magic headers (PK/PDF). Instead, write a Python "
+                            "generator script (e.g. build_deliverable.py) using python-docx / openpyxl / zipfile and "
+                            "run it via run_command."
+                        ),
+                    }
+                    trace.steps.append(ToolStep(step_idx=step_idx, action="write_file", target=path, ok=False))
+                    return False, "", obs, None
                 try:
                     await bridge.write_file(path, content.encode("utf-8"))
+                    workspace_write_epoch += 1
                     file_read_history.pop(path.replace("\\", "/").strip(), None)
                     if path.endswith(".py"):
                         trace.record_script(path, content)

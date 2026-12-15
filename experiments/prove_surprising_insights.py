@@ -29,13 +29,16 @@ from ple_coder.sleep.theory_metrics import (
     budget_aware_reserve_horizon_control,
     correlated_feasibility_collapse_beta_binomial,
     cross_channel_provenance_complexity,
+    evaluate_6axis_pareto_dominance,
     evaluate_pareto_harness_dominance,
     iterative_constraint_repair_convergence,
     multihop_snippet_closure_bound,
     multiplicative_feasibility_collapse,
     optimal_kv_compaction_epoch,
+    pareto_observation_distillation_bound,
     renewal_horizon_synthesis_cliff,
     row_aware_provenance_and_fallback_bound,
+    shell_transpilation_retry_savings,
     skill_shadowing_tree_vs_flat,
     subgaussian_turn0_context_dilution,
     turn0_context_dilution_tax,
@@ -447,7 +450,7 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         b = m["inferred_budget"]
         if m["task_id"] == "footing-settlement-verification" and "3.5-flash-lite" in m["model"]:
             # Keep baseline budget curve controlled (same harness without flat-dump sabotage, Thm 85 graph, or Thm 87 BATS)
-            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2", "thm87-bats", "thm88-", "thm92-")):
+            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2", "thm87-bats", "thm88-", "thm92-", "thm95-")):
                 continue
             if b is not None:
                 footing_pts.append((float(b), float(m["score"])))
@@ -462,7 +465,7 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
                     else:
                         sup_crit_zero += 1
         if m["task_id"] == "fill-compaction-acceptance" and "flash-lite" in m["model"]:
-            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "thm87-bats", "thm88-")):
+            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "thm87-bats", "thm88-", "thm92-", "thm95-")):
                 continue
             if b is not None:
                 fill_pts.append((float(b), float(m["score"])))
@@ -568,6 +571,8 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         ("footing-settlement-verification", "thm87-bats-b60-footing-settlement-verification", "thm92-epoch-batch-b60-footing-g35"),
         ("fire-solve-convergence", "unseen-breadth25-g31", "thm92-epoch-batch-g31-fire-les"),
         ("les-mesh-resolution", "unseen-breadth25-g31", "thm92-epoch-batch-g31-fire-les"),
+        ("footing-settlement-verification", "xmodel-g31-pair-footing-settlement-verification,roof-deck-design", "thm95-97-pareto-g31-footing-fill"),
+        ("fill-compaction-acceptance", "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance", "thm95-97-pareto-g31-footing-fill"),
     ]
     for tid, r_base, r_opt in pair_specs:
         mb = by_run_task.get((r_base, tid))
@@ -608,6 +613,9 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         "theorem_92_optimal_kv_epoch_w8_gamma010": optimal_kv_compaction_epoch(w_min=8, cache_discount_gamma=0.10),
         "theorem_93_batching_cliff_and_dedup": batching_cliff_and_reread_savings(),
         "theorem_94_5axis_pareto_dominance": evaluate_pareto_harness_dominance(),
+        "theorem_95_shell_transpilation_savings": shell_transpilation_retry_savings(),
+        "theorem_96_pareto_observation_distillation": pareto_observation_distillation_bound(),
+        "theorem_97_6axis_pareto_dominance": evaluate_6axis_pareto_dominance(),
         "live_ab_pairs": pareto_ab_pairs,
         "live_ab_mean_cache_hit_lift_pp": mean_cache_lift_pp,
         "live_ab_cache_win_count": sum(1 for p in pareto_ab_pairs if p["cache_hit_delta_pp"] > 0),
