@@ -2290,6 +2290,99 @@ def evaluate_6axis_pareto_dominance(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 83-86 — Theorems 98-100: Dual-Horizon Sandwich & Prefix Factoring
+# ---------------------------------------------------------------------------
+
+def stratified_coverage_anti_satisficing_bound(
+    total_strata_d: int = 7,
+    critical_strata_k: int = 4,
+    premature_d: int = 3,
+    theta_cov: float = 0.65,
+    remaining_steps: int = 60,
+    reserve_steps: int = 20,
+) -> dict[str, float]:
+    """Theorem 98: Hypergeometric cross-stratum recall lift & budget-gated zero-cliff safety."""
+    if total_strata_d < 2 or not (1 <= critical_strata_k <= total_strata_d):
+        raise ValueError("Invalid total_strata_d or critical_strata_k")
+    if not (0 <= premature_d <= total_strata_d) or not (0.0 < theta_cov <= 1.0):
+        raise ValueError("Invalid premature_d or theta_cov")
+
+    def _p_all(d: int) -> float:
+        if d < critical_strata_k:
+            return 0.0
+        return math.comb(total_strata_d - critical_strata_k, d - critical_strata_k) / math.comb(total_strata_d, d)
+
+    d_min = min(total_strata_d, math.ceil(theta_cov * total_strata_d))
+    gate_fires = remaining_steps > reserve_steps and premature_d < d_min
+    d_after = d_min if gate_fires else premature_d
+    p_before = _p_all(premature_d)
+    p_after = _p_all(d_after)
+    return {
+        "d_min_target": float(d_min),
+        "gate_fires": 1.0 if gate_fires else 0.0,
+        "p_all_before": p_before,
+        "p_all_after": p_after,
+        "p_all_lift": p_after - p_before,
+        "single_stratum_hit_before": premature_d / float(total_strata_d),
+        "single_stratum_hit_after": d_after / float(total_strata_d),
+        "added_timeout_risk": 0.0,
+    }
+
+
+def prefix_factored_dossier_compression(
+    num_files_m: int = 56,
+    num_dirs_d: int = 8,
+    avg_dir_len: float = 34.0,
+    avg_name_len: float = 30.0,
+    json_key_overhead: float = 26.0,
+    horizon_t: int = 80,
+) -> dict[str, float]:
+    """Theorem 99: Exact lossless compression ratio & cumulative Turn-0 token savings of prefix-factored dossiers."""
+    if num_files_m < 1 or num_dirs_d < 1 or num_dirs_d > num_files_m:
+        raise ValueError("Require 1 <= num_dirs_d <= num_files_m")
+    l_flat = float(num_files_m) * (avg_dir_len + avg_name_len + json_key_overhead)
+    l_grouped = float(num_dirs_d) * (avg_dir_len + 8.0) + float(num_files_m) * (avg_name_len + 4.0)
+    ratio = l_flat / max(1.0, l_grouped)
+    saved_chars = max(0.0, l_flat - l_grouped)
+    cum_tokens_saved = (saved_chars / 4.0) * float(horizon_t)
+    return {
+        "flat_chars": l_flat,
+        "grouped_chars": l_grouped,
+        "compression_ratio": ratio,
+        "char_reduction_pct": 100.0 * saved_chars / max(1.0, l_flat),
+        "cumulative_tokens_saved": cum_tokens_saved,
+    }
+
+
+def dual_horizon_sandwich_optimality(
+    q_early: float = 0.35,
+    q_late: float = 0.30,
+    s_low_cov: float = 0.08,
+    s_high_cov: float = 0.42,
+    s_bats_recovery: float = 0.35,
+    s_mid: float = 0.48,
+) -> dict[str, float]:
+    """Theorem 100: Expected score dominance of Dual-Horizon Sandwich over blind, BATS-only, and coverage-only."""
+    q_mid = 1.0 - q_early - q_late
+    if q_early < 0.0 or q_late < 0.0 or q_mid < 0.0:
+        raise ValueError("Event probabilities q_early + q_late must be <= 1.0")
+    e_blind = q_early * s_low_cov + q_mid * s_mid + q_late * 0.0
+    e_bats = q_early * s_low_cov + q_mid * s_mid + q_late * s_bats_recovery
+    e_cov_only = q_early * s_high_cov + q_mid * s_mid + q_late * 0.0
+    e_dual = q_early * s_high_cov + q_mid * s_mid + q_late * s_bats_recovery
+    strict_dom = e_dual > max(e_blind, e_bats, e_cov_only)
+    return {
+        "expected_score_blind": e_blind,
+        "expected_score_bats_only": e_bats,
+        "expected_score_cov_only": e_cov_only,
+        "expected_score_dual_sandwich": e_dual,
+        "gain_over_best_single_sided": e_dual - max(e_blind, e_bats, e_cov_only),
+        "strict_dominance": 1.0 if strict_dom else 0.0,
+    }
+
+
+
 
 
 

@@ -7,6 +7,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import math
 import os
 import re
 import shlex
@@ -1343,6 +1344,15 @@ async def _bootstrap_workspace_dossier(
         "  out['correspondence_headers'] = eml_headers\n"
         "if drawing_meta:\n"
         "  out['drawing_sheets'] = drawing_meta\n"
+        "if len(out['files']) > 15:\n"
+        "  grouped = {}\n"
+        "  for item in out['files']:\n"
+        "    p = item['path']\n"
+        "    d_p, b_n = (p.rsplit('/', 1) if '/' in p else ('.', p))\n"
+        "    grouped.setdefault(d_p, []).append(b_n)\n"
+        "  out['file_count'] = len(out['files'])\n"
+        "  out['files_by_dir'] = grouped\n"
+        "  del out['files']\n"
         "tdir = os.path.join(root, 'templates')\n"
         "if os.path.isdir(tdir):\n"
         "  try:\n"
@@ -1593,6 +1603,63 @@ def _compact_messages_for_llm(
     return compacted
 
 
+def _extract_workspace_strata(dossier: dict[str, Any] | None) -> dict[str, list[str]]:
+    """Theorem 98: Extract functional directory strata from a Turn-0 workspace dossier (zero task hardcoding)."""
+    if not isinstance(dossier, dict):
+        return {}
+    skip_tokens = ("output", "templates", "__pycache__", ".git", "node_modules")
+    raw_map: dict[str, list[str]] = {}
+    fbd = dossier.get("files_by_dir")
+    if isinstance(fbd, dict):
+        for d, fns in fbd.items():
+            if isinstance(d, str) and isinstance(fns, list) and fns:
+                raw_map[d.strip("/")] = [str(x) for x in fns if x]
+    else:
+        for item in dossier.get("files") or []:
+            if isinstance(item, dict) and isinstance(item.get("path"), str):
+                p = item["path"].replace("\\", "/").strip("/")
+                d_p, b_n = p.rsplit("/", 1) if "/" in p else (".", p)
+                raw_map.setdefault(d_p, []).append(b_n)
+
+    strata: dict[str, list[str]] = {}
+    for d_key, fns in sorted(raw_map.items()):
+        if not d_key or d_key == ".":
+            continue
+        segs = [s.lower() for s in d_key.split("/") if s]
+        if any(seg in skip_tokens for seg in segs):
+            continue
+        # Roll leaf subdirs under a shared 2-level discipline stratum if deeply nested, else keep directory key
+        strata[d_key] = fns
+    return strata
+
+
+def _evaluate_stratum_coverage(
+    strata: dict[str, list[str]],
+    inspected_refs: list[str],
+) -> tuple[list[str], list[str]]:
+    """Theorem 98: Partition workspace strata into (covered_dirs, uncovered_dirs) based on agent tool refs."""
+    if not strata:
+        return [], []
+    blob = "\n".join(inspected_refs).replace("\\", "/").lower()
+    fn_counts: dict[str, int] = {}
+    for fns in strata.values():
+        for fn in set(f.lower() for f in fns):
+            fn_counts[fn] = fn_counts.get(fn, 0) + 1
+    covered: list[str] = []
+    uncovered: list[str] = []
+    for d_key, fns in strata.items():
+        d_low = d_key.lower()
+        base_low = d_low.rsplit("/", 1)[-1]
+        hit = (d_low in blob) or (len(base_low) >= 4 and base_low in blob) or any(
+            len(fn) >= 5 and fn_counts.get(fn.lower(), 0) == 1 and fn.lower() in blob for fn in fns[:20]
+        )
+        if hit:
+            covered.append(d_key)
+        else:
+            uncovered.append(d_key)
+    return covered, uncovered
+
+
 class PLECoderAgent:
     """Wake-phase solver that traverses the Skill Tree top-down and logs structured traces."""
 
@@ -1603,12 +1670,14 @@ class PLECoderAgent:
         max_steps: int = 40,
         crystallizer: TaskLocalCrystallizer | None = None,
         require_post_write_audit: bool | None = None,
+        enforce_stratum_coverage: bool | None = None,
     ) -> None:
         self.registry = registry
         self.llm = llm
         self.max_steps = max_steps
         self.crystallizer = crystallizer or TaskLocalCrystallizer()
         self.require_post_write_audit = require_post_write_audit
+        self.enforce_stratum_coverage = enforce_stratum_coverage
 
     async def solve(
         self,
@@ -1699,8 +1768,12 @@ class PLECoderAgent:
 
         # Theorems 84 & 85: General O(M) Cross-Channel Entity Provenance Graph Digest (<=450 tokens, zero task hardcoding)
         if os.environ.get("PLE_CODER_PROVENANCE_GRAPH", "1") != "0":
-            dossier_files = dossier.get("files") if isinstance(dossier, dict) else []
-            if mcp_clients or (isinstance(dossier_files, list) and len(dossier_files) >= 25):
+            dossier_n_files = (
+                int(dossier.get("file_count") or len(dossier.get("files") or []))
+                if isinstance(dossier, dict)
+                else 0
+            )
+            if mcp_clients or dossier_n_files >= 25:
                 try:
                     tmd_blob = str(dossier.get("task_md") or "") if isinstance(dossier, dict) else ""
                     prov_digest = await build_turn0_provenance_digest(
@@ -1770,6 +1843,18 @@ class PLECoderAgent:
         dedup_cmds = os.environ.get("PLE_CODER_DEDUP_CMDS", "1").strip() != "0"
         transpile_py_cmds = os.environ.get("PLE_CODER_TRANSPILE_PY", "1").strip() != "0"
         allow_parallel_batch = os.environ.get("PLE_CODER_PARALLEL_BATCH", "1").strip() != "0"
+        workspace_strata = _extract_workspace_strata(dossier)
+        dossier_drawings = (
+            [str(d.get("path") or "") for d in (dossier.get("drawing_sheets") or []) if isinstance(d, dict) and d.get("path")]
+            if isinstance(dossier, dict)
+            else []
+        )
+        enforce_stratum_gate = (
+            self.enforce_stratum_coverage
+            if self.enforce_stratum_coverage is not None
+            else (not isinstance(bridge, LocalWorkspaceBridge) and os.environ.get("PLE_CODER_ANTI_SATISFICE", "1").strip() != "0")
+        )
+        stratum_coverage_prompted = False
         file_read_history: dict[str, dict[str, Any]] = {}
         workspace_write_epoch = 0
         readonly_cmd_cache: dict[tuple[str, int], dict[str, Any]] = {}
@@ -1785,6 +1870,7 @@ class PLECoderAgent:
             nonlocal hard_finish_blocks, soft_finish_blocks, last_deliverable_write_step, last_verify_step
             nonlocal post_write_audit_prompted, mcp_called_count, mcp_audit_prompted
             nonlocal cropped_visual_views, visual_zoom_audit_prompted, requested_outputs, workspace_write_epoch
+            nonlocal stratum_coverage_prompted
 
             if action.action == "finish":
                 candidate_summary = str(action.args.get("summary", "Completed."))
@@ -1879,6 +1965,42 @@ class PLECoderAgent:
                             "project-register MCP tools from mcp_tool_catalog to check for chain-of-custody, "
                             "borrow-source, routing, or revision-date discrepancies before finalizing"
                         )
+                    # Theorems 98 & 100: Budget-gated Anti-Satisficing Stratified Coverage Gate (left wall of Dual-Horizon Sandwich)
+                    b_now = _compute_budget_status(step_idx, self.max_steps)
+                    if (
+                        enforce_stratum_gate
+                        and not stratum_coverage_prompted
+                        and len(workspace_strata) >= 4
+                        and b_now["remaining"] > b_now["reserve_steps"]
+                        and soft_finish_blocks < max_soft_blocks
+                        and not missing_outputs
+                        and not empty_output_dirs
+                        and not hard_audit_issues
+                    ):
+                        cov_dirs, uncov_dirs = _evaluate_stratum_coverage(workspace_strata, inspected_refs)
+                        d_target = min(len(workspace_strata), math.ceil(0.65 * len(workspace_strata)))
+                        refs_blob = "\n".join(inspected_refs).replace("\\", "/").lower()
+                        uninspected_dwgs = [
+                            dp for dp in dossier_drawings if Path(dp).name.lower() not in refs_blob
+                        ]
+                        dwg_gap = bool(dossier_drawings) and len(uninspected_dwgs) == len(dossier_drawings)
+                        if len(cov_dirs) < d_target or dwg_gap:
+                            stratum_coverage_prompted = True
+                            uncov_preview = [
+                                f"{d} ({', '.join(workspace_strata[d][:2])})" for d in uncov_dirs[:5]
+                            ]
+                            dwg_note = (
+                                f" Also inspect unviewed drawing sheet(s) {uninspected_dwgs[:3]} via inspect_visual(tile='title_block') "
+                                "to verify revision dates and details."
+                                if dwg_gap
+                                else ""
+                            )
+                            soft_audit_issues.append(
+                                f"anti-satisficing coverage check (Theorem 98): only {len(cov_dirs)}/{len(workspace_strata)} "
+                                f"project directories inspected with {b_now['remaining']} turns remaining before synthesis reserve; "
+                                f"audit uninspected project directories {uncov_preview} for cross-document contradictions, lab/spec "
+                                f"discrepancies, or transmittal routing issues before finalizing.{dwg_note}"
+                            )
                 has_hard = bool(missing_outputs or empty_output_dirs or hard_audit_issues)
                 has_soft = bool(soft_audit_issues or deferral_detected)
                 if has_hard or has_soft:

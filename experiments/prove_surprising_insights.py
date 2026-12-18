@@ -29,6 +29,7 @@ from ple_coder.sleep.theory_metrics import (
     budget_aware_reserve_horizon_control,
     correlated_feasibility_collapse_beta_binomial,
     cross_channel_provenance_complexity,
+    dual_horizon_sandwich_optimality,
     evaluate_6axis_pareto_dominance,
     evaluate_pareto_harness_dominance,
     iterative_constraint_repair_convergence,
@@ -36,10 +37,12 @@ from ple_coder.sleep.theory_metrics import (
     multiplicative_feasibility_collapse,
     optimal_kv_compaction_epoch,
     pareto_observation_distillation_bound,
+    prefix_factored_dossier_compression,
     renewal_horizon_synthesis_cliff,
     row_aware_provenance_and_fallback_bound,
     shell_transpilation_retry_savings,
     skill_shadowing_tree_vs_flat,
+    stratified_coverage_anti_satisficing_bound,
     subgaussian_turn0_context_dilution,
     turn0_context_dilution_tax,
     wald_inverse_gaussian_cliff_cdf,
@@ -450,7 +453,7 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         b = m["inferred_budget"]
         if m["task_id"] == "footing-settlement-verification" and "3.5-flash-lite" in m["model"]:
             # Keep baseline budget curve controlled (same harness without flat-dump sabotage, Thm 85 graph, or Thm 87 BATS)
-            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2", "thm87-bats", "thm88-", "thm92-", "thm95-")):
+            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "post-reset-g35", "thm84-prov-graph", "thm85-prov-v2", "thm87-bats", "thm88-", "thm92-", "thm95-", "thm98-")):
                 continue
             if b is not None:
                 footing_pts.append((float(b), float(m["score"])))
@@ -465,7 +468,7 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
                     else:
                         sup_crit_zero += 1
         if m["task_id"] == "fill-compaction-acceptance" and "flash-lite" in m["model"]:
-            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "thm87-bats", "thm88-", "thm92-", "thm95-")):
+            if any(k in m["run_name"].lower() for k in ("flat", "15kb", "thm87-bats", "thm88-", "thm92-", "thm95-", "thm98-")):
                 continue
             if b is not None:
                 fill_pts.append((float(b), float(m["score"])))
@@ -569,10 +572,11 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
     pareto_ab_pairs: list[dict[str, Any]] = []
     pair_specs = [
         ("footing-settlement-verification", "thm87-bats-b60-footing-settlement-verification", "thm92-epoch-batch-b60-footing-g35"),
+        ("footing-settlement-verification", "thm87-bats-b60-footing-settlement-verification", "thm98-100-dual-b60-footing-g35"),
         ("fire-solve-convergence", "unseen-breadth25-g31", "thm92-epoch-batch-g31-fire-les"),
         ("les-mesh-resolution", "unseen-breadth25-g31", "thm92-epoch-batch-g31-fire-les"),
-        ("footing-settlement-verification", "xmodel-g31-pair-footing-settlement-verification,roof-deck-design", "thm95-97-pareto-g31-footing-fill"),
-        ("fill-compaction-acceptance", "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance", "thm95-97-pareto-g31-footing-fill"),
+        ("footing-settlement-verification", "xmodel-g31-pair-footing-settlement-verification,roof-deck-design", "thm98-100-dual-g31-footing-fill"),
+        ("fill-compaction-acceptance", "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance", "thm98-100-dual-g31-footing-fill"),
     ]
     for tid, r_base, r_opt in pair_specs:
         mb = by_run_task.get((r_base, tid))
@@ -616,6 +620,9 @@ def run_full_statistical_proof(runs_root: Path = DEFAULT_RUNS_ROOT) -> dict[str,
         "theorem_95_shell_transpilation_savings": shell_transpilation_retry_savings(),
         "theorem_96_pareto_observation_distillation": pareto_observation_distillation_bound(),
         "theorem_97_6axis_pareto_dominance": evaluate_6axis_pareto_dominance(),
+        "theorem_98_stratified_coverage": stratified_coverage_anti_satisficing_bound(),
+        "theorem_99_prefix_factored_dossier": prefix_factored_dossier_compression(),
+        "theorem_100_dual_horizon_sandwich": dual_horizon_sandwich_optimality(),
         "live_ab_pairs": pareto_ab_pairs,
         "live_ab_mean_cache_hit_lift_pp": mean_cache_lift_pp,
         "live_ab_cache_win_count": sum(1 for p in pareto_ab_pairs if p["cache_hit_delta_pp"] > 0),
