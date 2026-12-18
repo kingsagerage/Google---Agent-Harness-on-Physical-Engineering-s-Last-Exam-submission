@@ -40,8 +40,8 @@ SKILL TREE PROTOCOL (IMPORTANT):
 - Step 2: Invoke applicable leaves via "leaf_run" (relative file_path/root_dir args resolve against workdir automatically).
 - Step 3: If an engineering domain is NOT in the Skill Tree and requires repeated sweep evaluations, use "crystallize_leaf" with >=3 independent verification tests.
 - Step 4: ALWAYS clear ALL hard safety/compliance constraints first ("verify.safety_gate_checker" + "verify.physics_conservation_checker"), then optimize cost ("verify.catalog_pareto_optimizer") over feasible designs before calling "finish".
-- Whenever a task includes a requirements, compliance, or design-criteria register (`.xlsx` or `.csv`, even as a blank template), ALWAYS run "shared.project_requirements_miner" on source folders (`project/`, `criteria/`, `addenda/`, `specs/`), use the EXACT column names specified in `task.md` or `templates/` (never invent renamed headers like `requirement_id` if `task.md` asks for `requirement`), put the EXACT workspace filename (e.g. `takeoff_criteria_manual.md`, `23_25_16_flush_spec.pdf`, `ADD-02_addendum.md`) in the `document`/`source` column (never generic English titles), copy requirement/section IDs verbatim, populate every row, and verify via "verify.register_completeness_checker".
-- Populate existing template `.xlsx` rows IN-PLACE (never append duplicate rows below blank template rows), keep `.csv` and `.xlsx` deliverables 100% consistent, and ALWAYS run a Python self-verification script over your final deliverables before calling "finish" to confirm zero blank cells and zero demand > capacity self-contradictions.
+- Whenever a task includes a requirements, compliance, or constraint register (`.xlsx` or `.csv`, even as a blank template), ALWAYS run "shared.project_requirements_miner" across ALL non-superseded governing folders (`project/`, `library/`, `criteria/`, `addenda/`, `specs/`, `site/`, `correspondence/`), use the EXACT column names specified in `task.md` or `templates/`, put the EXACT workspace filename (e.g. `criteria_manual.md`, `spec_section.pdf`, `addendum_02.md`) in the `document`/`source` column (never generic English titles), extract EVERY active governing requirement exhaustively (extra valid rows are neutral whereas omitting a governing requirement forfeits entire physical constraint families — and NEVER cite a superseded/cancelled document as authority!), and verify via "verify.register_completeness_checker".
+- Populate existing template `.xlsx` rows IN-PLACE (never append duplicate rows below blank template rows), generate `.dxf` drawings ONLY via `ezdxf` (never hand-written ASCII DXF) and round-trip verify with `ezdxf.readfile()`, place archive deliverables at the exact prescribed zip root, keep `.csv` and `.xlsx` deliverables 100% consistent, and ALWAYS run a Python self-verification script over your final deliverables before calling "finish" to confirm zero blank cells, exact `quantity * unit_price == extended_price` arithmetic, and zero multi-mode `demand > capacity` self-contradictions.
 - On engineering verification, review, or memo tasks (especially when `mcp_servers` or `provenance_graph_digest` are present), ALWAYS audit cross-channel document provenance BEFORE writing your deliverable: inspect every entity in `provenance_graph_digest` and call `"provenance_search"` on discovered 1-hop RFIs, register items, drawing IDs, or borrow/material sources to trace superseding RFIs, email misroutings, or revision-date conflicts across BOTH files and MCP channels, cross-check drawing title-block revision dates via `inspect_visual` (`tile="title_block"`), and cite exact governing specification clause numbers.
 - Whenever a task involves engineering drawings, floor plans, CAD plots, device takeoffs, or PDF title/revision blocks, use `"inspect_visual"` to visually read the drawing directly (never invent placeholder quantities because text extraction was empty!). If a drawing has `downscale_factor >= 1.5`, ALWAYS zoom in with `tile="2x2:1"`..`"2x2:4"` (or `tile="title_block"` for revision dates) before counting symbols or concluding zero devices!
 - If `mcp_servers` is non-empty in the task payload, use `"provenance_search"`, the Turn-0 `mcp_tool_catalog` (or `"mcp_list_tools"` with a keyword `query`), and `"mcp_call"` to inspect the task's live project MCP servers.
@@ -168,6 +168,53 @@ def _extract_requested_output_files(instruction: str) -> list[str]:
     return _dedupe_output_paths(seen)
 
 
+_ZIP_MEMBER_DELIV_RE = re.compile(
+    r"[`'\"]([A-Za-z0-9_.-]+\.(?:xlsx|csv|pdf|docx|md|dxf|json))[`'\"]",
+    flags=re.IGNORECASE,
+)
+
+
+def _extract_expected_zip_members(instruction: str) -> tuple[list[str], bool]:
+    """Theorem 102: Extract prompt-named archive member filenames and zip-root requirement (zero hardcoding)."""
+    if not instruction or ".zip" not in instruction.lower():
+        return [], False
+    low = instruction.lower()
+    # Focus on the Deliverable / What to deliver / Hand back section to avoid false-positive input files
+    start_idx = -1
+    for marker in ("## deliverable", "## what to deliver", "hand back", "write one file,", "containing at its root", "submission.zip"):
+        pos = low.find(marker)
+        if pos >= 0:
+            start_idx = pos
+            break
+    section = instruction[start_idx:] if start_idx >= 0 else instruction
+    # Stop before unrelated trailing sections if clearly separated
+    require_zip_root = bool(
+        re.search(r"\b(?:at\s+(?:its|the\s+zip)\s+root|at\s+zip\s+root|in\s+the\s+zip\s+root)\b", section, re.I)
+    )
+    skip_markers = ("template", "example", "sample", "submission.zip", "task.md")
+    expected: list[str] = []
+    seen_low: set[str] = set()
+    for match in _ZIP_MEMBER_DELIV_RE.finditer(section):
+        fname = match.group(1).strip()
+        fn_low = fname.lower()
+        # Skip filenames immediately preceded by a slash (input paths like templates/foo.xlsx or project/bar.pdf)
+        pre_start = max(0, match.start() - 2)
+        if "/" in section[pre_start : match.start() + 1]:
+            continue
+        # Skip parameterized placeholder patterns such as CT_SCHEDULE_P.dxf or foo_X.xlsx
+        stem = os.path.splitext(fname)[0]
+        if re.search(r"_[A-Z]$", stem) or any(sk in fn_low for sk in skip_markers):
+            continue
+        # Skip filenames mentioned inside a negative/input context right before the match
+        ctx_before = section[max(0, match.start() - 48) : match.start()].lower()
+        if any(neg in ctx_before for neg in ("templates/", "project/", "library/", "copied from", "provided in", "do not include")):
+            continue
+        if fn_low not in seen_low:
+            seen_low.add(fn_low)
+            expected.append(fname)
+    return expected, require_zip_root
+
+
 def _extract_requested_output_dirs(instruction: str) -> list[str]:
     """Extract explicitly requested output directories (e.g. /filesystem/.../output/)."""
     seen: list[str] = []
@@ -188,9 +235,14 @@ async def _audit_archive_and_templates_via_bridge(
     zip_paths: list[str],
     output_dirs: list[str],
     inspected_refs: list[str] | None = None,
+    expected_zip_members: list[str] | None = None,
+    require_zip_root: bool = False,
+    allow_soft_register_breadth: bool = True,
 ) -> list[str]:
-    """Theorems 24-25 & 27-28: Audit ZIP validity, 0-byte/format floors, SHA-256 template mutation,
-    blank/placeholder XLSX sheets, and project/ input-document coverage."""
+    """Theorems 24-25, 27-28, 48, 53, 61, 71, 77, 79, 90 & 101-103: Audit ZIP validity, native parser
+    round-trips (.xlsx/.docx/.pdf/.dxf), prompt-named archive members & zip-root layout, SHA-256 template
+    mutation, dynamic register completeness & superseded-authority quarantine, multi-mode demand<=capacity
+    pairs, and line-item arithmetic reconciliation."""
     issues: list[str] = []
     candidate_roots: list[str] = []
     for zp in zip_paths:
@@ -205,12 +257,16 @@ async def _audit_archive_and_templates_via_bridge(
             candidate_roots.append(norm_od[: -len("/output")])
     roots = list(dict.fromkeys(r for r in candidate_roots if r))
     refs_blob = "\n".join(inspected_refs or []).lower()
+    exp_members = list(expected_zip_members or [])
 
     py_audit = (
         "import csv, hashlib, io, json, math, os, re, zipfile\n"
         f"zip_paths = {zip_paths!r}\n"
         f"roots = {roots!r}\n"
         f"refs_blob = {refs_blob!r}\n"
+        f"expected_zip_members = {exp_members!r}\n"
+        f"require_zip_root = {bool(require_zip_root)!r}\n"
+        f"allow_soft_register_breadth = {bool(allow_soft_register_breadth)!r}\n"
         "issues = []\n"
         "zip_members = {}\n"
         "xlsx_blobs = []\n"
@@ -221,19 +277,55 @@ async def _audit_archive_and_templates_via_bridge(
         "tpl_json_schemas = {}\n"
         "proj_doc_tokens = set()\n"
         "proj_doc_names = []\n"
+        "gov_doc_names = []\n"
+        "superseded_doc_names = set()\n"
+        "superseded_doc_stems = set()\n"
         "DUMMY = {'data', 'todo', 'tbd', 'placeholder', 'n/a', 'xxx', 'sample', 'dummy'}\n"
+        "SUP_NAME_RE = re.compile(r'(?:superseded|obsolete|cancell?ed|\\bvoid\\b|do_not_use|for_reference_only)', re.I)\n"
+        "SUP_DISCLAIMER_RE = re.compile(r'(?:superseded|obsolete|cancell?ed|replaced\\s+by|not\\s+governing|rejected|\\bvoid\\b)', re.I)\n"
         "def check_blob(label, bn, raw):\n"
         "  if len(raw) == 0:\n"
         "    issues.append(f'0-byte stub file rejected: {label}')\n"
         "    return\n"
-        "  if bn.endswith('.pdf') and (not raw.startswith(b'%PDF') or len(raw) < 256):\n"
-        "    issues.append(f'invalid/stub PDF rejected (must be real PDF >=256B): {label} ({len(raw)}B)')\n"
+        "  if bn.endswith('.pdf'):\n"
+        "    if not raw.startswith(b'%PDF') or len(raw) < 256:\n"
+        "      issues.append(f'invalid/stub PDF rejected (must be real PDF >=256B): {label} ({len(raw)}B)')\n"
+        "    else:\n"
+        "      try:\n"
+        "        import pypdf\n"
+        "        pr = pypdf.PdfReader(io.BytesIO(raw))\n"
+        "        if len(pr.pages) < 1:\n"
+        "          issues.append(f'empty PDF rejected (0 pages): {label}')\n"
+        "      except ImportError:\n"
+        "        pass\n"
+        "      except Exception as pe:\n"
+        "        issues.append(f'corrupt/unreadable PDF rejected by pypdf: {label} ({pe})')\n"
         "  if bn.endswith(('.xlsx', '.docx', '.pptx')) and not raw.startswith(b'PK\\x03\\x04'):\n"
         "    issues.append(f'corrupt/fake Office file rejected (not valid OOXML ZIP): {label} ({len(raw)}B)')\n"
+        "  elif bn.endswith('.docx'):\n"
+        "    try:\n"
+        "      import docx\n"
+        "      docx.Document(io.BytesIO(raw))\n"
+        "    except ImportError:\n"
+        "      pass\n"
+        "    except Exception as de:\n"
+        "      issues.append(f'corrupt/unreadable DOCX rejected by python-docx: {label} ({de})')\n"
         "  if bn.endswith('.dxf'):\n"
-        "    txt = raw.decode('utf-8', errors='replace').upper()\n"
-        "    if len(raw) < 80 or 'SECTION' not in txt or 'ENTITIES' not in txt or 'EOF' not in txt:\n"
+        "    txt = raw.decode('utf-8', errors='replace')\n"
+        "    up = txt.upper()\n"
+        "    if len(raw) < 80 or 'SECTION' not in up or 'ENTITIES' not in up or 'EOF' not in up:\n"
         "      issues.append(f'corrupt/stub DXF rejected (missing SECTION/ENTITIES/EOF): {label} ({len(raw)}B)')\n"
+        "    else:\n"
+        "      try:\n"
+        "        import ezdxf\n"
+        "        ddoc = ezdxf.read(io.StringIO(txt))\n"
+        "        aud = ddoc.audit()\n"
+        "        if aud.has_errors:\n"
+        "          issues.append(f'invalid DXF rejected by ezdxf audit: {label} ({len(aud.errors)} error(s), e.g. {aud.errors[0]})')\n"
+        "      except ImportError:\n"
+        "        pass\n"
+        "      except Exception as dxe:\n"
+        "        issues.append(f'invalid DXF rejected by ezdxf parser: {label} ({dxe}); generate DXF via ezdxf, never hand-crafted text')\n"
         "  if bn.endswith('.json'):\n"
         "    try:\n"
         "      json.loads(raw.decode('utf-8'))\n"
@@ -253,6 +345,8 @@ async def _audit_archive_and_templates_via_bridge(
         "      names = [n for n in zf.namelist() if not n.endswith('/') and not os.path.basename(n).startswith('.')]\n"
         "      if not names:\n"
         "        issues.append(f'archive {zp} has 0 files')\n"
+        "      if require_zip_root and names and all('/' in n for n in names):\n"
+        "        issues.append(f'zip root layout violated in {zp}: all {len(names)} files are nested under a subdirectory instead of placed at the zip root')\n"
         "      for n in names:\n"
         "        bn = os.path.basename(n).lower()\n"
         "        raw = zf.read(n)\n"
@@ -266,6 +360,10 @@ async def _audit_archive_and_templates_via_bridge(
         "          json_blobs.append((f'{zp}:{n}', raw))\n"
         "  except Exception as e:\n"
         "    issues.append(f'invalid zip {zp}: {e}')\n"
+        "if expected_zip_members and zip_paths:\n"
+        "  for em in expected_zip_members:\n"
+        "    if em.lower() not in zip_members:\n"
+        "      issues.append(f'missing prompt-required deliverable {em} inside {zip_paths[0]}')\n"
         "for root in roots:\n"
         "  tdir = os.path.join(root, 'templates')\n"
         "  odir = os.path.join(root, 'output')\n"
@@ -303,17 +401,36 @@ async def _audit_archive_and_templates_via_bridge(
         "        tpl_csv_schemas[key] = tpl_fp\n"
         "      elif ext == '.json' and os.path.isfile(tpl_fp):\n"
         "        tpl_json_schemas[key] = tpl_fp\n"
-        "  # Theorem 79: Collect exact filenames/stems across ALL workspace source folders (project/, criteria/, addenda/, drawings/, specs/, reference/)\n"
-        "  for sfolder in ('project', 'criteria', 'addenda', 'drawings', 'specs', 'reference', 'documents'):\n"
+        "  # Theorems 79 & 101: Collect exact filenames/stems across ALL governing source folders and detect superseded docs\n"
+        "  rev_groups = {}\n"
+        "  for sfolder in ('project', 'library', 'criteria', 'addenda', 'drawings', 'specs', 'reference', 'documents', 'site', 'correspondence'):\n"
         "    sdir = os.path.join(root, sfolder)\n"
         "    if os.path.isdir(sdir):\n"
         "      for dp, _, fns in os.walk(sdir):\n"
         "        for fn in sorted(fns):\n"
         "          if not fn.startswith('.'):\n"
-        "            if fn not in proj_doc_names:\n"
-        "              proj_doc_names.append(fn)\n"
+        "            fp_src = os.path.join(dp, fn)\n"
         "            fn_low = fn.lower()\n"
         "            stem_p = os.path.splitext(fn_low)[0]\n"
+        "            is_sup = bool(SUP_NAME_RE.search(fn_low) or SUP_NAME_RE.search(os.path.relpath(dp, root)))\n"
+        "            if not is_sup and fn_low.endswith(('.txt', '.md', '.csv')):\n"
+        "              try:\n"
+        "                head_t = open(fp_src, 'r', encoding='utf-8', errors='replace').read(600)\n"
+        "                if re.search(r'(?:status\\s*:\\s*(?:superseded|cancell?ed|obsolete)|^\\s*[*#\\[]*\\s*(?:superseded|cancell?ed|obsolete|do\\s+not\\s+use)\\b)', head_t, re.I | re.M):\n"
+        "                  is_sup = True\n"
+        "              except Exception:\n"
+        "                pass\n"
+        "            rm = re.match(r'^(.+?)[_\\-\\s]+rev[_\\-\\s]*(\\d+)$', stem_p)\n"
+        "            if rm:\n"
+        "              rev_groups.setdefault((dp, rm.group(1)), []).append((int(rm.group(2)), fn, fn_low, stem_p))\n"
+        "            if is_sup:\n"
+        "              superseded_doc_names.add(fn_low)\n"
+        "              superseded_doc_stems.add(stem_p)\n"
+        "            else:\n"
+        "              if fn not in gov_doc_names:\n"
+        "                gov_doc_names.append(fn)\n"
+        "            if fn not in proj_doc_names:\n"
+        "              proj_doc_names.append(fn)\n"
         "            proj_doc_tokens.add(fn_low)\n"
         "            proj_doc_tokens.add(stem_p)\n"
         "            for tok in re.split(r'[\\s._-]+', stem_p):\n"
@@ -323,6 +440,15 @@ async def _audit_archive_and_templates_via_bridge(
         "              proj_doc_tokens.add(code_tok)\n"
         "              proj_doc_tokens.add(code_tok.replace('_', ' ').replace('-', ' '))\n"
         "              proj_doc_tokens.add(code_tok.replace(' ', '_').replace('-', '_'))\n"
+        "  for _gk, rlist in rev_groups.items():\n"
+        "    if len(rlist) >= 2:\n"
+        "      max_r = max(x[0] for x in rlist)\n"
+        "      for rv, fn, fn_low, stem_p in rlist:\n"
+        "        if rv < max_r:\n"
+        "          superseded_doc_names.add(fn_low)\n"
+        "          superseded_doc_stems.add(stem_p)\n"
+        "          if fn in gov_doc_names:\n"
+        "            gov_doc_names.remove(fn)\n"
         "  if os.path.isdir(pdir):\n"
         "    proj_files = []\n"
         "    for dp, _, fns in os.walk(pdir):\n"
@@ -463,8 +589,12 @@ async def _audit_archive_and_templates_via_bridge(
         "        or (any(k in hdr_blob for k in REG_HDR_ID) and any(k in hdr_blob for k in REG_HDR_VAL))\n"
         "      )\n"
         "      if is_reg_sheet:\n"
+        "        xhdr_cols = [str(c).strip().lower() if c is not None else '' for c in all_s_rows[0]]\n"
+        "        xdoc_col_idx = next((idx for idx, cn in enumerate(xhdr_cols) if cn in ('document', 'source', 'source_doc', 'source_document', 'file', 'filename', 'doc', 'doc_id', 'reference', 'authority')), None)\n"
         "        real_data_rows = []\n"
         "        grounded_rows = 0\n"
+        "        sup_hits_x = []\n"
+        "        cited_gov_x = set()\n"
         "        for r in all_s_rows[1:]:\n"
         "          vals = [str(c).strip() for c in r if c is not None and str(c).strip() != '']\n"
         "          if len(vals) >= 2 and not all(v.lower() in DUMMY for v in vals):\n"
@@ -472,10 +602,27 @@ async def _audit_archive_and_templates_via_bridge(
         "            row_low = ' '.join(vals).lower()\n"
         "            if proj_doc_tokens and any(tok in row_low for tok in proj_doc_tokens):\n"
         "              grounded_rows += 1\n"
+        "            for gfn in gov_doc_names:\n"
+        "              gstem = os.path.splitext(gfn.lower())[0]\n"
+        "              if gfn.lower() in row_low or (len(gstem) >= 4 and gstem in row_low):\n"
+        "                cited_gov_x.add(gfn)\n"
+        "            if superseded_doc_stems and xdoc_col_idx is not None and xdoc_col_idx < len(r) and r[xdoc_col_idx] is not None:\n"
+        "              dcell_x = str(r[xdoc_col_idx]).strip().lower()\n"
+        "              if dcell_x and not SUP_DISCLAIMER_RE.search(row_low):\n"
+        "                if any(sn in dcell_x for sn in superseded_doc_names) or any(len(ss) >= 5 and ss in dcell_x for ss in superseded_doc_stems):\n"
+        "                  sup_hits_x.append(f'{vals[0]}->{dcell_x}')\n"
+        "        if sup_hits_x:\n"
+        "          issues.append(f'superseded-document authority citation in {label} sheet {s!r}: {sup_hits_x[:5]}; citing a superseded/cancelled document as authority forfeits the register family — replace with governing document')\n"
         "        if len(real_data_rows) < 8:\n"
         "          issues.append(f'stub requirements/compliance register rejected in {label} sheet {s!r}: only {len(real_data_rows)} row(s) filed (minimum >= 8 distinct requirements required to prevent register forfeit); run shared.project_requirements_miner on project/ and populate every requirement row')\n"
         "        elif len(proj_doc_names) >= 2 and proj_doc_tokens and grounded_rows == 0:\n"
         "          issues.append(f'ungrounded requirements register in {label} sheet {s!r}: 0/{len(real_data_rows)} rows cite actual project/ documents ({proj_doc_names[:6]}); cite exact project/ document IDs/filenames')\n"
+        "        elif allow_soft_register_breadth and len(gov_doc_names) >= 4:\n"
+        "          target_rows_x = max(18, min(35, 2 * len(gov_doc_names)))\n"
+        "          target_docs_x = min(len(gov_doc_names), max(3, math.ceil(0.35 * len(gov_doc_names))))\n"
+        "          if len(real_data_rows) < target_rows_x or (len(gov_doc_names) >= 5 and len(cited_gov_x) < target_docs_x):\n"
+        "            uncited_x = [g for g in gov_doc_names if g not in cited_gov_x][:6]\n"
+        "            issues.append(f'register breadth warning (Theorem 101): {label} sheet {s!r} filed only {len(real_data_rows)} rows across {len(cited_gov_x)}/{len(gov_doc_names)} governing docs (target >= {target_rows_x} rows, >= {target_docs_x} docs); extra valid governing rows are neutral while omitted clauses forfeit physical families — run shared.project_requirements_miner on uncited governing docs {uncited_x}')\n"
         "# Theorem 71: Audit CSV requirements/constraint registers inside ZIP or output/\n"
         "REG_NAME_KEYS_CSV = ('register', 'requirement', 'compliance', 'criteria', 'checklist', 'constraint')\n"
         "REG_HDR_ID_CSV = ('req_id', 'req id', 'requirement', 'clause', 'criterion', 'rule_id', 'code_ref', 'document')\n"
@@ -508,7 +655,7 @@ async def _audit_archive_and_templates_via_bridge(
         "  )\n"
         "  if is_csv_reg:\n"
         "    chdr_cols = [c.strip().lower() for c in crows[0]]\n"
-        "    doc_col_idx = next((idx for idx, cn in enumerate(chdr_cols) if cn in ('document', 'source', 'source_doc', 'source_document', 'file', 'filename', 'doc', 'doc_id', 'reference')), None)\n"
+        "    doc_col_idx = next((idx for idx, cn in enumerate(chdr_cols) if cn in ('document', 'source', 'source_doc', 'source_document', 'file', 'filename', 'doc', 'doc_id', 'reference', 'authority')), None)\n"
         "    exact_fn_set = {fn.lower() for fn in proj_doc_names} | {os.path.splitext(fn.lower())[0] for fn in proj_doc_names}\n"
         "    doc_code_set = set()\n"
         "    for fn in proj_doc_names:\n"
@@ -518,6 +665,8 @@ async def _audit_archive_and_templates_via_bridge(
         "    creal = []\n"
         "    cgrounded = 0\n"
         "    cdoc_col_grounded = 0\n"
+        "    csup_hits = []\n"
+        "    ccited_gov = set()\n"
         "    for r in crows[1:]:\n"
         "      vals = [c.strip() for c in r if c.strip() != '']\n"
         "      if len(vals) >= 2 and not all(v.lower() in DUMMY for v in vals):\n"
@@ -525,16 +674,31 @@ async def _audit_archive_and_templates_via_bridge(
         "        rlow = ' '.join(vals).lower()\n"
         "        if proj_doc_tokens and any(tok in rlow for tok in proj_doc_tokens):\n"
         "          cgrounded += 1\n"
+        "        for gfn in gov_doc_names:\n"
+        "          gstem = os.path.splitext(gfn.lower())[0]\n"
+        "          if gfn.lower() in rlow or (len(gstem) >= 4 and gstem in rlow):\n"
+        "            ccited_gov.add(gfn)\n"
         "        if doc_col_idx is not None and doc_col_idx < len(r):\n"
         "          dcell = r[doc_col_idx].strip().lower()\n"
         "          if dcell and (any(ef in dcell for ef in exact_fn_set) or any(ct in dcell for ct in doc_code_set)):\n"
         "            cdoc_col_grounded += 1\n"
+        "          if dcell and superseded_doc_stems and not SUP_DISCLAIMER_RE.search(rlow):\n"
+        "            if any(sn in dcell for sn in superseded_doc_names) or any(len(ss) >= 5 and ss in dcell for ss in superseded_doc_stems):\n"
+        "              csup_hits.append(f'{vals[0]}->{dcell}')\n"
+        "    if csup_hits:\n"
+        "      issues.append(f'superseded-document authority citation in {clabel}: {csup_hits[:5]}; citing a superseded/cancelled document as authority forfeits the register family — replace with governing document')\n"
         "    if len(creal) < 8:\n"
         "      issues.append(f'stub CSV requirements/constraint register rejected in {clabel}: only {len(creal)} row(s) filed (minimum >= 8 required to prevent register forfeit); run shared.project_requirements_miner on project/ and populate every requirement row')\n"
         "    elif len(proj_doc_names) >= 2 and proj_doc_tokens and cgrounded == 0:\n"
         "      issues.append(f'ungrounded CSV register in {clabel}: 0/{len(creal)} rows cite actual project/ documents ({proj_doc_names[:6]}); cite exact project/ document IDs/filenames')\n"
         "    elif doc_col_idx is not None and len(proj_doc_names) >= 2 and proj_doc_tokens and (cdoc_col_grounded / len(creal)) < 0.35:\n"
         "      issues.append(f'column-scoped ungrounded CSV register in {clabel}: only {cdoc_col_grounded}/{len(creal)} rows put actual workspace filenames in column {chdr_cols[doc_col_idx]!r} (expected exact filenames such as {proj_doc_names[:6]}, NOT generic prose titles)')\n"
+        "    elif allow_soft_register_breadth and len(gov_doc_names) >= 4:\n"
+        "      target_rows_c = max(18, min(35, 2 * len(gov_doc_names)))\n"
+        "      target_docs_c = min(len(gov_doc_names), max(3, math.ceil(0.35 * len(gov_doc_names))))\n"
+        "      if len(creal) < target_rows_c or (len(gov_doc_names) >= 5 and len(ccited_gov) < target_docs_c):\n"
+        "        uncited_c = [g for g in gov_doc_names if g not in ccited_gov][:6]\n"
+        "        issues.append(f'register breadth warning (Theorem 101): {clabel} filed only {len(creal)} rows across {len(ccited_gov)}/{len(gov_doc_names)} governing docs (target >= {target_rows_c} rows, >= {target_docs_c} docs); extra valid governing rows are neutral while omitted clauses forfeit physical families — run shared.project_requirements_miner on uncited governing docs {uncited_c}')\n"
         "# Theorem 77: Full-format CSV column-header parity & JSON key-schema parity against templates/\n"
         "for clabel, craw in csv_blobs:\n"
         "  cbn = os.path.basename(clabel.split(':')[-1]).lower()\n"
@@ -607,13 +771,33 @@ async def _audit_archive_and_templates_via_bridge(
         "  hdrs = []\n"
         "  for ri, r in enumerate(rows[:6]):\n"
         "    str_cells = [str(c).strip().lower() for c in r if c is not None and str(c).strip()]\n"
-        "    if len(str_cells) >= 2 and any(k in ' '.join(str_cells) for k in ('util', 'dcr', 'd/c', 'demand', 'capacity', 'allowable', 'limit', 'status', 'pass', 'cost', 'qty', 'size')):\n"
+        "    if len(str_cells) >= 2 and any(k in ' '.join(str_cells) for k in ('util', 'dcr', 'd/c', 'demand', 'capacity', 'allowable', 'limit', 'status', 'pass', 'cost', 'price', 'qty', 'quantity', 'size')):\n"
         "      hdr_idx = ri\n"
         "      hdrs = [str(c).strip().lower() if c is not None else '' for c in r]\n"
         "      break\n"
         "  util_cols = [i for i, h in enumerate(hdrs) if any(k in h for k in ('utilization', 'dcr', 'd/c', 'd_c', 'demand_capacity', 'stress_ratio')) and not any(ex in h for ex in ('void', 'aspect', 'poisson', 'gear', 'slender', 'compression'))]\n"
         "  dem_cols = [i for i, h in enumerate(hdrs) if any(k in h for k in ('demand', 'applied', 'actual_drop', 'voltage_drop_pct')) and 'capacity' not in h and 'limit' not in h]\n"
         "  cap_cols = [i for i, h in enumerate(hdrs) if any(k in h for k in ('capacity', 'allowable', 'max_limit', 'limit_pct')) and 'demand' not in h]\n"
+        "  def _mode_key(h):\n"
+        "    s = re.sub(r'(?:demand|applied|actual|capacity|allowable|max_limit|limit)', '', h)\n"
+        "    s = re.sub(r'_(?:psf|plf|kip|kips|psi|ksi|mpa|kpa|pct|lb|lbs|ft|in|a|v)$', '', s.strip('_ '))\n"
+        "    return re.sub(r'[^a-z0-9]+', '_', s).strip('_')\n"
+        "  dem_cap_pairs = []\n"
+        "  if len(dem_cols) == 1 and len(cap_cols) == 1:\n"
+        "    dem_cap_pairs.append((dem_cols[0], cap_cols[0]))\n"
+        "  else:\n"
+        "    for dc in dem_cols:\n"
+        "      mk = _mode_key(hdrs[dc])\n"
+        "      if not mk:\n"
+        "        continue\n"
+        "      for cc in cap_cols:\n"
+        "        if _mode_key(hdrs[cc]) == mk:\n"
+        "          dem_cap_pairs.append((dc, cc))\n"
+        "          break\n"
+        "  qty_col = next((i for i, h in enumerate(hdrs) if h in ('quantity', 'qty', 'count')), None)\n"
+        "  uprice_col = next((i for i, h in enumerate(hdrs) if h in ('unit_price', 'unit_cost', 'unit_rate', 'unit_price_usd', 'unit_cost_usd')), None)\n"
+        "  ext_col = next((i for i, h in enumerate(hdrs) if h in ('extended_price', 'extended_cost', 'ext_price', 'line_total', 'extended_price_usd', 'extended_cost_usd')), None)\n"
+        "  arith_hits = []\n"
         "  for ri, r in enumerate(rows):\n"
         "    r_text = ' '.join(str(c).lower() for c in r if c is not None)\n"
         "    for ci, c in enumerate(r):\n"
@@ -627,15 +811,26 @@ async def _audit_archive_and_templates_via_bridge(
         "          fv = _to_float(r[uc])\n"
         "          if fv is not None and fv > 1.005:\n"
         "            viol_hits.append(f'R{ri+1} {hdrs[uc]}={fv:.3f}>1.0')\n"
-        "      if len(dem_cols) == 1 and len(cap_cols) == 1 and dem_cols[0] < len(r) and cap_cols[0] < len(r):\n"
-        "        dv = _to_float(r[dem_cols[0]])\n"
-        "        cv = _to_float(r[cap_cols[0]])\n"
-        "        if dv is not None and cv is not None and cv > 0 and dv > cv * 1.005:\n"
-        "          viol_hits.append(f'R{ri+1} {hdrs[dem_cols[0]]}={dv:.3g}>{hdrs[cap_cols[0]]}={cv:.3g}')\n"
+        "      for dc, cc in dem_cap_pairs:\n"
+        "        if dc < len(r) and cc < len(r):\n"
+        "          dv = _to_float(r[dc])\n"
+        "          cv = _to_float(r[cc])\n"
+        "          if dv is not None and cv is not None and cv > 0 and dv > cv * 1.005:\n"
+        "            viol_hits.append(f'R{ri+1} {hdrs[dc]}={dv:.3g}>{hdrs[cc]}={cv:.3g}')\n"
+        "      if qty_col is not None and uprice_col is not None and ext_col is not None and max(qty_col, uprice_col, ext_col) < len(r):\n"
+        "        qv = _to_float(r[qty_col])\n"
+        "        uv = _to_float(r[uprice_col])\n"
+        "        ev = _to_float(r[ext_col])\n"
+        "        if qv is not None and uv is not None and ev is not None and qv > 0 and uv > 0:\n"
+        "          exp_e = qv * uv\n"
+        "          if abs(exp_e - ev) > max(0.05, 0.01 * abs(exp_e)):\n"
+        "            arith_hits.append(f'R{ri+1} {qv:g}*{uv:g}={exp_e:.2f}!={ev:.2f}')\n"
         "  if err_hits:\n"
         "    issues.append(f'numeric/formula error cell(s) in {tlabel}: {err_hits[:6]}')\n"
         "  if viol_hits:\n"
         "    issues.append(f'constraint assertion warning: design violation(s) in {tlabel}: {viol_hits[:6]}; repair violating rows so demand <= capacity (DCR <= 1.0) before finish')\n"
+        "  if arith_hits:\n"
+        "    issues.append(f'constraint assertion warning: line-item arithmetic mismatch in {tlabel}: {arith_hits[:6]}; verify quantity * unit_price == extended_price')\n"
         "for xlabel, xraw in xlsx_blobs:\n"
         "  try:\n"
         "    wb_c = openpyxl.load_workbook(io.BytesIO(xraw), data_only=True)\n"
@@ -1737,6 +1932,7 @@ class PLECoderAgent:
 
         requested_outputs = _extract_requested_output_files(task.instruction)
         requested_output_dirs = _extract_requested_output_dirs(task.instruction)
+        expected_zip_members, require_zip_root = _extract_expected_zip_members(task.instruction)
         inspected_refs: list[str] = []
 
         # Theorems 45-46: Single-shot Turn-0 Workspace Dossier Bootstrapper
@@ -1753,6 +1949,12 @@ class PLECoderAgent:
                 inspected_refs.append(tmd_path)
             if tmd_text:
                 base_dir = str(dossier.get("task_root") or "").replace("\\", "/").rstrip("/")
+                tmd_zmembers, tmd_zroot = _extract_expected_zip_members(tmd_text)
+                if tmd_zroot:
+                    require_zip_root = True
+                for zm in tmd_zmembers:
+                    if zm.lower() not in {e.lower() for e in expected_zip_members}:
+                        expected_zip_members.append(zm)
                 for d in _extract_requested_output_dirs(tmd_text):
                     if d not in requested_output_dirs:
                         requested_output_dirs.append(d)
@@ -1855,6 +2057,7 @@ class PLECoderAgent:
             else (not isinstance(bridge, LocalWorkspaceBridge) and os.environ.get("PLE_CODER_ANTI_SATISFICE", "1").strip() != "0")
         )
         stratum_coverage_prompted = False
+        register_breadth_prompted = False
         file_read_history: dict[str, dict[str, Any]] = {}
         workspace_write_epoch = 0
         readonly_cmd_cache: dict[tuple[str, int], dict[str, Any]] = {}
@@ -1870,7 +2073,7 @@ class PLECoderAgent:
             nonlocal hard_finish_blocks, soft_finish_blocks, last_deliverable_write_step, last_verify_step
             nonlocal post_write_audit_prompted, mcp_called_count, mcp_audit_prompted
             nonlocal cropped_visual_views, visual_zoom_audit_prompted, requested_outputs, workspace_write_epoch
-            nonlocal stratum_coverage_prompted
+            nonlocal stratum_coverage_prompted, register_breadth_prompted
 
             if action.action == "finish":
                 candidate_summary = str(action.args.get("summary", "Completed."))
@@ -1902,14 +2105,26 @@ class PLECoderAgent:
                                 pass
                         zip_targets = [p for p in requested_outputs if p.lower().endswith(".zip")]
                         if zip_targets or requested_output_dirs:
+                            b_audit = _compute_budget_status(step_idx, self.max_steps)
+                            allow_reg_breadth = (
+                                not register_breadth_prompted
+                                and b_audit["remaining"] > b_audit["reserve_steps"]
+                            )
                             all_issues = await _audit_archive_and_templates_via_bridge(
                                 bridge=bridge,
                                 zip_paths=zip_targets,
                                 output_dirs=requested_output_dirs,
                                 inspected_refs=inspected_refs,
+                                expected_zip_members=expected_zip_members,
+                                require_zip_root=require_zip_root,
+                                allow_soft_register_breadth=allow_reg_breadth,
                             )
                             for iss in all_issues:
-                                if iss.startswith(("insufficient project input coverage", "constraint assertion warning:")):
+                                if iss.startswith("register breadth warning"):
+                                    if soft_finish_blocks < max_soft_blocks and not register_breadth_prompted:
+                                        register_breadth_prompted = True
+                                        soft_audit_issues.append(iss)
+                                elif iss.startswith(("insufficient project input coverage", "constraint assertion warning:")):
                                     if soft_finish_blocks < max_soft_blocks:
                                         soft_audit_issues.append(iss)
                                 else:
@@ -2132,18 +2347,22 @@ class PLECoderAgent:
                     and not Path(leaf_args["root_dir"]).exists()
                 ):
                     remote_root = str(leaf_args["root_dir"])
-                    max_reqs = int(leaf_args.get("max_requirements", 80))
+                    max_reqs = int(leaf_args.get("max_requirements", 120))
                     py_miner = (
                         "import json, os, re, subprocess, zipfile, xml.etree.ElementTree as ET\n"
                         f"root_dir = {remote_root!r}\n"
                         f"max_reqs = {max_reqs!r}\n"
                         "NORM_RE = re.compile(r'\\b(?:shall|must|required|minimum|maximum|not\\s+exceed|at\\s+least|no\\s+less\\s+than|no\\s+more\\s+than|allowable|limit|code|asce|aisc|aci|nec|ashrae|sdi|aisi|astm|nfpa|ibc)\\b|<=|>=|≤|≥', re.I)\n"
                         "NUM_RE = re.compile(r'\\b\\d+(?:\\.\\d+)?\\s*(?:psf|plf|kip|kips|ksi|psi|mpa|kpa|kn|mm|cm|m|ft|in|gpm|cfm|hp|kw|kva|mw|v|a|hz|btu|ton|tons|lb|lbs|kg|fps|m/s|ft/s|sf|cf|deg|°f|°c|%|ppm|mg/l|hr|hrs|min|sec|yr|yrs|years|mph|awg|kcmil)?\\b', re.I)\n"
+                        "CLAUSE_RE = re.compile(r'(?:(?:section|clause|article|table|figure|item|req|rule|§)\\s*[A-Za-z0-9][A-Za-z0-9._-]{0,14}|\\b[REH]-?\\d{2,3}[a-z]?\\b|\\b\\d+\\.\\d+(?:\\.\\d+){0,2}\\b)', re.I)\n"
+                        "SUP_RE = re.compile(r'(?:superseded|obsolete|cancell?ed|\\bvoid\\b|do_not_use|for_reference_only)', re.I)\n"
+                        "SKIP_DIRS = {'output', 'templates', '__pycache__', '.git'}\n"
                         "files_scanned = []\n"
+                        "superseded_files = []\n"
                         "reqs = []\n"
                         "seen = set()\n"
                         "raw_chars = 0\n"
-                        "def add_lines(rel, loc, text):\n"
+                        "def add_lines(rel, loc, text, is_sup):\n"
                         "  global raw_chars\n"
                         "  raw_chars += len(text)\n"
                         "  for ln in text.splitlines():\n"
@@ -2155,21 +2374,33 @@ class PLECoderAgent:
                         "      if key not in seen:\n"
                         "        seen.add(key)\n"
                         "        nums = list(dict.fromkeys(m.group(0).strip() for m in NUM_RE.finditer(s)))[:6]\n"
-                        "        reqs.append({'source': rel, 'location': loc, 'numeric_tokens': nums, 'text': s[:260]})\n"
+                        "        clauses = list(dict.fromkeys(m.group(0).strip() for m in CLAUSE_RE.finditer(s)))[:4]\n"
+                        "        rec = {'source': rel, 'location': loc, 'clauses': clauses, 'numeric_tokens': nums, 'text': s[:260]}\n"
+                        "        if is_sup:\n"
+                        "          rec['superseded_warning'] = True\n"
+                        "        reqs.append(rec)\n"
                         "        if len(reqs) >= max_reqs:\n"
                         "          return\n"
                         "for dp, dirs, fns in os.walk(root_dir):\n"
-                        "  dirs[:] = sorted(d for d in dirs if not d.startswith('.'))\n"
+                        "  dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d.lower() not in SKIP_DIRS)\n"
                         "  for fn in sorted(fns):\n"
                         "    if fn.startswith('.') or len(reqs) >= max_reqs:\n"
                         "      continue\n"
                         "    fp = os.path.join(dp, fn)\n"
                         "    rel = os.path.relpath(fp, root_dir).replace('\\\\', '/')\n"
                         "    low = fn.lower()\n"
+                        "    is_sup = bool(SUP_RE.search(rel))\n"
+                        "    if is_sup:\n"
+                        "      superseded_files.append(rel)\n"
+                        "      continue\n"
                         "    try:\n"
                         "      if low.endswith(('.txt', '.md', '.csv', '.tsv', '.json', '.yaml', '.yml')):\n"
+                        "        body = open(fp, 'r', encoding='utf-8', errors='replace').read()[:80000]\n"
+                        "        if re.search(r'(?:status\\s*:\\s*(?:superseded|cancell?ed|obsolete)|^\\s*[*#\\[]*\\s*(?:superseded|cancell?ed|obsolete|do\\s+not\\s+use)\\b)', body[:600], re.I | re.M):\n"
+                        "          superseded_files.append(rel)\n"
+                        "          continue\n"
                         "        files_scanned.append(rel)\n"
-                        "        add_lines(rel, 'text', open(fp, 'r', encoding='utf-8', errors='replace').read()[:80000])\n"
+                        "        add_lines(rel, 'text', body, False)\n"
                         "      elif low.endswith('.pdf'):\n"
                         "        files_scanned.append(rel)\n"
                         "        p = subprocess.run(['pdftotext', fp, '-'], capture_output=True, text=True, timeout=15)\n"
@@ -2182,13 +2413,13 @@ class PLECoderAgent:
                         "          except Exception:\n"
                         "            pass\n"
                         "        if txt:\n"
-                        "          add_lines(rel, 'pdf', txt[:120000])\n"
+                        "          add_lines(rel, 'pdf', txt[:120000], False)\n"
                         "      elif low.endswith('.docx'):\n"
                         "        files_scanned.append(rel)\n"
                         "        with zipfile.ZipFile(fp) as z:\n"
                         "          root_xml = ET.fromstring(z.read('word/document.xml'))\n"
                         "          txt = '\\n'.join(''.join(p.itertext()) for p in root_xml.iter() if p.tag.endswith('}p') and ''.join(p.itertext()).strip())\n"
-                        "        add_lines(rel, 'docx', txt[:100000])\n"
+                        "        add_lines(rel, 'docx', txt[:100000], False)\n"
                         "      elif low.endswith('.xlsx'):\n"
                         "        files_scanned.append(rel)\n"
                         "        try:\n"
@@ -2196,13 +2427,13 @@ class PLECoderAgent:
                         "          wb = openpyxl.load_workbook(fp, data_only=True)\n"
                         "          for sn in wb.sheetnames[:15]:\n"
                         "            lines = [' | '.join(str(c).strip() for c in r if c is not None and str(c).strip() != '') for r in wb[sn].iter_rows(max_row=80, values_only=True)]\n"
-                        "            add_lines(rel, f'sheet:{sn}', '\\n'.join(l for l in lines if l))\n"
+                        "            add_lines(rel, f'sheet:{sn}', '\\n'.join(l for l in lines if l), False)\n"
                         "        except Exception:\n"
                         "          pass\n"
                         "    except Exception:\n"
                         "      pass\n"
                         "out_chars = sum(len(r['text']) for r in reqs) or 1\n"
-                        "print(json.dumps({'root_dir': root_dir, 'files_scanned': files_scanned, 'requirement_count': len(reqs), 'compression_ratio': round(raw_chars / out_chars, 2), 'requirements': reqs, 'bridge_dispatched': True}))\n"
+                        "print(json.dumps({'root_dir': root_dir, 'files_scanned': files_scanned, 'superseded_files_skipped': superseded_files, 'requirement_count': len(reqs), 'compression_ratio': round(raw_chars / out_chars, 2), 'requirements': reqs, 'bridge_dispatched': True}))\n"
                     )
                     chk = await bridge.run_command(f"python3 -c {shlex.quote(py_miner)}")
                     if chk.exit_code == 0 and chk.stdout.strip():

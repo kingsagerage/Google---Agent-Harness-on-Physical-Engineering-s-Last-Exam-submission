@@ -1,5 +1,5 @@
 {
-  "total_trials": 91,
+  "total_trials": 95,
   "unique_tasks": [
     "cooling-water-flush-plan",
     "data-center-site-model",
@@ -36,13 +36,13 @@
   },
   "discipline_branch_stats": {
     "domains.mechanical": {
-      "trials": 11,
-      "ok": 10,
-      "pos_score": 4,
-      "mean_score": 0.0131,
-      "mean_shaped": 0.0528,
-      "max_score": 0.046512,
-      "eb_posterior_mean": 0.1216
+      "trials": 12,
+      "ok": 11,
+      "pos_score": 5,
+      "mean_score": 0.0168,
+      "mean_shaped": 0.0618,
+      "max_score": 0.058333,
+      "eb_posterior_mean": 0.1244
     },
     "domains.electrical": {
       "trials": 13,
@@ -63,20 +63,20 @@
       "eb_posterior_mean": 0.1994
     },
     "domains.structural": {
-      "trials": 17,
-      "ok": 12,
-      "pos_score": 7,
-      "mean_score": 0.0118,
-      "mean_shaped": 0.0647,
+      "trials": 20,
+      "ok": 15,
+      "pos_score": 10,
+      "mean_score": 0.0154,
+      "mean_shaped": 0.0768,
       "max_score": 0.042857,
-      "eb_posterior_mean": 0.1105
+      "eb_posterior_mean": 0.1153
     }
   },
   "sleep_distilled_guardrails": 3,
   "evolved_node_visits": {
     "domains": {
-      "visits": 91,
-      "mean_reward": 0.1375,
+      "visits": 95,
+      "mean_reward": 0.138,
       "guardrails": 0
     },
     "domains.civil": {
@@ -90,23 +90,23 @@
       "guardrails": 0
     },
     "domains.mechanical": {
-      "visits": 11,
-      "mean_reward": 0.0528,
+      "visits": 12,
+      "mean_reward": 0.0618,
       "guardrails": 0
     },
     "domains.structural": {
-      "visits": 17,
-      "mean_reward": 0.0576,
+      "visits": 20,
+      "mean_reward": 0.0708,
       "guardrails": 0
     },
     "root": {
-      "visits": 91,
-      "mean_reward": 0.1375,
+      "visits": 95,
+      "mean_reward": 0.138,
       "guardrails": 1
     },
     "shared": {
-      "visits": 91,
-      "mean_reward": 0.1375,
+      "visits": 95,
+      "mean_reward": 0.138,
       "guardrails": 0
     },
     "shared.csv_schedule_auditor": {
@@ -115,8 +115,8 @@
       "guardrails": 1
     },
     "verify": {
-      "visits": 91,
-      "mean_reward": 0.1375,
+      "visits": 95,
+      "mean_reward": 0.138,
       "guardrails": 0
     },
     "verify.register_completeness_checker": {
