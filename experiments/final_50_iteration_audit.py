@@ -1,4 +1,4 @@
-"""Final 50-Iteration Mathematical, Structural, and Empirical Audit (Theorems 1-70)."""
+"""Final Mathematical, Structural, and Empirical Audit (Theorems 1-106)."""
 
 from __future__ import annotations
 
@@ -45,14 +45,14 @@ def main() -> None:
     print("=== PLE-Coder 50-Iteration Final Mathematical & Empirical Audit ===")
     print(f"Tree version: {tree.version} | Branches: {len(branches)} | Verified leaves: {len(leaves)} | b_max: {max_b} <= 5")
     print(f"Broken leaf entrypoints: {len(broken)} {broken}")
-    print(f"Theory documents: {len(theory_docs)} covering Theorems 1-70")
+    print(f"Theory documents: {len(theory_docs)} covering Theorems 1-106")
     print(f"Theorem 61 (1-row stub on 21 reqs): credited_frac={100*blank_register_credited_fraction(1,21):.2f}%, gate lift (p=0.5)={register_cardinality_gate_lift(0.5,1,21,21):+.4f}")
     print(f"Theorem 64 (sub-branch refactor 6 -> [3,3]): hop token reduction = {100*subbranch_refactor_savings(6,[3,3])['fractional_reduction']:.1f}%")
     print(f"Theorem 56 (official PLE score): infeasible(0.5,1.0)={ple_official_score(0.5,False,1.0):.3f} vs feasible(1.0,0.8)={ple_official_score(1.0,True,0.8):.3f}")
     print(f"Real Harbor traces mined: {len(traces)} | Unique tasks: {sorted({t.task_id for t in traces})}")
     print(f"Best official Harbor score observed: {max((t.reward for t in traces), default=0.0):.6f}")
     print(f"Sleep distilled guardrails: {report.guardrail_result.total_injected if report.guardrail_result else 0}")
-    assert len(leaves) == 30, f"Expected 30 leaves, got {len(leaves)}"
+    assert len(leaves) == 33, f"Expected 33 leaves, got {len(leaves)}"
     assert max_b <= 5, f"b_max={max_b} exceeds 5"
     assert not broken, f"Broken leaves: {broken}"
     print("[PASS] ALL 50-ITERATION STRUCTURAL & MATHEMATICAL INVARIANTS VERIFIED")

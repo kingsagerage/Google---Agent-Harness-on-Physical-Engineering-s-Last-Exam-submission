@@ -20,6 +20,9 @@ from dataclasses import dataclass
 from typing import Any, Sequence
 
 
+from ple_coder.harness.flexible_dispatch import model_supports_reasoning_effort
+
+
 def get_env_var(name: str, default: str = "") -> str:
     """Read env var from process environment, falling back to Windows HKCU\\Environment if unset."""
     val = os.environ.get(name)
@@ -112,8 +115,9 @@ class LLMClient(ABC):
         self,
         messages: list[dict[str, Any]],
         max_batch: int = 6,
+        reasoning_effort: str | None = None,
     ) -> list[AgentAction]:
-        """Theorem 93: Return 1..max_batch actions emitted in a single LLM turn."""
+        """Theorems 93 & 104: Return 1..max_batch actions emitted in a single LLM turn."""
         return [await self.next_action(messages)]
 
 
@@ -144,13 +148,18 @@ class FallbackLLMClient(LLMClient):
         self,
         messages: list[dict[str, Any]],
         max_batch: int = 6,
+        reasoning_effort: str | None = None,
     ) -> list[AgentAction]:
         last_err: Exception | None = None
         while self._idx < len(self._clients):
             client = self._clients[self._idx]
             cur_name = getattr(client, "model", f"client-{self._idx}")
             try:
-                actions = await client.next_actions(messages, max_batch=max_batch)
+                actions = await client.next_actions(
+                    messages,
+                    max_batch=max_batch,
+                    reasoning_effort=reasoning_effort,
+                )
                 self.last_usage = getattr(client, "last_usage", None)
                 if cur_name not in self.models_used:
                     self.models_used.append(cur_name)
@@ -213,7 +222,11 @@ class GeminiLLMClient(LLMClient):
         self.thinking_level = thinking_level
         self._last_call_ts = 0.0
 
-    def _build_request_body(self, messages: list[dict[str, Any]]) -> dict[str, Any]:
+    def _build_request_body(
+        self,
+        messages: list[dict[str, Any]],
+        reasoning_effort: str | None = None,
+    ) -> dict[str, Any]:
         system_parts: list[dict[str, str]] = []
         contents: list[dict[str, Any]] = []
         for msg in messages:
@@ -244,8 +257,9 @@ class GeminiLLMClient(LLMClient):
             "temperature": self.temperature,
             "responseMimeType": "application/json",
         }
-        if self.thinking_level:
-            gen_cfg["thinkingConfig"] = {"thinkingLevel": self.thinking_level}
+        eff = reasoning_effort or self.thinking_level
+        if eff and eff.lower() in ("low", "medium", "high"):
+            gen_cfg["thinkingConfig"] = {"thinkingLevel": eff.lower()}
 
         body: dict[str, Any] = {
             "contents": contents,
@@ -255,9 +269,13 @@ class GeminiLLMClient(LLMClient):
             body["systemInstruction"] = {"parts": system_parts}
         return body
 
-    def _sync_call(self, messages: list[dict[str, str]]) -> AgentAction:
+    def _sync_call(
+        self,
+        messages: list[dict[str, Any]],
+        reasoning_effort: str | None = None,
+    ) -> AgentAction:
         url = f"{self.endpoint}/models/{self.model}:generateContent?key={self.api_key}"
-        payload = json.dumps(self._build_request_body(messages)).encode("utf-8")
+        payload = json.dumps(self._build_request_body(messages, reasoning_effort=reasoning_effort)).encode("utf-8")
         last_err: Exception | None = None
         for attempt in range(6):
             elapsed = time.monotonic() - self._last_call_ts
@@ -311,6 +329,14 @@ class GeminiLLMClient(LLMClient):
 
     async def next_action(self, messages: list[dict[str, str]]) -> AgentAction:
         return await asyncio.to_thread(self._sync_call, messages)
+
+    async def next_actions(
+        self,
+        messages: list[dict[str, Any]],
+        max_batch: int = 6,
+        reasoning_effort: str | None = None,
+    ) -> list[AgentAction]:
+        return [await asyncio.to_thread(self._sync_call, messages, reasoning_effort)]
 
 
 PLE_CODER_OPENAI_TOOLS: list[dict[str, Any]] = [
@@ -574,13 +600,16 @@ def build_openai_request_body(
     model: str,
     messages: list[dict[str, Any]],
     use_native_tools: bool = False,
+    reasoning_effort: str | None = None,
 ) -> dict[str, Any]:
-    """Theorems 41-43: Build model-safe OpenAI-compatible request payload.
+    """Theorems 41-43 & 104: Build model-safe OpenAI-compatible request payload with Flexible Dispatch.
 
-    - Claude models: omit temperature/top_p/response_format, set max_tokens=16384,
+    - Claude models: omit temperature/top_p/response_format/reasoning_effort, set max_tokens=32000,
       inject ephemeral cache_control breakpoints, and attach native tool schemas.
-    - Gemini / GPT-OSS / GLM / Llama / Gemma: set temperature=0.0, omit thinkingBudget,
-      and use either native tools or response_format=json_object.
+    - Gemini 4 (Argon/Carbon/Neon/Hydrogen) / Gemini 3 / GPT-OSS: set temperature=0.0, omit
+      thinkingBudget, apply phase-adaptive `reasoning_effort` ('low'|'medium'|'high') when supplied
+      (defaulting Argon to 'high'), and use native tools or json_object.
+    - Gemma / Llama / GLM: omit reasoning_effort to avoid HTTP 400.
     """
     low = model.lower()
     is_claude = "claude" in low
@@ -597,7 +626,10 @@ def build_openai_request_body(
         "messages": messages,
         "temperature": 0.0,
     }
-    if "argon" in low:
+    eff = (reasoning_effort or "").strip().lower()
+    if eff in ("low", "medium", "high") and model_supports_reasoning_effort(model):
+        body["reasoning_effort"] = eff
+    elif "argon" in low:
         body["reasoning_effort"] = "high"
     if use_native_tools:
         body["tools"] = PLE_CODER_OPENAI_TOOLS
@@ -635,6 +667,7 @@ class OpenAICompatibleLLMClient(LLMClient):
         else:
             self.tpm_limit = 0
         self._recent_token_events: list[tuple[float, int]] = []
+        self._reasoning_effort_rejected = False
 
     def _pace_for_tpm(self, est_tokens: int) -> None:
         """Sliding-window 62s token-bucket pacer for tight-TPM models (e.g. Gemma 4 16k TPM)."""
@@ -670,11 +703,14 @@ class OpenAICompatibleLLMClient(LLMClient):
         self,
         messages: list[dict[str, Any]],
         max_batch: int = 6,
+        reasoning_effort: str | None = None,
     ) -> list[AgentAction]:
+        active_effort = None if self._reasoning_effort_rejected else reasoning_effort
         req_body = build_openai_request_body(
             model=self.model,
             messages=messages,
             use_native_tools=self.use_native_tools,
+            reasoning_effort=active_effort,
         )
         payload = json.dumps(req_body).encode("utf-8")
         self._pace_for_tpm(self._estimate_request_tokens(messages, len(payload)))
@@ -712,6 +748,16 @@ class OpenAICompatibleLLMClient(LLMClient):
                 return parse_openai_message_to_actions(msg, max_batch=max_batch)
             except urllib.error.HTTPError as exc:
                 err_body = exc.read().decode("utf-8", errors="replace")[:2500]
+                if (
+                    exc.code == 400
+                    and "reasoning_effort" in req_body
+                    and any(k in err_body.lower() for k in ("reasoning_effort", "thinking", "unsupported", "unknown"))
+                ):
+                    # Self-healing fallback: strip reasoning_effort cleanly and never crash on HTTP 400
+                    self._reasoning_effort_rejected = True
+                    req_body.pop("reasoning_effort", None)
+                    payload = json.dumps(req_body).encode("utf-8")
+                    continue
                 if exc.code == 429 and _is_daily_quota_error(err_body):
                     raise QuotaExhaustedError(
                         f"OpenAI-compat daily quota exhausted (HTTP 429) for model={self.model}: {err_body[:400]}"
@@ -746,8 +792,9 @@ class OpenAICompatibleLLMClient(LLMClient):
         self,
         messages: list[dict[str, Any]],
         max_batch: int = 6,
+        reasoning_effort: str | None = None,
     ) -> list[AgentAction]:
-        return await asyncio.to_thread(self._sync_call_actions, messages, max_batch)
+        return await asyncio.to_thread(self._sync_call_actions, messages, max_batch, reasoning_effort)
 
 
 def build_llm_client_from_env(model_override: str | None = None) -> LLMClient:

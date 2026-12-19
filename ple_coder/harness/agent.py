@@ -6,6 +6,7 @@ import ast
 import asyncio
 import base64
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -18,6 +19,11 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from ple_coder.harness.crystallizer import TaskLocalCrystallizer, VerificationTestCase
+from ple_coder.harness.flexible_dispatch import (
+    TrajectoryTelemetryMonitor,
+    compute_wall_reserve_sec,
+    select_reasoning_effort,
+)
 from ple_coder.harness.llm_client import AgentAction, LLMClient
 from ple_coder.harness.provenance_graph import (
     build_turn0_provenance_digest,
@@ -108,30 +114,43 @@ _ZERO_COUNT_VISUAL_RE = re.compile(
 _MAX_EXTRACTED_CHARS = 28_000
 
 
-def _compute_budget_status(step_idx: int, max_steps: int) -> dict[str, Any]:
-    """Theorem 87: Cache-invariant BATS remaining-budget tracker & Reserve-Horizon Synthesis Trigger.
+def _compute_budget_status(
+    step_idx: int,
+    max_steps: int,
+    elapsed_sec: float = 0.0,
+    timeout_sec: float = 0.0,
+) -> dict[str, Any]:
+    """Theorems 87 & 105: Cache-invariant Dual Turn + Wall-Clock Reserve Horizon Trigger.
 
     Appended ONLY to the newest observation suffix (never mutating Turn-0 or earlier prefix messages),
-    so prompt-cache hit rates remain strictly invariant while eliminating sub-critical zero-deliverable timeouts.
+    so prompt-cache hit rates remain strictly invariant while eliminating both turn-budget and
+    wall-clock (`agent_timeout_sec`) zero-deliverable timeouts.
     """
     remaining = max(0, max_steps - step_idx)
     if max_steps <= 12:
         reserve = max(2, max_steps // 3)
     else:
         reserve = min(max(12, int(round(0.22 * max_steps))), 22)
+    wall_rem = max(0.0, timeout_sec - elapsed_sec) if timeout_sec > 0.0 else None
+    wall_reserve = compute_wall_reserve_sec(timeout_sec) if timeout_sec > 0.0 else 0.0
+    wall_final = wall_rem is not None and wall_rem <= min(90.0, max(30.0, 0.25 * wall_reserve))
+    wall_synth = wall_rem is not None and wall_rem <= wall_reserve
+
     status: dict[str, Any] = {
         "step": step_idx,
         "max_steps": max_steps,
         "remaining": remaining,
         "reserve_steps": reserve,
     }
-    if remaining <= 4:
+    if wall_rem is not None:
+        status["wall_remaining_sec"] = int(round(wall_rem))
+    if remaining <= 4 or wall_final:
         status["phase"] = "FINAL_EMIT"
         status["directive"] = (
             f"FINAL {remaining} TURNS: Save/package all required deliverables immediately, verify non-empty outputs, "
             f"and call finish before turn {max_steps}."
         )
-    elif remaining <= reserve:
+    elif remaining <= reserve or wall_synth:
         status["phase"] = "SYNTHESIS_RESERVE"
         status["directive"] = (
             f"RESERVE HORIZON ({remaining} turns left): Stop broad exploratory loops now. Synthesize all gathered "
@@ -2045,6 +2064,22 @@ class PLECoderAgent:
         dedup_cmds = os.environ.get("PLE_CODER_DEDUP_CMDS", "1").strip() != "0"
         transpile_py_cmds = os.environ.get("PLE_CODER_TRANSPILE_PY", "1").strip() != "0"
         allow_parallel_batch = os.environ.get("PLE_CODER_PARALLEL_BATCH", "1").strip() != "0"
+        flex_dispatch = os.environ.get("PLE_CODER_FLEX_DISPATCH", "1").strip() != "0"
+        try:
+            _na_params = inspect.signature(self.llm.next_actions).parameters
+            _llm_accepts_effort = ("reasoning_effort" in _na_params) or any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in _na_params.values()
+            )
+        except Exception:
+            _llm_accepts_effort = False
+        dts_monitor = TrajectoryTelemetryMonitor(
+            model=getattr(self.llm, "model", "unknown"),
+            timeout_sec=float(getattr(task.limits, "agent_timeout_sec", 0) or 0),
+        )
+        last_action_name = ""
+        last_action_ok = True
+        last_finish_blocked = False
+        last_provenance_hit = False
         workspace_strata = _extract_workspace_strata(dossier)
         dossier_drawings = (
             [str(d.get("path") or "") for d in (dossier.get("drawing_sheets") or []) if isinstance(d, dict) and d.get("path")]
@@ -2942,6 +2977,24 @@ class PLECoderAgent:
         for step_idx in range(1, self.max_steps + 1):
             cur_obs_count = sum(1 for m in messages[2:] if m.get("role") == "user")
             cur_cutoff = _compute_compaction_cutoff(cur_obs_count, comp_keep, comp_epoch)
+            b_pre = _compute_budget_status(
+                step_idx,
+                self.max_steps,
+                elapsed_sec=dts_monitor.elapsed_sec(),
+                timeout_sec=dts_monitor.timeout_sec,
+            )
+            cur_effort = select_reasoning_effort(
+                step_idx=step_idx,
+                budget_phase=str(b_pre.get("phase") or "explore"),
+                last_action=last_action_name,
+                last_ok=last_action_ok,
+                last_finish_blocked=last_finish_blocked,
+                last_provenance_hit=last_provenance_hit,
+                stall_streak=dts_monitor.stall_streak,
+                stall_threshold=dts_monitor.stall_threshold,
+                flex_enabled=flex_dispatch,
+            )
+            dts_monitor.record_effort(cur_effort)
             try:
                 prompt_messages = _compact_messages_for_llm(
                     messages,
@@ -2975,10 +3028,18 @@ class PLECoderAgent:
                         clipped_msgs = clipped_msgs[:2] + clipped_msgs[-12:]
                     prompt_messages = clipped_msgs
                 self.llm.last_usage = None
-                actions = await self.llm.next_actions(
-                    prompt_messages,
-                    max_batch=(6 if allow_parallel_batch else 1),
-                )
+                if _llm_accepts_effort:
+                    actions = await self.llm.next_actions(
+                        prompt_messages,
+                        max_batch=(6 if allow_parallel_batch else 1),
+                        reasoning_effort=cur_effort,
+                    )
+                else:
+                    actions = await self.llm.next_actions(
+                        prompt_messages,
+                        max_batch=(6 if allow_parallel_batch else 1),
+                    )
+                dts_monitor.record_usage(self.llm.last_usage)
                 if on_usage is not None and self.llm.last_usage:
                     await on_usage(self.llm.last_usage)
             except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
@@ -2990,12 +3051,27 @@ class PLECoderAgent:
                         '{"thought": "...", "action": "...", "args": {...}}.'
                     ),
                 }
+                last_action_name = "parse_error"
+                last_action_ok = False
+                last_finish_blocked = False
+                last_provenance_hit = False
+                dts_monitor.record_step_outcome("parse_error", "", ok=False)
                 trace.steps.append(ToolStep(step_idx=step_idx, action="parse_error", ok=False))
+                b_post = _compute_budget_status(
+                    step_idx,
+                    self.max_steps,
+                    elapsed_sec=dts_monitor.elapsed_sec(),
+                    timeout_sec=dts_monitor.timeout_sec,
+                )
                 messages.append(
                     {
                         "role": "user",
                         "content": json.dumps(
-                            {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                            {
+                                "observation": obs,
+                                "budget": b_post,
+                                "dts": dts_monitor.compact_suffix(cur_effort),
+                            }
                         ),
                     }
                 )
@@ -3018,6 +3094,36 @@ class PLECoderAgent:
                     summary = done_summary
                     status = "completed"
                     break
+                act_ok = bool(obs.get("ok")) if isinstance(obs, dict) else False
+                act_dedup = bool(obs.get("deduplicated") or obs.get("deduplicated_command")) if isinstance(obs, dict) else False
+                act_tgt = str(
+                    action.args.get("path")
+                    or action.args.get("file_path")
+                    or action.args.get("command")
+                    or action.args.get("query")
+                    or action.args.get("node_id")
+                    or action.args.get("leaf_id")
+                    or action.args.get("tool")
+                    or ""
+                )[:120]
+                dts_monitor.record_step_outcome(
+                    action_name=action.action,
+                    target=act_tgt,
+                    ok=act_ok,
+                    deduped=act_dedup,
+                    wrote_deliverable=(action.action == "write_file" and act_ok),
+                )
+                last_action_name = action.action
+                last_action_ok = act_ok
+                last_finish_blocked = (action.action == "finish" and not act_ok)
+                last_provenance_hit = (action.action == "provenance_search" and act_ok)
+                b_post = _compute_budget_status(
+                    step_idx,
+                    self.max_steps,
+                    elapsed_sec=dts_monitor.elapsed_sec(),
+                    timeout_sec=dts_monitor.timeout_sec,
+                )
+                dts_suf = dts_monitor.compact_suffix(cur_effort)
                 if img_blk is not None:
                     messages.append(
                         {
@@ -3026,7 +3132,7 @@ class PLECoderAgent:
                                 {
                                     "type": "text",
                                     "text": json.dumps(
-                                        {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                                        {"observation": obs, "budget": b_post, "dts": dts_suf}
                                     ),
                                 },
                                 img_blk,
@@ -3038,7 +3144,7 @@ class PLECoderAgent:
                         {
                             "role": "user",
                             "content": json.dumps(
-                                {"observation": obs, "budget": _compute_budget_status(step_idx, self.max_steps)}
+                                {"observation": obs, "budget": b_post, "dts": dts_suf}
                             ),
                         }
                     )
@@ -3071,22 +3177,45 @@ class PLECoderAgent:
                 batch_obs: list[dict[str, Any]] = []
                 batch_imgs: list[dict[str, Any]] = []
                 finished_in_batch = False
+                any_novel_in_batch = False
+                any_prov_hit = False
+                any_finish_blk = False
                 for act, (is_done, done_summary, obs, img_blk) in zip(actions, results):
                     if is_done:
                         summary = done_summary
                         status = "completed"
                         finished_in_batch = True
                         break
+                    a_ok = bool(obs.get("ok")) if isinstance(obs, dict) else False
+                    a_dedup = bool(obs.get("deduplicated") or obs.get("deduplicated_command")) if isinstance(obs, dict) else False
+                    a_tgt = str(act.args.get("path") or act.args.get("node_id") or act.args.get("query") or "")[:120]
+                    if dts_monitor.record_step_outcome(act.action, a_tgt, ok=a_ok, deduped=a_dedup):
+                        any_novel_in_batch = True
+                    if act.action == "provenance_search" and a_ok:
+                        any_prov_hit = True
+                    if act.action == "finish" and not a_ok:
+                        any_finish_blk = True
                     batch_obs.append({"action": act.action, "observation": obs})
                     if img_blk is not None:
                         batch_imgs.append(img_blk)
                 if finished_in_batch:
                     break
+                last_action_name = actions[-1].action if actions else ""
+                last_action_ok = any_novel_in_batch or all(bool(b["observation"].get("ok")) for b in batch_obs)
+                last_finish_blocked = any_finish_blk
+                last_provenance_hit = any_prov_hit
+                b_post = _compute_budget_status(
+                    step_idx,
+                    self.max_steps,
+                    elapsed_sec=dts_monitor.elapsed_sec(),
+                    timeout_sec=dts_monitor.timeout_sec,
+                )
                 payload_txt = json.dumps(
                     {
                         "batch_observations": batch_obs,
                         "batch_size": len(batch_obs),
-                        "budget": _compute_budget_status(step_idx, self.max_steps),
+                        "budget": b_post,
+                        "dts": dts_monitor.compact_suffix(cur_effort),
                     }
                 )
                 if batch_imgs:

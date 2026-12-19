@@ -3,7 +3,7 @@
 Follows clean academic / NeurIPS / IEEE Transactions styling:
 - Pure white canvas, despined top/right axes, subtle dashed gridlines, zero SaaS cards or icons
 - Restrained scientific palette: Steel Navy (#1f4e79), Muted Teal (#2b7a78), Warm Ochre (#c46a24), Slate (#64748b)
-- 100% real data plotted directly from measured PLE Harbor runs (97 trials, 26/29 dev tasks, 15 positive)
+- 100% real data plotted directly from measured PLE Harbor runs (100 trials, 26/29 dev tasks, 15 positive)
 """
 
 from __future__ import annotations
@@ -175,7 +175,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.15,
         5.72,
-        "Container-isolated execution  |  30-leaf hierarchical Skill Tree (b_max = 5)  |  Three-Gate Closure & 7-Axis Pareto Control",
+        "Container-isolated execution  |  33-leaf Skill Tree (b_max = 5)  |  Three-Gate Closure, Fervo Flexible Dispatch & DAS/DTS",
         fontsize=8.6,
         color=TEXT_MUTED,
         va="top",
@@ -229,13 +229,13 @@ def make_fig1_architecture() -> tuple[Path, Path]:
         3.08,
         2.74,
         2.00,
-        "2. Wake Control Loop",
+        "2. Wake & Flexible Dispatch",
         [
-            "Parallel tool_calls + AST py fix",
+            "Fervo DAS/DTS + effort (L/M/H)",
             "KV-cache block epoch (E* = 12)",
-            "SHA-256 read/cmd dedup & distill",
-            "BATS synthesis reserve (Thm 87)",
-            "OOB Nyquist vision (W_img = 1)",
+            "Parallel tool_calls + AST py fix",
+            "Dual turn + wall reserve (Thm 105)",
+            "SHA-256 dedup, distill & OOB vision",
         ],
         edgecolor="#94a3b8",
         facecolor="#f8fafc",
@@ -268,11 +268,11 @@ def make_fig1_architecture() -> tuple[Path, Path]:
         1.64,
         8.80,
         1.16,
-        "4. Progressive-Disclosure Hierarchical Skill Tree  (v0.5.0: 30 verified leaves, depth 3, b_max = 5)",
+        "4. Progressive-Disclosure Hierarchical Skill Tree  (v0.6.0: 33 verified leaves, depth 3, b_max = 5)",
         [
-            "shared (5, d=2): workspace manifest, unit converter, CSV auditor, DXF parser, spec extractor",
-            "verify (5, d=2): safety gate, Pareto optimizer, physics conservation, register check, requirements miner",
-            "domains (4 x 5 = 20, d=3): Civil (footing, spillway, Proctor) | Struct (deck, shear) | Elec (NEC, V-drop) | Mech (flush, LCC)",
+            "shared (5, d=2): manifest, units, CSV, DXF, spec  |  verify (5, d=2): safety, Pareto, conservation, register, miner",
+            "domains (4x5 = 20, d=3): Civil (footing, spillway, Proctor) | Struct (deck, shear) | Elec (NEC, V-drop) | Mech (flush, LCC)",
+            "domains.energy_datacenter (3, d=3, Thm 106): Fervo EGS doublet, data-center cooling PUE/WUE & N+1, 24/7 CFE dispatch",
         ],
         edgecolor="#94a3b8",
         facecolor="#ffffff",
@@ -373,7 +373,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.32,
         0.67,
-        "97 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  ->  Shaped credit assignment  ->  Empirical-Bayes branch priors  ->  Kraft-MDL guardrails",
+        "100 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  ->  Shaped credit assignment  ->  Empirical-Bayes priors  ->  Kraft-MDL guardrails",
         fontsize=7.9,
         color="#334155",
         va="top",
@@ -381,7 +381,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.32,
         0.36,
-        "Verification gates: 157/157 unit tests PASS  |  103 proved theorems  |  kit validate & Docker kit check PASS (smoke 3 s, mcp 3 s)",
+        "Verification gates: 168/168 unit tests PASS  |  106 proved theorems  |  kit validate & Docker kit check PASS (smoke 2 s, mcp 3 s)",
         fontsize=7.6,
         color=TEXT_MUTED,
         va="top",
@@ -566,14 +566,14 @@ def make_fig2_score_vs_cost() -> tuple[Path, Path]:
 
     # ---- Panel (b): Controlled Live Harbor Paired A/B Lifts ----
     ab_items = [
-        ("Checks Package Validity\n(Thm 101–103)", 0.667, 1.000, "4/4 valid, 4.32x", TEAL),
+        ("Fervo Flexible Dispatch\n(Thm 104–105, footing)", 0.161, 0.226, "+40% score, -60% out, 2x fast", TEAL),
+        ("Checks Package Validity\n(Thm 101–103, 3 tasks)", 0.667, 1.000, "4/4 valid, 4.32x score", TEAL),
         ("Footing B=60 Pareto Cure\n(Thm 87 + 92–100)", 0.000, 0.468, "3/3 pos, 78% cache", TEAL),
         ("Dual-Horizon Coverage\n(Thm 98–100, 3.1-lite)", 0.082, 0.189, "2.31x mean", TEAL),
-        ("KV-Cache Hit (6-Pair A/B)\n(Thm 92–103)", 0.492, 0.704, "+21.2 pp (87.7% pk)", TEAL),
+        ("KV-Cache Shift (E*=12)\n(Thm 92–105, n=95)", 0.539, 0.760, "+22.1 pp (87.7% pk)", TEAL),
         ("Register Citations\n(Thm 79, takeoff)", 0.000, 1.000, "23/23 cited", NAVY),
         ("Skill-Tree Ablation (O')\n(Thm 89, roof/lv-cable)", 0.000, 0.886, "lv-cable 2.8x", NAVY),
         ("Budget Cliff Scaling\n(Thm 83, footing)", 0.000, 0.661, "p = 0.012", NAVY),
-        ("MCP Catalog Discovery\n(Thm 75, fill)", 0.019, 0.102, "5.4x score", NAVY),
     ]
     y_pos = np.arange(len(ab_items))[::-1]
     for yi, (lbl, v0, v1, note, col) in zip(y_pos, ab_items):
@@ -604,11 +604,11 @@ def make_fig2_score_vs_cost() -> tuple[Path, Path]:
     # Clean legend for Panel (b)
     h_base = plt.Line2D([0], [0], marker="o", color="w", mfc="#ffffff", mec=SLATE, mew=1.4, ms=6, label="Baseline")
     h_up = plt.Line2D([0], [0], marker="o", color="w", mfc=NAVY, mec="#ffffff", ms=6.5, label="Prior harness lift")
-    h_new = plt.Line2D([0], [0], marker="o", color="w", mfc=TEAL, mec="#ffffff", ms=6.5, label="Three-Gate / Pareto (Thm 87–103)")
-    ax2.legend(handles=[h_base, h_up, h_new], loc="upper left", bbox_to_anchor=(0.0, -0.18), ncol=3, frameon=False, fontsize=7.6, handletextpad=0.3, columnspacing=1.0)
+    h_new = plt.Line2D([0], [0], marker="o", color="w", mfc=TEAL, mec="#ffffff", ms=6.5, label="Three-Gate / Flexible Dispatch (Thm 87–106)")
+    ax2.legend(handles=[h_base, h_up, h_new], loc="upper left", bbox_to_anchor=(0.0, -0.18), ncol=3, frameon=False, fontsize=7.5, handletextpad=0.3, columnspacing=0.9)
 
     fig.suptitle(
-        "Empirical Compute Scaling and Controlled Causal A/B Lifts Across 97 Live Harbor Trials",
+        "Empirical Compute Scaling and Controlled Causal A/B Lifts Across 100 Live Harbor Trials",
         fontsize=12.0,
         fontweight="bold",
         color=TEXT_DARK,
@@ -627,7 +627,7 @@ def _load_real_cache_distributions() -> tuple[np.ndarray, np.ndarray]:
                 d = json.load(open(p, encoding="utf-8"))
             except Exception:
                 continue
-            is_e12 = any(k in rn for k in ("thm92", "thm95", "thm98", "thm101", "final5"))
+            is_e12 = any(k in rn for k in ("thm92", "thm95", "thm98", "thm101", "thm104", "final5"))
             for t in d.get("tasks", []):
                 if not t.get("measured"):
                     continue
@@ -658,8 +658,8 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
         "Turn-Budget, KV Thrash\n& Premature Satisficing",
         "Binary / Vision / MCP\n& Stub Registers",
     ]
-    counts = np.array([41, 18, 14, 12, 12], dtype=int)
-    pcts = 100.0 * counts / 97.0
+    counts = np.array([43, 18, 15, 12, 12], dtype=int)
+    pcts = 100.0 * counts / 100.0
     colors = [OCHRE, SLATE, TEAL, TEAL, TEAL]
     y_pos = np.arange(len(cats))[::-1]
 
@@ -678,17 +678,17 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
 
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(cats, fontsize=8.4)
-    ax1.set_xlim(0, 52)
-    ax1.set_xlabel("Number of Measured Harbor Trials (Total n = 97 across 26/29 Tasks)", fontsize=9.2)
-    ax1.set_title("(a) Outcome & Failure-Mode Decomposition (97 Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
+    ax1.set_xlim(0, 54)
+    ax1.set_xlabel("Number of Measured Harbor Trials (Total n = 100 across 26/29 Tasks)", fontsize=9.2)
+    ax1.set_title("(a) Outcome & Failure-Mode Decomposition (100 Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
     ax1.grid(axis="x", color=LIGHT_GREY, lw=0.6, ls="--")
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
     leg_a = [
-        mpatches.Patch(color=TEAL, label="Harness-mitigated: 38 (39.2%)"),
-        mpatches.Patch(color=SLATE, label="Local quota: 18 (18.6%)"),
-        mpatches.Patch(color=OCHRE, label="Frontier headroom: 41 (42.3%)"),
+        mpatches.Patch(color=TEAL, label="Harness-mitigated: 39 (39.0%)"),
+        mpatches.Patch(color=SLATE, label="Local quota: 18 (18.0%)"),
+        mpatches.Patch(color=OCHRE, label="Frontier headroom: 43 (43.0%)"),
     ]
     ax1.legend(handles=leg_a, loc="upper left", bbox_to_anchor=(0.0, -0.19), ncol=2, frameon=False, fontsize=7.8)
 
@@ -724,17 +724,19 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
     ax2.text(1.24, m2 - 1.0, f"Mean {m2:.1f}%", fontsize=7.8, fontweight="bold", color=TEAL, va="center")
     ax2.text(1.0, float(np.max(e12)) + 2.2, f"Peak {np.max(e12):.1f}%", fontsize=7.8, fontweight="bold", color=TEAL, ha="center")
 
-    # Significance bracket with generous breathing room above Peak 87.7%
+    # Significance bracket with exact live Welch t-statistic
+    se = math.sqrt(float(np.var(e1, ddof=1)) / len(e1) + float(np.var(e12, ddof=1)) / len(e12))
+    t_val = (m2 - m1) / max(1e-9, se)
     by = 97.5
     ax2.plot([0, 0, 1, 1], [by - 2.2, by, by, by - 2.2], color=TEXT_DARK, lw=0.9)
-    ax2.text(0.5, by + 1.8, f"+{m2 - m1:.1f} pp  (Welch t = 7.67, p < 1e-8)", fontsize=7.9, fontweight="bold", color=TEXT_DARK, ha="center", va="bottom")
+    ax2.text(0.5, by + 1.8, f"+{m2 - m1:.1f} pp  (Welch t = {t_val:.2f}, p < 1e-8)", fontsize=7.9, fontweight="bold", color=TEXT_DARK, ha="center", va="bottom")
 
     ax2.set_xticks([0, 1])
     ax2.set_xticklabels([f"Sliding Compaction\n(E = 1, n = {len(e1)})", f"Block-Epoch + Dedup\n(E* = 12, n = {len(e12)})"], fontsize=8.4)
     ax2.set_xlim(-0.52, 1.66)
     ax2.set_ylim(0, 109)
     ax2.set_ylabel("Provider Prompt KV-Cache Hit Rate (%)", fontsize=9.2)
-    ax2.set_title("(b) Empirical KV-Cache Shift (92 Instrumented Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
+    ax2.set_title(f"(b) Empirical KV-Cache Shift ({len(e1) + len(e12)} Instrumented Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
     ax2.grid(axis="y", color=LIGHT_GREY, lw=0.6, ls="--")
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)

@@ -1,28 +1,31 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "root_id": "root",
   "nodes": [
     {
       "node_id": "domains",
       "kind": "branch",
-      "title": "Engineering Discipline Solvers (All 4 PLE Disciplines)",
-      "summary": "Deterministic domain-specific physics and building-code calculators organized across Mechanical, Electrical, Civil, and Structural engineering (b=4).",
+      "title": "Engineering Discipline Solvers (All 4 PLE Disciplines + Energy & Data Centers)",
+      "summary": "Deterministic domain-specific physics and building-code calculators organized across Mechanical, Electrical, Civil, Structural, and Energy/Data-Center engineering (b=5).",
       "parent_id": "root",
       "children": [
         "domains.mechanical",
         "domains.electrical",
         "domains.civil",
-        "domains.structural"
+        "domains.structural",
+        "domains.energy_datacenter"
       ],
       "tags": [
         "domains",
         "physics",
-        "calculators"
+        "calculators",
+        "energy",
+        "datacenter"
       ],
       "stats": {
-        "visits": 97,
-        "successes": 57,
-        "total_reward": 13.515602000000001
+        "visits": 100,
+        "successes": 59,
+        "total_reward": 14.026569000000002
       }
     },
     {
@@ -51,9 +54,9 @@
         "shoring"
       ],
       "stats": {
-        "visits": 51,
-        "successes": 34,
-        "total_reward": 9.475103999999998
+        "visits": 53,
+        "successes": 36,
+        "total_reward": 9.986070999999999
       }
     },
     {
@@ -1013,6 +1016,347 @@
       }
     },
     {
+      "node_id": "domains.energy_datacenter",
+      "kind": "branch",
+      "title": "Energy, Geothermal EGS & Data-Center Infrastructure Skills",
+      "summary": "Fervo-style horizontal Enhanced Geothermal System (EGS) doublet thermodynamics, hyperscale data-center cooling PUE/WUE & N+1 redundancy, and 24/7 Carbon-Free Energy hourly dispatch (b=3, Theorem 106).",
+      "parent_id": "domains",
+      "children": [
+        "domains.energy_datacenter.geothermal_egs_doublet",
+        "domains.energy_datacenter.datacenter_cooling_pue_wue",
+        "domains.energy_datacenter.cfe_24x7_dispatch"
+      ],
+      "tags": [
+        "energy",
+        "geothermal",
+        "egs",
+        "fervo",
+        "datacenter",
+        "pue",
+        "wue",
+        "cfe",
+        "microgrid"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.energy_datacenter.cfe_24x7_dispatch",
+      "kind": "leaf",
+      "title": "24/7 Carbon-Free Energy Flexible Geothermal + Renewable Dispatch Solver",
+      "summary": "Simulates exact hourly power conservation combining variable solar/wind, Fervo-style flexible geothermal EGS, and BESS storage against a data-center load profile, reporting 24/7 CFE match %, curtailment, blended LCOE, CO2, and N+1 substation transformer MVA.",
+      "parent_id": "domains.energy_datacenter",
+      "callable_path": "ple_coder.leaves.energy_datacenter.cfe_24x7_dispatch:run",
+      "contract": {
+        "params": [
+          {
+            "name": "load_profile_mw",
+            "expected_type": "list",
+            "required": true,
+            "description": "Hourly data-center electrical load profile in MW."
+          },
+          {
+            "name": "renewable_profile_mw",
+            "expected_type": "list",
+            "required": true,
+            "description": "Hourly variable solar/wind generation profile in MW."
+          },
+          {
+            "name": "egs_min_mw",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum flexible EGS dispatch floor in MW.",
+            "min_value": 0.0,
+            "unit": "MW"
+          },
+          {
+            "name": "egs_max_mw",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum flexible EGS dispatch ceiling in MW.",
+            "min_value": 0.0,
+            "unit": "MW"
+          },
+          {
+            "name": "bess_energy_mwh",
+            "expected_type": "float",
+            "required": false,
+            "description": "BESS usable energy capacity in MWh.",
+            "min_value": 0.0,
+            "unit": "MWh"
+          },
+          {
+            "name": "bess_power_mw",
+            "expected_type": "float",
+            "required": false,
+            "description": "BESS charge/discharge power rating in MW.",
+            "min_value": 0.0,
+            "unit": "MW"
+          },
+          {
+            "name": "power_factor",
+            "expected_type": "float",
+            "required": false,
+            "description": "Campus electrical power factor (default 0.92).",
+            "min_value": 0.5,
+            "max_value": 1.0
+          },
+          {
+            "name": "transformer_unit_mva",
+            "expected_type": "float",
+            "required": false,
+            "description": "Unit substation transformer rating in MVA (default 50).",
+            "min_value": 1.0,
+            "unit": "MVA"
+          },
+          {
+            "name": "target_cfe_frac",
+            "expected_type": "float",
+            "required": false,
+            "description": "Target 24/7 hourly CFE match fraction (default 0.90).",
+            "min_value": 0.0,
+            "max_value": 1.0
+          }
+        ],
+        "returns": "cfe_24x7_fraction, blended_lcoe_usd_per_mwh, residual_co2_tonnes, n_plus_1_transformers_required, max_hourly_balance_residual_mw, and all_checks_passed.",
+        "safety_critical": true
+      },
+      "tags": [
+        "cfe",
+        "24x7",
+        "dispatch",
+        "geothermal",
+        "bess",
+        "microgrid",
+        "datacenter",
+        "lcoe"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.energy_datacenter.datacenter_cooling_pue_wue",
+      "kind": "leaf",
+      "title": "Hyperscale Data-Center Cooling, PUE/WUE & N+1 Redundancy Solver",
+      "summary": "Computes coupled IT/power/cooling facility load, total heat rejection, exact PUE and WUE (L/kWh), evaporative makeup/blowdown water balance, ASHRAE TC 9.9 compliance, and N+1 firm cooling redundancy.",
+      "parent_id": "domains.energy_datacenter",
+      "callable_path": "ple_coder.leaves.energy_datacenter.datacenter_cooling_pue_wue:run",
+      "contract": {
+        "params": [
+          {
+            "name": "it_load_mw",
+            "expected_type": "float",
+            "required": true,
+            "description": "Critical data-hall IT electrical load in MW.",
+            "min_value": 0.01,
+            "unit": "MW"
+          },
+          {
+            "name": "power_chain_loss_frac",
+            "expected_type": "float",
+            "required": false,
+            "description": "UPS/transformer/distribution loss fraction of IT load (default 0.06).",
+            "min_value": 0.0,
+            "max_value": 0.49
+          },
+          {
+            "name": "cooling_cop",
+            "expected_type": "float",
+            "required": false,
+            "description": "Effective plant cooling COP (default 4.5).",
+            "min_value": 0.2
+          },
+          {
+            "name": "evap_heat_rejection_frac",
+            "expected_type": "float",
+            "required": false,
+            "description": "Fraction of total heat rejected evaporatively (0 for dry/geothermal closed loop).",
+            "min_value": 0.0,
+            "max_value": 1.0
+          },
+          {
+            "name": "cycles_of_concentration",
+            "expected_type": "float",
+            "required": false,
+            "description": "Cooling tower cycles of concentration (default 4.5).",
+            "min_value": 1.1
+          },
+          {
+            "name": "supply_temp_c",
+            "expected_type": "float",
+            "required": false,
+            "description": "Data-hall supply temperature in C (ASHRAE TC 9.9 default 18-27 C).",
+            "unit": "C"
+          },
+          {
+            "name": "unit_capacity_mw_th",
+            "expected_type": "float",
+            "required": false,
+            "description": "Thermal capacity per cooling/CDU module in MW_th (default 2.5).",
+            "min_value": 0.05,
+            "unit": "MW_th"
+          },
+          {
+            "name": "units_installed",
+            "expected_type": "int",
+            "required": false,
+            "description": "Installed cooling units (0 auto-sizes exact N+1).",
+            "min_value": 0
+          },
+          {
+            "name": "target_max_pue",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum target facility PUE (default 1.35).",
+            "min_value": 1.0
+          },
+          {
+            "name": "target_max_wue_l_per_kwh",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum target WUE in L/kWh (default 1.80).",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "total_facility_mw, total_heat_rejection_mw_th, pue, wue_l_per_kwh, makeup/blowdown water balance, n_plus_1_units_required, and all_checks_passed.",
+        "safety_critical": true
+      },
+      "tags": [
+        "datacenter",
+        "cooling",
+        "pue",
+        "wue",
+        "ashrae",
+        "redundancy",
+        "water"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.energy_datacenter.geothermal_egs_doublet",
+      "kind": "leaf",
+      "title": "Horizontal EGS Doublet Thermal-Hydraulic & Flexible Dispatch Solver",
+      "summary": "Computes horizontal stimulated EGS doublet thermal extraction, Gringarten fracture thermal drawdown over lifetime, binary ORC net electric MW, Darcy-Weisbach wellbore parasitic pumping, and flexible dispatch ramp envelope.",
+      "parent_id": "domains.energy_datacenter",
+      "callable_path": "ple_coder.leaves.energy_datacenter.geothermal_egs_doublet:run",
+      "contract": {
+        "params": [
+          {
+            "name": "mass_flow_kg_s",
+            "expected_type": "float",
+            "required": true,
+            "description": "Circulating geothermal brine mass flow rate.",
+            "min_value": 0.1,
+            "unit": "kg/s"
+          },
+          {
+            "name": "rock_temp_c",
+            "expected_type": "float",
+            "required": true,
+            "description": "Initial stimulated reservoir rock temperature in C.",
+            "min_value": 40.0,
+            "unit": "C"
+          },
+          {
+            "name": "injection_temp_c",
+            "expected_type": "float",
+            "required": true,
+            "description": "Re-injection wellhead fluid temperature in C.",
+            "min_value": 10.0,
+            "unit": "C"
+          },
+          {
+            "name": "ambient_sink_temp_c",
+            "expected_type": "float",
+            "required": false,
+            "description": "Ambient heat-rejection sink temperature in C (default 20).",
+            "unit": "C"
+          },
+          {
+            "name": "well_length_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Measured wellbore length per well in m (default 4500).",
+            "min_value": 100.0,
+            "unit": "m"
+          },
+          {
+            "name": "casing_id_m",
+            "expected_type": "float",
+            "required": false,
+            "description": "Production/injection casing inner diameter in m (default 0.20).",
+            "min_value": 0.05,
+            "unit": "m"
+          },
+          {
+            "name": "fracture_area_m2",
+            "expected_type": "float",
+            "required": false,
+            "description": "Effective multi-stage stimulated fracture heat-transfer area in m^2.",
+            "min_value": 1000.0,
+            "unit": "m2"
+          },
+          {
+            "name": "project_years",
+            "expected_type": "float",
+            "required": false,
+            "description": "Design lifetime in years for Gringarten thermal drawdown (default 20).",
+            "min_value": 1.0,
+            "unit": "yr"
+          },
+          {
+            "name": "max_drawdown_c",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum allowable end-of-life thermal drawdown in C (default 25).",
+            "min_value": 1.0,
+            "unit": "C"
+          },
+          {
+            "name": "reservoir_impedance_mpa_per_kg_s",
+            "expected_type": "float",
+            "required": false,
+            "description": "Stimulated reservoir hydraulic impedance in MPa/(kg/s) (default 0.06).",
+            "min_value": 0.0
+          },
+          {
+            "name": "carnot_utilization_factor",
+            "expected_type": "float",
+            "required": false,
+            "description": "Binary ORC Carnot utilization factor (default 0.42).",
+            "min_value": 0.05,
+            "max_value": 0.99
+          }
+        ],
+        "returns": "initial/eol thermal & net electric MW, Carnot/ORC efficiencies, Gringarten thermal_drawdown_c, pressure drop, flexible dispatch [min, max] MW, and all_checks_passed.",
+        "safety_critical": true
+      },
+      "tags": [
+        "geothermal",
+        "egs",
+        "fervo",
+        "orc",
+        "doublet",
+        "thermal",
+        "dispatch"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
       "node_id": "domains.mechanical",
       "kind": "branch",
       "title": "Mechanical Engineering Skills",
@@ -1038,7 +1382,7 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 12,
+        "visits": 13,
         "successes": 5,
         "total_reward": 0.741408
       }
@@ -2022,9 +2366,9 @@
         "protocol"
       ],
       "stats": {
-        "visits": 97,
-        "successes": 57,
-        "total_reward": 13.515602000000001
+        "visits": 100,
+        "successes": 59,
+        "total_reward": 14.026569000000002
       }
     },
     {
@@ -2047,9 +2391,9 @@
         "units"
       ],
       "stats": {
-        "visits": 97,
-        "successes": 57,
-        "total_reward": 13.515602000000001
+        "visits": 100,
+        "successes": 59,
+        "total_reward": 14.026569000000002
       }
     },
     {
@@ -2346,9 +2690,9 @@
         "requirements"
       ],
       "stats": {
-        "visits": 97,
-        "successes": 57,
-        "total_reward": 13.515602000000001
+        "visits": 100,
+        "successes": 59,
+        "total_reward": 14.026569000000002
       }
     },
     {

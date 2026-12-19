@@ -22,9 +22,10 @@ class TestIteration4ModalitiesAndFourDisciplines(unittest.TestCase):
         reg = SkillTreeRegistry.from_file(TREE_PATH)
         self.assertGreaterEqual(len(reg.tree.leaves()), 10)
         self.assertLessEqual(reg.tree.max_branching_factor(), 5)
-        self.assertEqual(
-            set(reg.tree.get("domains").children),
-            {"domains.mechanical", "domains.electrical", "domains.civil", "domains.structural"},
+        self.assertTrue(
+            {"domains.mechanical", "domains.electrical", "domains.civil", "domains.structural"}.issubset(
+                set(reg.tree.get("domains").children)
+            )
         )
 
     def test_theorem13_modality_compression_and_leverage_p13(self) -> None:

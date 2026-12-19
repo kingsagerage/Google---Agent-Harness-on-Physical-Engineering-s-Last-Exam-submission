@@ -2498,6 +2498,104 @@ def three_gate_multiplicative_closure_dominance(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 91-94 — Theorems 104-106: Fervo Flexible Dispatch, DAS/DTS & EGS
+# ---------------------------------------------------------------------------
+
+def flexible_reasoning_dispatch_pareto_bound(
+    pi_low: float = 0.45,
+    pi_med: float = 0.30,
+    pi_high: float = 0.25,
+    mu_low: float = 600.0,
+    mu_med: float = 2000.0,
+    mu_high: float = 6000.0,
+    mean_input_tokens: float = 40000.0,
+    cache_hit_rate: float = 0.762,
+    c_in_per_m: float = 4.0,
+    c_cache_per_m: float = 0.40,
+    c_out_per_m: float = 20.0,
+    horizon_t: int = 80,
+) -> dict[str, float]:
+    """Theorem 104: Exact output-token & dollar-cost reduction of Flexible Reasoning Dispatch + KV-cache synergy."""
+    if abs((pi_low + pi_med + pi_high) - 1.0) > 1e-6 or min(pi_low, pi_med, pi_high) < 0.0:
+        raise ValueError("Phase fractions pi_low + pi_med + pi_high must sum to 1.0")
+    if not (0.0 <= cache_hit_rate < 1.0) or not (0.0 < mu_low <= mu_med <= mu_high):
+        raise ValueError("Invalid cache_hit_rate or thinking-token means")
+    mu_flex = pi_low * mu_low + pi_med * mu_med + pi_high * mu_high
+    delta_out = 1.0 - (mu_flex / mu_high)
+
+    def _ep_cost(rho: float, out_tok: float) -> float:
+        in_cost = mean_input_tokens * ((1.0 - rho) * c_in_per_m + rho * c_cache_per_m) / 1e6
+        out_cost = out_tok * c_out_per_m / 1e6
+        return horizon_t * (in_cost + out_cost)
+
+    c_const = _ep_cost(cache_hit_rate, mu_high)
+    c_flex = _ep_cost(cache_hit_rate, mu_flex)
+    c_const_nocache = _ep_cost(0.0, mu_high)
+    c_flex_nocache = _ep_cost(0.0, mu_flex)
+    frac_save_cached = (c_const - c_flex) / c_const
+    frac_save_nocache = (c_const_nocache - c_flex_nocache) / c_const_nocache
+    return {
+        "output_token_reduction_frac": delta_out,
+        "episode_cost_const_high_usd": c_const,
+        "episode_cost_flex_usd": c_flex,
+        "dollar_savings_usd": c_const - c_flex,
+        "total_cost_reduction_frac": frac_save_cached,
+        "total_cost_reduction_nocache_frac": frac_save_nocache,
+        "kv_cache_synergy_gain": frac_save_cached - frac_save_nocache,
+    }
+
+
+def das_dts_stall_and_wallclock_safety_bound(
+    max_steps: int = 90,
+    timeout_sec: float = 21600.0,
+    mean_step_sec_heavy: float = 320.0,
+    stall_threshold_k: int = 3,
+    low_step_usd: float = 0.025,
+    high_step_usd: float = 0.140,
+    unmitigated_stall_steps: int = 12,
+) -> dict[str, float]:
+    """Theorem 105: Bounded thermal-drawdown stall spend & dual turn/wall-clock reserve trigger."""
+    if max_steps < 5 or timeout_sec <= 60.0 or stall_threshold_k < 1:
+        raise ValueError("Invalid parameters for das_dts_stall_and_wallclock_safety_bound")
+    r_wall = min(max(180.0, 0.15 * timeout_sec), 900.0)
+    r_turn = min(max(12, int(round(0.22 * max_steps))), 22)
+    step_at_wall_trigger = int(max(1, (timeout_sec - r_wall) // max(1.0, mean_step_sec_heavy)))
+    step_at_turn_trigger = max(1, max_steps - r_turn)
+    wall_trigger_fires_earlier = step_at_wall_trigger < step_at_turn_trigger
+    capped_stall_usd = stall_threshold_k * low_step_usd + high_step_usd
+    naive_stall_usd = unmitigated_stall_steps * high_step_usd
+    return {
+        "wall_reserve_sec": r_wall,
+        "turn_reserve_steps": float(r_turn),
+        "step_at_wall_trigger": float(step_at_wall_trigger),
+        "step_at_turn_trigger": float(step_at_turn_trigger),
+        "wall_guard_prevents_timeout": 1.0 if wall_trigger_fires_earlier else 0.0,
+        "capped_stall_cost_usd": capped_stall_usd,
+        "naive_stall_cost_usd": naive_stall_usd,
+        "stall_cost_reduction_factor": naive_stall_usd / max(1e-9, capped_stall_usd),
+    }
+
+
+def egs_branch_extension_invariance(
+    existing_domain_branches: int = 4,
+    new_branch_leaves: int = 3,
+    b_max_limit: int = 5,
+) -> dict[str, float]:
+    """Theorem 106: Verify b_max = 5 & depth = 3 invariance when adding domains.energy_datacenter."""
+    new_domains_deg = existing_domain_branches + 1
+    b_max_after = max(b_max_limit, new_domains_deg, new_branch_leaves)
+    invariant = b_max_after <= b_max_limit
+    return {
+        "domains_degree_before": float(existing_domain_branches),
+        "domains_degree_after": float(new_domains_deg),
+        "b_max_after": float(b_max_after),
+        "preserves_b_max_5": 1.0 if invariant else 0.0,
+        "total_leaves_after": float(30 + new_branch_leaves),
+    }
+
+
+
 
 
 

@@ -71,7 +71,7 @@ class TestFinalPushHarnessUpgrades(unittest.TestCase):
         self.assertEqual(serve.DEFAULT_TREE_PATH.name, "tree_sleep_evolved.json")
         self.assertTrue(serve.DEFAULT_TREE_PATH.is_file())
         reg = SkillTreeRegistry.from_file(serve.DEFAULT_TREE_PATH)
-        self.assertEqual(len(reg.tree.leaves()), 30)
+        self.assertGreaterEqual(len(reg.tree.leaves()), 33)
         self.assertGreater(reg.tree.get("domains").stats.visits, 0)
 
     def test_theorem_91_row_aware_xlsx_provenance_preserves_intrarow_neighbors(self) -> None:

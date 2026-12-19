@@ -1,10 +1,10 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 97,
+    "total_real_harbor_trials": 100,
     "unique_dev_tasks": 26,
     "dev_task_coverage_pct": 89.7,
-    "ok_trials": 79,
-    "positive_score_trials": 56,
+    "ok_trials": 82,
+    "positive_score_trials": 58,
     "positive_score_tasks": [
       "cooling-water-flush-plan",
       "data-hall-device-takeoff",
@@ -90,11 +90,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 91,
-    "cache_hit_mean": 0.5841,
+    "cache_hit_n_trials": 94,
+    "cache_hit_mean": 0.5893,
     "cache_hit_ci95": [
-      0.5514,
-      0.6162
+      0.5555,
+      0.6212
     ],
     "cache_hit_max": 0.8768,
     "theory_150tools_160turns": {
@@ -706,8 +706,8 @@
     "live_ab_cache_win_count": 6
   },
   "judge_calibration_audit": {
-    "positive_rubric_trials_audited": 39,
-    "verbatim_quoted_trials": 36,
+    "positive_rubric_trials_audited": 41,
+    "verbatim_quoted_trials": 38,
     "unquoted_bare_filename_anomalies": [
       {
         "run": "latest-footing-settlement-verification,data-center-site-model",
@@ -1298,7 +1298,7 @@
       "output_tokens": 3790,
       "inferred_budget": null,
       "failure_tags": [],
-      "discipline": "domains"
+      "discipline": "domains.civil"
     },
     {
       "run_name": "final5-100pct-coverage-g31",
@@ -1969,6 +1969,76 @@
       "inferred_budget": null,
       "failure_tags": [],
       "discipline": "domains.structural"
+    },
+    {
+      "run_name": "thm104-106-consthigh-g31-footing",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.16129,
+      "shaped_reward": 0.232903,
+      "status": "ok",
+      "seconds": 231,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 803271,
+      "cache_tokens": 661786,
+      "cache_rate": 0.8239,
+      "output_tokens": 8230,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm104-106-flexdispatch-g31-ab",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.225806,
+      "shaped_reward": 0.278064,
+      "status": "ok",
+      "seconds": 116,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 484869,
+      "cache_tokens": 279442,
+      "cache_rate": 0.5763,
+      "output_tokens": 3321,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm104-106-flexdispatch-g31-ab",
+      "task_id": "heat-rejection-life-cycle-cost",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 1152,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 4572912,
+      "cache_tokens": 3811629,
+      "cache_rate": 0.8335,
+      "output_tokens": 13204,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.mechanical"
     },
     {
       "run_name": "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance",
