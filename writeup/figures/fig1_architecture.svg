@@ -25,7 +25,7 @@
   <rect x="28" y="78" width="750" height="3.5" rx="2" fill="#24476e"/>
   <line x1="28" y1="112" x2="778" y2="112" stroke="#cbd5e1" stroke-width="1"/>
   <text x="46" y="100" font-size="12.5" font-weight="700" fill="#1e293b" letter-spacing="0.3">HARNESS CONTAINER</text>
-  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  58.0% mean (87.7% peak) cache</text>
+  <text x="762" y="100" text-anchor="end" font-size="11.2" fill="#475569">113 MiB  •  egress: model API only  •  58.4% mean (87.7% peak) cache</text>
 
   <!-- Step 1: Turn-0 Bootstrap -->
   <rect x="46" y="128" width="212" height="176" rx="6" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.1"/>
@@ -158,10 +158,10 @@
   <text x="50" y="525.8" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">5</text>
   <text x="68" y="526" font-size="12.5" font-weight="700" fill="#1e293b">OFFLINE SLEEP PHASE — Empirical-Bayes Structural RL (Frozen Model Weights)</text>
 
-  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 95 Harbor trials (24/29 tasks = 82.8%)  →  Shaped credit assignment  →  Empirical-Bayes priors (serve.py default)  →  Kraft–MDL guardrails</text>
+  <text x="48" y="562" font-size="11.5" font-weight="600" fill="#111827">Ingest 97 Harbor trials (26/29 tasks = 89.7%)  →  Shaped credit assignment  →  Empirical-Bayes priors (serve.py default)  →  Kraft–MDL guardrails</text>
 
   <rect x="48" y="575" width="206" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
-  <text x="151" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">0.661 Verified • 13 Pos. Tasks</text>
+  <text x="151" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#2f6f5e">0.661 Verified • 15 Pos. Tasks</text>
 
   <rect x="266" y="575" width="170" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
   <text x="351" y="591" text-anchor="middle" font-size="10.6" font-weight="600" fill="#24476e">157 / 157 Unit Tests OK</text>

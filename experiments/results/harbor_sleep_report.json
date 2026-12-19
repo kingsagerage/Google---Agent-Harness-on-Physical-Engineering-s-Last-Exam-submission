@@ -1,5 +1,5 @@
 {
-  "total_trials": 95,
+  "total_trials": 97,
   "unique_tasks": [
     "cooling-water-flush-plan",
     "data-center-site-model",
@@ -8,6 +8,7 @@
     "data-hall-mep-routing-offset",
     "division-26-specifications",
     "emergency-spillway-check",
+    "engineers-estimate-check",
     "eor-review-corrections",
     "fill-compaction-acceptance",
     "fire-solve-convergence",
@@ -24,6 +25,7 @@
     "seismic-diaphragm-shear",
     "shoring-design-verification",
     "solar-supplemental-review",
+    "solar-witness-test-package",
     "wind-diaphragm-shear"
   ],
   "failure_tag_counts": {
@@ -45,22 +47,22 @@
       "eb_posterior_mean": 0.1244
     },
     "domains.electrical": {
-      "trials": 13,
-      "ok": 10,
-      "pos_score": 6,
-      "mean_score": 0.0303,
-      "mean_shaped": 0.1252,
-      "max_score": 0.104348,
-      "eb_posterior_mean": 0.1752
+      "trials": 14,
+      "ok": 11,
+      "pos_score": 7,
+      "mean_score": 0.042,
+      "mean_shaped": 0.1345,
+      "max_score": 0.19403,
+      "eb_posterior_mean": 0.1802
     },
     "domains.civil": {
-      "trials": 50,
-      "ok": 41,
-      "pos_score": 33,
-      "mean_score": 0.1432,
-      "mean_shaped": 0.1874,
+      "trials": 51,
+      "ok": 42,
+      "pos_score": 34,
+      "mean_score": 0.1412,
+      "mean_shaped": 0.1867,
       "max_score": 1.0,
-      "eb_posterior_mean": 0.1994
+      "eb_posterior_mean": 0.1985
     },
     "domains.structural": {
       "trials": 20,
@@ -75,18 +77,18 @@
   "sleep_distilled_guardrails": 3,
   "evolved_node_visits": {
     "domains": {
-      "visits": 95,
-      "mean_reward": 0.138,
+      "visits": 97,
+      "mean_reward": 0.1393,
       "guardrails": 0
     },
     "domains.civil": {
-      "visits": 50,
-      "mean_reward": 0.1865,
+      "visits": 51,
+      "mean_reward": 0.1858,
       "guardrails": 0
     },
     "domains.electrical": {
-      "visits": 13,
-      "mean_reward": 0.1252,
+      "visits": 14,
+      "mean_reward": 0.1345,
       "guardrails": 0
     },
     "domains.mechanical": {
@@ -100,13 +102,13 @@
       "guardrails": 0
     },
     "root": {
-      "visits": 95,
-      "mean_reward": 0.138,
+      "visits": 97,
+      "mean_reward": 0.1393,
       "guardrails": 1
     },
     "shared": {
-      "visits": 95,
-      "mean_reward": 0.138,
+      "visits": 97,
+      "mean_reward": 0.1393,
       "guardrails": 0
     },
     "shared.csv_schedule_auditor": {
@@ -115,8 +117,8 @@
       "guardrails": 1
     },
     "verify": {
-      "visits": 95,
-      "mean_reward": 0.138,
+      "visits": 97,
+      "mean_reward": 0.1393,
       "guardrails": 0
     },
     "verify.register_completeness_checker": {

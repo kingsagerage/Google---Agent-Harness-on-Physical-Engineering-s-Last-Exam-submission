@@ -24,10 +24,10 @@ from ple_coder.tree.schema import SkillTree
 _REQ_LINE_RE = re.compile(r"^(exec|read_file|write_file|http)\s+(\{.*?\})\s*->\s*(.*)$")
 
 _DISCIPLINE_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "domains.civil": ("footing", "settlement", "compaction", "fill", "foundation", "site-model", "spillway", "shoring", "landscape", "frame-extension"),
+    "domains.civil": ("footing", "settlement", "compaction", "fill", "foundation", "site-model", "spillway", "shoring", "landscape", "frame-extension", "estimate"),
     "domains.structural": ("roof-deck", "diaphragm", "seismic", "wind", "eor-review", "beam", "shear"),
     "domains.mechanical": ("cooling", "flush", "heat-rejection", "mep-routing", "fire-", "les-mesh", "duct", "pipe"),
-    "domains.electrical": ("cable", "conveyance", "device-takeoff", "division-26", "solar", "feeder", "backfeed", "permission-to-operate"),
+    "domains.electrical": ("cable", "conveyance", "device-takeoff", "division-26", "solar", "feeder", "backfeed", "permission-to-operate", "pre-application"),
 }
 
 

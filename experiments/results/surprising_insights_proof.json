@@ -1,14 +1,15 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 95,
-    "unique_dev_tasks": 24,
-    "dev_task_coverage_pct": 82.8,
-    "ok_trials": 77,
-    "positive_score_trials": 54,
+    "total_real_harbor_trials": 97,
+    "unique_dev_tasks": 26,
+    "dev_task_coverage_pct": 89.7,
+    "ok_trials": 79,
+    "positive_score_trials": 56,
     "positive_score_tasks": [
       "cooling-water-flush-plan",
       "data-hall-device-takeoff",
       "emergency-spillway-check",
+      "engineers-estimate-check",
       "fill-compaction-acceptance",
       "fire-solve-convergence",
       "fire-test-validation-memo",
@@ -18,6 +19,7 @@
       "lv-cable-sizing",
       "roof-deck-design",
       "shoring-design-verification",
+      "solar-witness-test-package",
       "wind-diaphragm-shear"
     ],
     "tasks_list": [
@@ -28,6 +30,7 @@
       "data-hall-mep-routing-offset",
       "division-26-specifications",
       "emergency-spillway-check",
+      "engineers-estimate-check",
       "eor-review-corrections",
       "fill-compaction-acceptance",
       "fire-solve-convergence",
@@ -44,6 +47,7 @@
       "seismic-diaphragm-shear",
       "shoring-design-verification",
       "solar-supplemental-review",
+      "solar-witness-test-package",
       "wind-diaphragm-shear"
     ],
     "artifact_gate_fisher_p": 0.0
@@ -86,11 +90,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 89,
-    "cache_hit_mean": 0.5801,
+    "cache_hit_n_trials": 91,
+    "cache_hit_mean": 0.5841,
     "cache_hit_ci95": [
-      0.5471,
-      0.612
+      0.5514,
+      0.6162
     ],
     "cache_hit_max": 0.8768,
     "theory_150tools_160turns": {
@@ -273,6 +277,15 @@
         "provenance_pts": "0.0/0.0",
         "spec_clause_pts": "0.0/0.0"
       },
+      "engineers-estimate-check": {
+        "best_score": 0.043478,
+        "physics_disposition_criteria": "2/10",
+        "provenance_criteria": "0/0",
+        "spec_clause_criteria": "0/0",
+        "physics_pts": "2.0/46.0",
+        "provenance_pts": "0.0/0.0",
+        "spec_clause_pts": "0.0/0.0"
+      },
       "fill-compaction-acceptance": {
         "best_score": 0.175926,
         "physics_disposition_criteria": "10/10",
@@ -335,25 +348,34 @@
         "physics_pts": "8.0/122.0",
         "provenance_pts": "0.0/0.0",
         "spec_clause_pts": "0.0/0.0"
+      },
+      "solar-witness-test-package": {
+        "best_score": 0.19403,
+        "physics_disposition_criteria": "13/34",
+        "provenance_criteria": "0/0",
+        "spec_clause_criteria": "0/0",
+        "physics_pts": "13.0/67.0",
+        "provenance_pts": "0.0/0.0",
+        "spec_clause_pts": "0.0/0.0"
       }
     },
-    "physics_criteria_pass": 50,
-    "physics_criteria_fail": 142,
-    "physics_pass_rate": 0.2604,
+    "physics_criteria_pass": 65,
+    "physics_criteria_fail": 171,
+    "physics_pass_rate": 0.2754,
     "provenance_criteria_pass": 0,
     "provenance_criteria_fail": 14,
     "provenance_pass_rate": 0.0,
     "spec_clause_criteria_pass": 0,
     "spec_clause_criteria_fail": 7,
-    "fisher_p_criteria_phys_vs_prov": 0.02411,
-    "fisher_p_criteria_phys_vs_all_forensics": 0.004935,
-    "physics_pts_earned": 94.0,
-    "physics_pts_total": 715.0,
+    "fisher_p_criteria_phys_vs_prov": 0.02387,
+    "fisher_p_criteria_phys_vs_all_forensics": 0.002803,
+    "physics_pts_earned": 109.0,
+    "physics_pts_total": 828.0,
     "provenance_pts_earned": 0.0,
     "provenance_pts_total": 86.0,
     "spec_clause_pts_earned": 0.0,
     "spec_clause_pts_total": 24.0,
-    "fisher_p_points_phys_vs_prov": 2.116e-05,
+    "fisher_p_points_phys_vs_prov": 1.458e-05,
     "theorem_84_2400file_3hop": {
       "unguided_paths": 13824000000.0,
       "indexed_nodes": 43.0,
@@ -684,8 +706,8 @@
     "live_ab_cache_win_count": 6
   },
   "judge_calibration_audit": {
-    "positive_rubric_trials_audited": 37,
-    "verbatim_quoted_trials": 34,
+    "positive_rubric_trials_audited": 39,
+    "verbatim_quoted_trials": 36,
     "unquoted_bare_filename_anomalies": [
       {
         "run": "latest-footing-settlement-verification,data-center-site-model",
@@ -1255,6 +1277,50 @@
         "REGISTER_CITATION_FORFEIT"
       ],
       "discipline": "domains.structural"
+    },
+    {
+      "run_name": "final5-100pct-coverage-g31",
+      "task_id": "engineers-estimate-check",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.043478,
+      "shaped_reward": 0.150435,
+      "status": "ok",
+      "seconds": 267,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1006158,
+      "cache_tokens": 758689,
+      "cache_rate": 0.754,
+      "output_tokens": 3790,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains"
+    },
+    {
+      "run_name": "final5-100pct-coverage-g31",
+      "task_id": "solar-witness-test-package",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.19403,
+      "shaped_reward": 0.255821,
+      "status": "ok",
+      "seconds": 178,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 641512,
+      "cache_tokens": 496676,
+      "cache_rate": 0.7742,
+      "output_tokens": 3295,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.electrical"
     },
     {
       "run_name": "latest-cooling-water-flush-plan,roof-deck-design",

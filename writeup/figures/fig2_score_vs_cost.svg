@@ -25,7 +25,7 @@
   <rect width="1200" height="540" fill="#ffffff"/>
 
   <!-- Title -->
-  <text x="600" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Theorems 83, 87 &amp; 92–103: Three-Gate Closure, Pareto Control &amp; A/B Gains (95 Trials)</text>
+  <text x="600" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#111827" letter-spacing="-0.2">Theorems 83, 87 &amp; 92–103: Three-Gate Closure, Pareto Control &amp; A/B Gains (97 Trials)</text>
   <text x="600" y="57" text-anchor="middle" font-size="12.2" fill="#4b5563">Left: Wald IG cliff (R² = 0.815) + B=60 cure 0→0.210→0.468  •  Right: 8 verified A/B lifts (4.32× checks, 2.31× rubric, 87.7% cache)</text>
 
   <!-- LEFT CARD -->
@@ -184,5 +184,5 @@
   <text x="935" y="470" font-size="10" fill="#2f6f5e">Thm 87+92–103 Three-Gate</text>
 
   <rect x="628" y="482" width="524" height="24" rx="4" fill="#f9fafb" stroke="#d1d5db"/>
-  <text x="890" y="498" text-anchor="middle" font-size="9.0" font-weight="600" fill="#374151">13 Pos. Tasks: spillway (0.135) • landscape (0.078) • shoring (0.066) • cooling-water (0.058) • fire-solve (0.047) • wind (0.022)</text>
+  <text x="890" y="498" text-anchor="middle" font-size="9.0" font-weight="600" fill="#374151">15 Pos. Tasks: solar-witness (0.194) • spillway (0.135) • landscape (0.078) • shoring (0.066) • cooling (0.058) • estimate (0.043)</text>
 </svg>
