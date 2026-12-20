@@ -10,6 +10,10 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from ple_coder.harness.authority_and_catalog import (
+    detect_prose_quarantined_files,
+    detect_version_dominated_files,
+)
 from ple_coder.tree.schema import ContractError
 
 _NORM_RE = re.compile(
@@ -123,7 +127,8 @@ def run(args: dict[str, Any]) -> dict[str, Any]:
             bucket.sort(key=lambda t: (-t[0], t[1]))
             del bucket[per_doc_cap:]
 
-    # Pass 1: Zero-truncation scan across ALL non-superseded governing documents
+    # Pass 0 (Theorem 111): Pre-collect workspace file list for Version-Lattice Dominance
+    all_candidates: list[tuple[Path, str]] = []
     for dp, dirs, fns in os.walk(root_dir):
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.lower() not in _SKIP_DIRS)
         for fn in sorted(fns):
@@ -131,70 +136,95 @@ def run(args: dict[str, Any]) -> dict[str, Any]:
                 continue
             fp = Path(dp) / fn
             rel = fp.relative_to(root_dir).as_posix()
-            low = fn.lower()
-            if _SUP_PATH_RE.search(rel):
-                superseded_files.append(rel)
-                continue
-            try:
-                if low.endswith((".txt", ".md", ".csv", ".tsv", ".json", ".yaml", ".yml")):
-                    body = fp.read_text(encoding="utf-8", errors="replace")[:80_000]
-                    if _SUP_HEAD_RE.search(body[:800]):
+            all_candidates.append((fp, rel))
+
+    version_dominated = detect_version_dominated_files(rel for _, rel in all_candidates)
+    criteria_texts: list[tuple[str, str]] = []
+    loaded_docs: list[tuple[str, str, str]] = []
+
+    # Pass 1: Zero-truncation read & superseded/version-lattice screening across ALL documents
+    for fp, rel in all_candidates:
+        low = fp.name.lower()
+        if _SUP_PATH_RE.search(rel) or rel in version_dominated:
+            superseded_files.append(rel)
+            continue
+        try:
+            if low.endswith((".txt", ".md", ".csv", ".tsv", ".json", ".yaml", ".yml")):
+                body = fp.read_text(encoding="utf-8", errors="replace")[:80_000]
+                if _SUP_HEAD_RE.search(body[:800]):
+                    superseded_files.append(rel)
+                    continue
+                if any(k in low for k in ("criteria", "memo", "dc-", "ec-", "basis", "spec", "task.md", "addend")):
+                    criteria_texts.append((rel, body))
+                loaded_docs.append((rel, "text", body))
+            elif low.endswith(".docx"):
+                with zipfile.ZipFile(fp) as zf:
+                    root_xml = ET.fromstring(zf.read("word/document.xml"))
+                    txt = "\n".join(
+                        "".join(p.itertext())
+                        for p in root_xml.iter()
+                        if p.tag.endswith("}p") and "".join(p.itertext()).strip()
+                    )
+                if _SUP_HEAD_RE.search(txt[:800]):
+                    superseded_files.append(rel)
+                    continue
+                if any(k in low for k in ("criteria", "memo", "dc-", "ec-", "basis", "spec", "addend")):
+                    criteria_texts.append((rel, txt[:100_000]))
+                loaded_docs.append((rel, "docx", txt[:100_000]))
+            elif low.endswith(".xlsx"):
+                try:
+                    import openpyxl
+
+                    wb = openpyxl.load_workbook(fp, data_only=True)
+                    for sn in wb.sheetnames[:15]:
+                        lines = [
+                            " | ".join(str(c).strip() for c in r if c is not None and str(c).strip() != "")
+                            for r in wb[sn].iter_rows(max_row=80, values_only=True)
+                        ]
+                        loaded_docs.append((rel, f"sheet:{sn}", "\n".join(l for l in lines if l)))
+                except Exception:
+                    pass
+            elif low.endswith(".pdf"):
+                try:
+                    import pypdf
+
+                    reader = pypdf.PdfReader(str(fp))
+                    page_chunks: list[tuple[int, str]] = []
+                    for p_i, pg in enumerate(reader.pages[:40], 1):
+                        ptxt = pg.extract_text() or ""
+                        if ptxt.strip():
+                            page_chunks.append((p_i, ptxt))
+                    if page_chunks and _SUP_HEAD_RE.search(page_chunks[0][1][:800]):
                         superseded_files.append(rel)
                         continue
-                    files_scanned.append(rel)
-                    collect_lines(rel, "text", body)
-                elif low.endswith(".docx"):
-                    with zipfile.ZipFile(fp) as zf:
-                        root_xml = ET.fromstring(zf.read("word/document.xml"))
-                        txt = "\n".join(
-                            "".join(p.itertext())
-                            for p in root_xml.iter()
-                            if p.tag.endswith("}p") and "".join(p.itertext()).strip()
-                        )
-                    if _SUP_HEAD_RE.search(txt[:800]):
-                        superseded_files.append(rel)
-                        continue
-                    files_scanned.append(rel)
-                    collect_lines(rel, "docx", txt[:100_000])
-                elif low.endswith(".xlsx"):
-                    files_scanned.append(rel)
-                    try:
-                        import openpyxl
+                    chars_used = 0
+                    for p_i, ptxt in page_chunks:
+                        if chars_used >= 120_000:
+                            break
+                        sl = ptxt[: max(0, 120_000 - chars_used)]
+                        chars_used += len(sl)
+                        loaded_docs.append((rel, f"pdf:p.{p_i}", sl))
+                except Exception:
+                    pass
+        except Exception:
+            continue
 
-                        wb = openpyxl.load_workbook(fp, data_only=True)
-                        for sn in wb.sheetnames[:15]:
-                            lines = [
-                                " | ".join(str(c).strip() for c in r if c is not None and str(c).strip() != "")
-                                for r in wb[sn].iter_rows(max_row=80, values_only=True)
-                            ]
-                            collect_lines(rel, f"sheet:{sn}", "\n".join(l for l in lines if l))
-                    except Exception:
-                        pass
-                elif low.endswith(".pdf"):
-                    try:
-                        import pypdf
+    # Theorem 111 Part 2: Apply Prose-Declared Non-Adoption Quarantine before mining lines
+    prose_quarantined = detect_prose_quarantined_files(
+        criteria_texts, (rel for _, rel in all_candidates)
+    )
+    for pq in sorted(prose_quarantined):
+        if pq not in superseded_files:
+            superseded_files.append(pq)
 
-                        reader = pypdf.PdfReader(str(fp))
-                        page_chunks: list[tuple[int, str]] = []
-                        for p_i, pg in enumerate(reader.pages[:40], 1):
-                            ptxt = pg.extract_text() or ""
-                            if ptxt.strip():
-                                page_chunks.append((p_i, ptxt))
-                        if page_chunks and _SUP_HEAD_RE.search(page_chunks[0][1][:800]):
-                            superseded_files.append(rel)
-                            continue
-                        files_scanned.append(rel)
-                        chars_used = 0
-                        for p_i, ptxt in page_chunks:
-                            if chars_used >= 120_000:
-                                break
-                            sl = ptxt[: max(0, 120_000 - chars_used)]
-                            chars_used += len(sl)
-                            collect_lines(rel, f"pdf:p.{p_i}", sl)
-                    except Exception:
-                        pass
-            except Exception:
-                continue
+    seen_scanned: set[str] = set()
+    for rel, loc, body in loaded_docs:
+        if rel in prose_quarantined:
+            continue
+        if rel not in seen_scanned:
+            seen_scanned.add(rel)
+            files_scanned.append(rel)
+        collect_lines(rel, loc, body)
 
     # Pass 2: Water-filling fair-share floor per document + global density surplus (Theorem 107)
     active_docs = [rel for rel in sorted(per_doc) if per_doc[rel]]

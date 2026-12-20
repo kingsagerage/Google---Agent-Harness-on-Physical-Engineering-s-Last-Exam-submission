@@ -2675,6 +2675,71 @@ def contradiction_graph_recall_lift(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 99-102 — Theorems 110, 111, 112:
+# Catalogue/SKU Grounding Closure, Version-Lattice Quarantine & Deep-PDF/OCR
+# ---------------------------------------------------------------------------
+
+
+def sku_grounding_closure_bound(
+    n_skus: int = 3,
+    delta_sku: float = 0.35,
+    repair_prob: float = 0.85,
+    repair_rounds: int = 2,
+) -> dict[str, float]:
+    """Theorem 110: Deliverable grounding survival lift from deterministic catalogue SKU closure."""
+    if n_skus < 1 or not (0.0 < delta_sku < 1.0) or not (0.0 < repair_prob <= 1.0) or repair_rounds < 1:
+        raise ValueError("Invalid parameters for sku_grounding_closure_bound")
+    p0 = (1.0 - delta_sku) ** n_skus
+    p_gated = p0 + (1.0 - p0) * (1.0 - (1.0 - repair_prob) ** repair_rounds)
+    return {
+        "p_grounded_unchecked": p0,
+        "p_grounded_with_sku_gate": p_gated,
+        "grounding_lift_ratio": p_gated / max(1e-12, p0),
+        "absolute_gain": p_gated - p0,
+    }
+
+
+def version_lattice_quarantine_survival(
+    k_ver_traps: int = 2,
+    k_prose_traps: int = 1,
+    eps_trap: float = 0.40,
+    eps_residual: float = 0.02,
+) -> dict[str, float]:
+    """Theorem 111: Zero-wrong-row register survival lift from Version-Lattice + Prose Quarantine."""
+    k_tot = k_ver_traps + k_prose_traps
+    if k_tot < 1 or not (0.0 < eps_trap < 1.0) or not (0.0 <= eps_residual < eps_trap):
+        raise ValueError("Invalid parameters for version_lattice_quarantine_survival")
+    p_before = (1.0 - eps_trap) ** k_tot
+    p_after = (1.0 - eps_residual) ** k_tot
+    return {
+        "total_stealth_traps": float(k_tot),
+        "p_zero_wrong_before": p_before,
+        "p_zero_wrong_after": p_after,
+        "survival_lift_ratio": p_after / max(1e-12, p_before),
+    }
+
+
+def deep_pdf_ocr_recall_lift(
+    a_shallow: int = 10,
+    a_deep: int = 6,
+    a_scan: int = 4,
+    eps_ocr: float = 0.15,
+) -> dict[str, float]:
+    """Theorem 112: Extraction recall lift from 40-page PDF + title-block OCR fallback."""
+    a_tot = a_shallow + a_deep + a_scan
+    if a_tot < 1 or min(a_shallow, a_deep, a_scan) < 0 or not (0.0 <= eps_ocr < 1.0):
+        raise ValueError("Invalid parameters for deep_pdf_ocr_recall_lift")
+    recall_shallow = a_shallow / float(a_tot)
+    recall_deep_ocr = (a_shallow + a_deep + (1.0 - eps_ocr) * a_scan) / float(a_tot)
+    return {
+        "recall_shallow_10p": recall_shallow,
+        "recall_deep_40p_ocr": recall_deep_ocr,
+        "recall_gain": recall_deep_ocr - recall_shallow,
+        "recall_lift_ratio": recall_deep_ocr / max(1e-12, recall_shallow),
+    }
+
+
 
 
 

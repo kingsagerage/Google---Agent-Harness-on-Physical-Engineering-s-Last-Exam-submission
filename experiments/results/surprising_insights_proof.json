@@ -1,9 +1,9 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 103,
+    "total_real_harbor_trials": 105,
     "unique_dev_tasks": 26,
     "dev_task_coverage_pct": 89.7,
-    "ok_trials": 85,
+    "ok_trials": 87,
     "positive_score_trials": 60,
     "positive_score_tasks": [
       "cooling-water-flush-plan",
@@ -90,11 +90,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 97,
-    "cache_hit_mean": 0.5938,
+    "cache_hit_n_trials": 99,
+    "cache_hit_mean": 0.5972,
     "cache_hit_ci95": [
-      0.561,
-      0.6248
+      0.5652,
+      0.6285
     ],
     "cache_hit_max": 0.8768,
     "theory_150tools_160turns": {
@@ -2107,6 +2107,50 @@
       "inferred_budget": null,
       "failure_tags": [],
       "discipline": "domains.mechanical"
+    },
+    {
+      "run_name": "thm110-112-sku-lattice-ocr-g31",
+      "task_id": "heat-rejection-life-cycle-cost",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 746,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 3103538,
+      "cache_tokens": 2359362,
+      "cache_rate": 0.7602,
+      "output_tokens": 14422,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.mechanical"
+    },
+    {
+      "run_name": "thm110-112-sku-lattice-ocr-g31",
+      "task_id": "wind-diaphragm-shear",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.12,
+      "status": "ok",
+      "seconds": 358,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1527091,
+      "cache_tokens": 1174358,
+      "cache_rate": 0.769,
+      "output_tokens": 9953,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.structural"
     },
     {
       "run_name": "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance",

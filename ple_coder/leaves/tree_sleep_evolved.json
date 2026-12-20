@@ -23,7 +23,7 @@
         "datacenter"
       ],
       "stats": {
-        "visits": 103,
+        "visits": 105,
         "successes": 61,
         "total_reward": 14.376891
       }
@@ -1382,7 +1382,7 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 14,
+        "visits": 15,
         "successes": 5,
         "total_reward": 0.741408
       }
@@ -1858,7 +1858,7 @@
         "asce7"
       ],
       "stats": {
-        "visits": 21,
+        "visits": 22,
         "successes": 11,
         "total_reward": 1.555555
       }
@@ -2366,7 +2366,7 @@
         "protocol"
       ],
       "stats": {
-        "visits": 103,
+        "visits": 105,
         "successes": 61,
         "total_reward": 14.376891
       }
@@ -2391,7 +2391,7 @@
         "units"
       ],
       "stats": {
-        "visits": 103,
+        "visits": 105,
         "successes": 61,
         "total_reward": 14.376891
       }
@@ -2690,7 +2690,7 @@
         "requirements"
       ],
       "stats": {
-        "visits": 103,
+        "visits": 105,
         "successes": 61,
         "total_reward": 14.376891
       }
