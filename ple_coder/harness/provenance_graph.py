@@ -364,7 +364,7 @@ async def scan_workspace_provenance_via_bridge(
         return {}
     eff_snip = max(120, min(600, int(snippet_chars)))
     py_scan = (
-        "import json, os, re, subprocess, zipfile, xml.etree.ElementTree as ET\n"
+        "import json, os, re, subprocess, unicodedata, zipfile, xml.etree.ElementTree as ET\n"
         f"wd = {workdir!r}\n"
         f"terms = {terms!r}\n"
         f"snip_lim = {eff_snip!r}\n"
@@ -376,8 +376,56 @@ async def scan_workspace_provenance_via_bridge(
         "rfi_re = re.compile(r'\\b(?:RFI|Item|Addendum|Submittal|NCR|ASI|Round|Block|Lift|Stockpile|Borrow|TPM|VMT|SF|CB)[\\s#-]*[A-Z0-9][A-Z0-9.-]*\\b', re.I)\n"
         "spec_re = re.compile(r'\\b(?:Section\\s+\\d{2}\\s+\\d{2}\\s+\\d{2}|\\d{2}\\s+\\d{2}\\s+\\d{2}|Article\\s+\\d+(?:\\.\\d+)*(?:\\.[A-Z])?|Section\\s+\\d+\\.\\d+(?:\\.\\d+)*(?:\\.[A-Z])?|Part\\s+\\d+\\.\\d+|(?:ASTM|ACI|ASCE|AISC|NFPA|NEC|IBC|OSHA)\\s+[A-Z]?\\d+(?:[.-]\\d+)?)\\b', re.I)\n"
         "rev_re = re.compile(r'\\bRev\\.?\\s*(\\d+[A-Z]?)\\b', re.I)\n"
-        "date_re = re.compile(r'\\b(?:\\d{2}/\\d{2}/\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b')\n"
-        "prov_name_re = re.compile(r'(rfi|addend|register|log|correspond|email|mail|memo|transmit|revis|submittal|verif|track|override|stockpile|borrow|monitor|spec|criteria|geotech|proctor|compaction|spillway|shoring)', re.I)\n"
+        "date_re = re.compile(r'\\b(?:(\\d{2})/(\\d{2})/(\\d{4})|(\\d{4})-(\\d{2})-(\\d{2}))\\b')\n"
+        "def norm_date(m):\n"
+        "    if m.group(4):\n"
+        "        return f'{m.group(4)}-{m.group(5)}-{m.group(6)}'\n"
+        "    return f'{m.group(3)}-{m.group(1)}-{m.group(2)}'\n"
+        "prov_name_re = re.compile(r'(rfi|addend|register|log|correspond|email|mail|memo|transmit|revis|submittal|verif|track|override|stockpile|borrow|monitor|spec|criteria|geotech|proctor|compaction|spillway|shoring|plan|sheet|draw|calc|lab|report|basis|design|schedule|title|found|struct|bore|boring|water|econ|mech|elec)', re.I)\n"
+        "param_specs = [\n"
+        "    ('elevation_datum', re.compile(r'(?:(?:founding|footing|bearing|invert|finished\\s+floor|slab|datum|base|bottom\\s+of\\s+footing)\\s+(?:el(?:ev(?:ation)?)?\\.?|level)\\s*(?:of|=|:|at)?\\s*(?:el\\.?\\s*)?|\\bEl\\.?\\s*)(-?\\d{2,5}(?:\\.\\d+)?)\\s*(?:ft|\\'|feet)', re.I), 0.49, 0.0005, 1.15, (50.0, 20000.0)),\n"
+        "    ('liquid_limit', re.compile(r'(?:liquid\\s+limit|\\bLL\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\\u2013\\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.2, (5.0, 150.0)),\n"
+        "    ('plasticity_index', re.compile(r'(?:plasticity\\s+index|\\bPI\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\\u2013\\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.4, (1.0, 120.0)),\n"
+        "    ('plastic_limit', re.compile(r'(?:plastic\\s+limit|\\bPL\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\\u2013\\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.2, (5.0, 100.0)),\n"
+        "    ('design_wet_bulb_f', re.compile(r'(?:design\\s+)?wet[- ]?bulb\\s*(?:temp(?:erature)?|basis)?\\s*(?:of|=|:|is)?\\s*(\\d{2,3}(?:\\.\\d+)?)\\s*(?:\\u00b0?\\s*F|deg\\s*F)?', re.I), 0.4, 0.005, 1.5, (40.0, 100.0)),\n"
+        "    ('allowable_bearing_ksf', re.compile(r'(?:allowable|net\\s+allowable)\\s+bearing\\s+(?:pressure|capacity)\\s*(?:of|=|:|is)?\\s*(\\d+(?:\\.\\d+)?)\\s*ksf', re.I), 0.15, 0.03, 2.4, (0.5, 40.0)),\n"
+        "    ('cycles_of_concentration', re.compile(r'(?:max(?:imum)?\\s+)?cycles\\s+of\\s+concentration\\s*(?:of|=|:|is|<=|\\u2264)?\\s*(\\d+(?:\\.\\d+)?)', re.I), 0.15, 0.03, 2.4, (1.2, 20.0)),\n"
+        "    ('settlement_limit_in', re.compile(r'(?:allowable|max(?:imum)?|total)\\s+settlement\\s*(?:limit|tolerance|criterion)?\\s*(?:of|=|:|is|<=|\\u2264)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:in(?:ch(?:es)?)?|\\\")', re.I), 0.1, 0.05, 2.5, (0.1, 12.0)),\n"
+        "]\n"
+        "param_obs = {}\n"
+        "def add_param_obs(pname, rel_f, vals):\n"
+        "    if not vals:\n"
+        "        return\n"
+        "    d = param_obs.setdefault(pname, {})\n"
+        "    cur = d.get(rel_f)\n"
+        "    lo, hi = min(vals), max(vals)\n"
+        "    d[rel_f] = (min(cur[0], lo), max(cur[1], hi)) if cur else (lo, hi)\n"
+        "def extract_table_params(rel_f, body_txt):\n"
+        "    col_map = {'ll': ('liquid_limit', 5.0, 150.0), 'liquid limit': ('liquid_limit', 5.0, 150.0), 'pi': ('plasticity_index', 1.0, 120.0), 'plasticity index': ('plasticity_index', 1.0, 120.0), 'pl': ('plastic_limit', 5.0, 100.0), 'plastic limit': ('plastic_limit', 5.0, 100.0)}\n"
+        "    lines = body_txt.splitlines()\n"
+        "    active_cols = {}\n"
+        "    for ln in lines:\n"
+        "        if '|' not in ln:\n"
+        "            continue\n"
+        "        parts = [c.strip() for c in ln.split('|')]\n"
+        "        if len(parts) < 2:\n"
+        "            continue\n"
+        "        hdr_hits = {}\n"
+        "        for idx_c, cell in enumerate(parts):\n"
+        "            cl = re.sub(r'\\([^)]*\\)', '', cell.lower()).strip()\n"
+        "            if cl in col_map:\n"
+        "                hdr_hits[idx_c] = col_map[cl]\n"
+        "        if hdr_hits:\n"
+        "            active_cols = hdr_hits\n"
+        "            continue\n"
+        "        if active_cols:\n"
+        "            for idx_c, (pname, vlo, vhi) in active_cols.items():\n"
+        "                if idx_c < len(parts):\n"
+        "                    mnum = re.fullmatch(r'\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*%?\\s*', parts[idx_c])\n"
+        "                    if mnum:\n"
+        "                        fv = float(mnum.group(1))\n"
+        "                        if vlo <= fv <= vhi:\n"
+        "                            add_param_obs(pname, rel_f, [fv])\n"
         "term_hits = {t: [] for t in terms}\n"
         "one_hop_neighbors = {}\n"
         "doc_dates = {}\n"
@@ -426,10 +474,11 @@ async def scan_workspace_provenance_via_bridge(
         "            try:\n"
         "                import pypdf\n"
         "                rd = pypdf.PdfReader(fp)\n"
-        "                return ' '.join((pg.extract_text() or '') for pg in rd.pages[:10])[:32000]\n"
+        "                txt = ' '.join((pg.extract_text() or '') for pg in rd.pages[:10])[:32000]\n"
+        "                return unicodedata.normalize('NFKC', txt)\n"
         "            except Exception:\n"
         "                p = subprocess.run(['pdftotext', '-l', '10', fp, '-'], capture_output=True, text=True, timeout=8)\n"
-        "                return (p.stdout or '')[:32000] if p.returncode == 0 else ''\n"
+        "                return unicodedata.normalize('NFKC', (p.stdout or '')[:32000]) if p.returncode == 0 else ''\n"
         "    except Exception:\n"
         "        return ''\n"
         "    return ''\n"
@@ -490,18 +539,37 @@ async def scan_workspace_provenance_via_bridge(
         "                            snip = re.sub(r'\\s+', ' ', body[s0:idx + len(t) + post]).strip()\n"
         "                            local_windows.append(body[max(0, idx - 260):idx + len(t) + 260])\n"
         "                    term_hits[t].append({'file': rel, 'snippet': snip[:snip_lim]})\n"
+        "            if body:\n"
+        "                scan_slice = body[:18000]\n"
+        "                for m_cid in code_re.finditer(scan_slice):\n"
+        "                    cid = m_cid.group(0)\n"
+        "                    win = scan_slice[max(0, m_cid.start() - 35): m_cid.end() + 95]\n"
+        "                    dts = [norm_date(dm) for dm in date_re.finditer(win)]\n"
+        "                    if dts:\n"
+        "                        doc_dates.setdefault(cid, set()).add((dts[0], rel[:55]))\n"
+        "                if ext in ('.xlsx', '.csv'):\n"
+        "                    extract_table_params(rel, body)\n"
+        "                for pname, prex, _min_abs, _min_rel, _max_ratio, (vlo, vhi) in param_specs:\n"
+        "                    found_vals = []\n"
+        "                    for mp in prex.finditer(scan_slice):\n"
+        "                        try:\n"
+        "                            v1 = float(mp.group(1))\n"
+        "                            if vlo <= v1 <= vhi:\n"
+        "                                found_vals.append(v1)\n"
+        "                            if mp.lastindex and mp.lastindex >= 2 and mp.group(2):\n"
+        "                                v2 = float(mp.group(2))\n"
+        "                                if vlo <= v2 <= vhi:\n"
+        "                                    found_vals.append(v2)\n"
+        "                        except Exception:\n"
+        "                            pass\n"
+        "                    if found_vals:\n"
+        "                        add_param_obs(pname, rel, found_vals)\n"
         "            if matched_terms and body:\n"
         "                nb_scope = ' '.join(local_windows) if local_windows else body[:1600]\n"
         "                for nb in set(rfi_re.findall(nb_scope)):\n"
         "                    nb_c = re.sub(r'\\s+', ' ', nb.strip())\n"
         "                    if len(nb_c) >= 5 and all(nb_c.lower() != t.lower() for t in terms):\n"
         "                        one_hop_neighbors[nb_c] = one_hop_neighbors.get(nb_c, 0) + 1\n"
-        "                for cid in set(code_re.findall(body[:14000])):\n"
-        "                    idx = body.find(cid)\n"
-        "                    win = body[max(0, idx - 30): idx + 80]\n"
-        "                    dts = date_re.findall(win)\n"
-        "                    if dts:\n"
-        "                        doc_dates.setdefault(cid, set()).add((dts[0], rel[:45]))\n"
         "                if len(spec_clauses) < 10:\n"
         "                    for m_sp in spec_re.finditer(nb_scope):\n"
         "                        cl = re.sub(r'\\s+', ' ', m_sp.group(0).strip())\n"
@@ -519,11 +587,48 @@ async def scan_workspace_provenance_via_bridge(
         "conflicts = []\n"
         "for cid, pairs in doc_dates.items():\n"
         "    uniq_dates = sorted({d for d, _ in pairs})\n"
-        "    if len(uniq_dates) >= 2:\n"
-        "        conflicts.append({'entity': cid, 'dates': uniq_dates[:4], 'files': sorted({f for _, f in pairs})[:3]})\n"
+        "    uniq_files = sorted({f for _, f in pairs})\n"
+        "    if len(uniq_dates) >= 2 and len(uniq_files) >= 2:\n"
+        "        conflicts.append({'entity': cid, 'dates': uniq_dates[:4], 'files': uniq_files[:3]})\n"
+        "num_contradictions = []\n"
+        "spec_lookup = {p[0]: (p[2], p[3], p[4]) for p in param_specs}\n"
+        "for pname, fdict in sorted(param_obs.items()):\n"
+        "    if len(fdict) < 2:\n"
+        "        continue\n"
+        "    min_abs, min_rel, max_ratio = spec_lookup[pname]\n"
+        "    items_f = sorted(fdict.items())\n"
+        "    best_pair = None\n"
+        "    best_gap = 0.0\n"
+        "    for i_a in range(len(items_f)):\n"
+        "        fa, (loa, hia) = items_f[i_a]\n"
+        "        for i_b in range(i_a + 1, len(items_f)):\n"
+        "            fb, (lob, hib) = items_f[i_b]\n"
+        "            if hia < lob:\n"
+        "                gap = lob - hia\n"
+        "                lo_ref, hi_ref = hia, lob\n"
+        "            elif hib < loa:\n"
+        "                gap = loa - hib\n"
+        "                lo_ref, hi_ref = hib, loa\n"
+        "            else:\n"
+        "                continue\n"
+        "            denom = max(abs(lo_ref), abs(hi_ref), 1.0)\n"
+        "            rel_gap = gap / denom\n"
+        "            ratio = (max(abs(hia), abs(hib)) / max(1e-9, min(abs(loa), abs(lob)))) if min(abs(loa), abs(lob)) > 0 else 99.0\n"
+        "            if gap >= min_abs and rel_gap >= min_rel and ratio <= max_ratio and gap > best_gap:\n"
+        "                best_gap = gap\n"
+        "                fmt = lambda lo, hi: f'{lo:g}' if abs(hi - lo) < 1e-6 else f'{lo:g}-{hi:g}'\n"
+        "                best_pair = {\n"
+        "                    'param': pname,\n"
+        "                    'file_a': os.path.basename(fa),\n"
+        "                    'val_a': fmt(loa, hia),\n"
+        "                    'file_b': os.path.basename(fb),\n"
+        "                    'val_b': fmt(lob, hib),\n"
+        "                }\n"
+        "    if best_pair:\n"
+        "        num_contradictions.append(best_pair)\n"
         "top_neighbors = [k for k, _ in sorted(one_hop_neighbors.items(), key=lambda kv: (-kv[1], kv[0]))[:10]]\n"
         "compact_hits = {k: v for k, v in term_hits.items() if v}\n"
-        "print(json.dumps({'scanned_files': scanned, 'entity_hits': compact_hits, 'one_hop_neighbors': top_neighbors, 'date_conflicts': conflicts[:5], 'spec_clauses': spec_clauses[:10], 'provenance_files': prov_files[:12]}))\n"
+        "print(json.dumps({'scanned_files': scanned, 'entity_hits': compact_hits, 'one_hop_neighbors': top_neighbors, 'date_conflicts': conflicts[:5], 'numeric_contradictions': num_contradictions[:6], 'spec_clauses': spec_clauses[:10], 'provenance_files': prov_files[:12]}))\n"
     )
     py_bin = f'"{sys.executable}"' if isinstance(bridge, LocalWorkspaceBridge) else "python3"
     b64 = base64.b64encode(zlib.compress(py_scan.encode("utf-8"), level=9)).decode("ascii")
@@ -785,6 +890,7 @@ async def run_two_hop_provenance_search(
         "workspace_hits": ws_hop1.get("entity_hits", {}) if isinstance(ws_hop1, dict) else {},
         "discovered_1hop_entities": ws_hop1.get("one_hop_neighbors", []) if isinstance(ws_hop1, dict) else [],
         "date_or_revision_conflicts": ws_hop1.get("date_conflicts", []) if isinstance(ws_hop1, dict) else [],
+        "numeric_contradictions": ws_hop1.get("numeric_contradictions", []) if isinstance(ws_hop1, dict) else [],
         "governing_spec_clauses": ws_hop1.get("spec_clauses", []) if isinstance(ws_hop1, dict) else [],
         "mcp_channel_hits": mcp_hop1,
     }
@@ -797,22 +903,25 @@ def format_provenance_digest(
     ws_index: dict[str, Any],
     mcp_hits: list[dict[str, Any]],
     seeds: list[str],
-    max_chars: int = 1050,
+    max_chars: int = 1150,
 ) -> dict[str, Any] | None:
-    """Format an ultra-lean anti-dilution Turn-0 provenance digest (Theorem 85 Part 3: <= 260 tokens)."""
+    """Format an ultra-lean anti-dilution Turn-0 provenance digest (Theorems 85 & 109: <= 285 tokens)."""
     entity_hits = ws_index.get("entity_hits") if isinstance(ws_index, dict) else {}
     neighbors = ws_index.get("one_hop_neighbors") if isinstance(ws_index, dict) else []
     conflicts = ws_index.get("date_conflicts") if isinstance(ws_index, dict) else []
+    num_contradictions = ws_index.get("numeric_contradictions") if isinstance(ws_index, dict) else []
 
-    # Theorem 82 & Corollary 88-B: Never inject a Turn-0 digest unless verified cross-channel MCP hits
-    # or concrete date/revision conflicts exist (prevents neighbor-only distraction away from core workbooks).
-    if not mcp_hits and not conflicts:
+    # Theorem 82 & Theorem 109: Never inject a Turn-0 digest unless verified cross-channel MCP hits,
+    # concrete date/revision conflicts, or disjoint cross-document numerical contradictions exist.
+    if not mcp_hits and not conflicts and not num_contradictions:
         return None
 
     digest: dict[str, Any] = {
         "seed_entities": seeds[:5],
-        "hint": "Complete full physics/lab verification AND use provenance_search(query=...) on any 1-hop RFI/revision/correspondence before finalizing.",
+        "hint": "Reconcile every flagged cross-document contradiction/conflict AND use provenance_search(query=...) on any 1-hop RFI/revision/correspondence before finalizing.",
     }
+    if num_contradictions:
+        digest["numeric_contradictions"] = num_contradictions[:3]
     if conflicts:
         digest["date_or_revision_conflicts"] = conflicts[:3]
     if neighbors:
@@ -823,13 +932,13 @@ def format_provenance_digest(
             for m in mcp_hits[:4]
         ]
 
-    # Enforce strict Theorem 85 Part 3 character/token ceiling
+    # Enforce strict Theorem 85 Part 3 & Theorem 109 anti-dilution ceiling
     serialized = json.dumps(digest, ensure_ascii=False)
     if len(serialized) > max_chars:
         if "mcp_cross_channel_hits" in digest:
             digest["mcp_cross_channel_hits"] = digest["mcp_cross_channel_hits"][:2]
             for m in digest["mcp_cross_channel_hits"]:
-                m["hits"] = [h[:85] for h in m["hits"][:1]]
+                m["hits"] = [h[:80] for h in m["hits"][:1]]
     return digest
 
 

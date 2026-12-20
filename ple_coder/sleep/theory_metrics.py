@@ -2595,6 +2595,86 @@ def egs_branch_extension_invariance(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 95-98 — Theorems 107, 108, 109:
+# Fair-Share Stratified Mining, Parametric Deliverable Closure & Contradiction Graph
+# ---------------------------------------------------------------------------
+
+
+def stratified_mining_coverage_lift(
+    n_docs: int = 16,
+    greedy_visited_docs: int = 2,
+    r_max: int = 120,
+    m_hard_families: int = 21,
+) -> dict[str, float]:
+    """Theorem 107: Hard-family recall and [h=1] gate-closure lift of fair-share stratified mining vs greedy."""
+    if n_docs < 2 or not (1 <= greedy_visited_docs <= n_docs) or r_max < 2 * n_docs or m_hard_families < 1:
+        raise ValueError("Require n_docs >= 2, 1 <= greedy_visited_docs <= n_docs, r_max >= 2*n_docs, m_hard >= 1")
+    q_greedy = greedy_visited_docs / float(n_docs)
+    q_bar = r_max / float(n_docs)
+    m_bar = max(1.0, m_hard_families / float(n_docs))
+    q_strat = 1.0 - math.exp(-q_bar / m_bar)
+    recall_lift = q_strat / max(1e-12, q_greedy)
+    p_h1_greedy = q_greedy ** m_hard_families
+    p_h1_strat = q_strat ** m_hard_families
+    return {
+        "greedy_doc_coverage": q_greedy,
+        "stratified_doc_coverage": 1.0,
+        "expected_recall_greedy": q_greedy,
+        "expected_recall_stratified": q_strat,
+        "recall_lift_ratio": recall_lift,
+        "p_h1_greedy": p_h1_greedy,
+        "p_h1_stratified": p_h1_strat,
+        "h1_survival_lift_ratio": p_h1_strat / max(1e-30, p_h1_greedy),
+    }
+
+
+def parametric_deliverable_closure_bound(
+    k_items: int = 3,
+    m_param_templates: int = 2,
+    delta_omission: float = 0.35,
+    repair_prob: float = 0.80,
+    repair_rounds: int = 2,
+) -> dict[str, float]:
+    """Theorem 108: Package validity lift from parameterized set-expansion & companion symmetry closure."""
+    if k_items < 1 or m_param_templates < 1 or not (0.0 < delta_omission < 1.0):
+        raise ValueError("Require k_items >= 1, m_param_templates >= 1, delta_omission in (0, 1)")
+    if not (0.0 < repair_prob <= 1.0) or repair_rounds < 1:
+        raise ValueError("Require repair_prob in (0, 1] and repair_rounds >= 1")
+    n_param_files = k_items * m_param_templates
+    p_valid_unchecked = (1.0 - delta_omission) ** n_param_files
+    p_valid_audited = p_valid_unchecked + (1.0 - p_valid_unchecked) * (1.0 - (1.0 - repair_prob) ** repair_rounds)
+    return {
+        "parametric_file_count": float(n_param_files),
+        "p_valid_literal_only_audit": p_valid_unchecked,
+        "p_valid_parametric_closure": p_valid_audited,
+        "validity_lift_ratio": p_valid_audited / max(1e-12, p_valid_unchecked),
+        "absolute_validity_gain": p_valid_audited - p_valid_unchecked,
+    }
+
+
+def contradiction_graph_recall_lift(
+    n_docs: int = 20,
+    k_read: int = 10,
+    eps_parse: float = 0.10,
+    digest_tokens: int = 160,
+    prompt_tokens: int = 4000,
+) -> dict[str, float]:
+    """Theorem 109: Cross-document numerical/revision contradiction recall lift & anti-dilution check."""
+    if n_docs < 2 or not (1 <= k_read <= n_docs) or not (0.0 <= eps_parse < 1.0) or prompt_tokens <= 0:
+        raise ValueError("Invalid inputs for contradiction_graph_recall_lift")
+    p_naive = (k_read / float(n_docs)) ** 2
+    p_graph = 1.0 - eps_parse
+    dilution_frac = digest_tokens / float(prompt_tokens)
+    return {
+        "p_naive_quadratic": p_naive,
+        "p_contradiction_graph": p_graph,
+        "recall_lift_ratio": p_graph / max(1e-12, p_naive),
+        "turn0_dilution_frac": dilution_frac,
+        "anti_dilution_safe": 1.0 if dilution_frac <= 0.08 else 0.0,
+    }
+
+
 
 
 

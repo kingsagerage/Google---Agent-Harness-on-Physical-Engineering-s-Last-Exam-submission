@@ -7,6 +7,7 @@ import asyncio
 import base64
 import hashlib
 import inspect
+import io
 import json
 import math
 import os
@@ -14,6 +15,9 @@ import re
 import shlex
 import sys
 import tempfile
+import unicodedata
+import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -188,17 +192,20 @@ def _extract_requested_output_files(instruction: str) -> list[str]:
 
 
 _ZIP_MEMBER_DELIV_RE = re.compile(
-    r"[`'\"]([A-Za-z0-9_.-]+\.(?:xlsx|csv|pdf|docx|md|dxf|json))[`'\"]",
+    r"[`'\"]([A-Za-z0-9_.<>{}\[\]-]+\.(?:xlsx|csv|pdf|docx|md|dxf|json))[`'\"]",
+    flags=re.IGNORECASE,
+)
+_SET_BINDING_RE = re.compile(
+    r"\b([A-Za-z][A-Za-z0-9_]{0,12})\s+(?:in|∈)\s*\{([^}]{2,180})\}",
     flags=re.IGNORECASE,
 )
 
 
-def _extract_expected_zip_members(instruction: str) -> tuple[list[str], bool]:
-    """Theorem 102: Extract prompt-named archive member filenames and zip-root requirement (zero hardcoding)."""
+def _extract_expected_zip_spec(instruction: str) -> tuple[list[str], list[dict[str, str]], bool]:
+    """Theorems 102 & 108: Extract literal members, parameterized templates (with explicit set expansion), and zip-root flag."""
     if not instruction or ".zip" not in instruction.lower():
-        return [], False
+        return [], [], False
     low = instruction.lower()
-    # Focus on the Deliverable / What to deliver / Hand back section to avoid false-positive input files
     start_idx = -1
     for marker in ("## deliverable", "## what to deliver", "hand back", "write one file,", "containing at its root", "submission.zip"):
         pos = low.find(marker)
@@ -206,31 +213,73 @@ def _extract_expected_zip_members(instruction: str) -> tuple[list[str], bool]:
             start_idx = pos
             break
     section = instruction[start_idx:] if start_idx >= 0 else instruction
-    # Stop before unrelated trailing sections if clearly separated
     require_zip_root = bool(
         re.search(r"\b(?:at\s+(?:its|the\s+zip)\s+root|at\s+zip\s+root|in\s+the\s+zip\s+root)\b", section, re.I)
     )
+    set_bindings: dict[str, list[str]] = {}
+    for m_set in _SET_BINDING_RE.finditer(section):
+        var = m_set.group(1).strip()
+        raw_vals = [v.strip().strip("`'\"") for v in m_set.group(2).split(",")]
+        vals = [v for v in raw_vals if v and re.fullmatch(r"[A-Za-z0-9_-]{1,24}", v)]
+        if vals:
+            set_bindings[var] = vals
+
     skip_markers = ("template", "example", "sample", "submission.zip", "task.md")
     expected: list[str] = []
+    patterns: list[dict[str, str]] = []
     seen_low: set[str] = set()
+    seen_pat: set[tuple[str, str]] = set()
     for match in _ZIP_MEMBER_DELIV_RE.finditer(section):
         fname = match.group(1).strip()
         fn_low = fname.lower()
-        # Skip filenames immediately preceded by a slash (input paths like templates/foo.xlsx or project/bar.pdf)
         pre_start = max(0, match.start() - 2)
         if "/" in section[pre_start : match.start() + 1]:
             continue
-        # Skip parameterized placeholder patterns such as CT_SCHEDULE_P.dxf or foo_X.xlsx
-        stem = os.path.splitext(fname)[0]
-        if re.search(r"_[A-Z]$", stem) or any(sk in fn_low for sk in skip_markers):
+        if any(sk in fn_low for sk in skip_markers):
             continue
-        # Skip filenames mentioned inside a negative/input context right before the match
         ctx_before = section[max(0, match.start() - 48) : match.start()].lower()
         if any(neg in ctx_before for neg in ("templates/", "project/", "library/", "copied from", "provided in", "do not include")):
+            continue
+        stem, ext = os.path.splitext(fname)
+        ph_match = re.search(r"([_-])(?:<([A-Za-z][A-Za-z0-9_]*)>|\{([A-Za-z][A-Za-z0-9_]*)\}|\[([A-Za-z][A-Za-z0-9_]*)\]|([A-Z]))$", stem)
+        if not ph_match:
+            for bvar in set_bindings:
+                if stem.endswith(f"_{bvar}") or stem.endswith(f"-{bvar}"):
+                    ph_match = re.search(rf"([_-])({re.escape(bvar)})$", stem)
+                    break
+        if ph_match:
+            sep = ph_match.group(1)
+            var_name = next((g for g in ph_match.groups()[1:] if g), "X")
+            prefix = stem[: ph_match.start()] + sep
+            bound_vals = set_bindings.get(var_name)
+            if bound_vals:
+                for val in bound_vals:
+                    concrete = f"{prefix}{val}{ext}"
+                    if concrete.lower() not in seen_low:
+                        seen_low.add(concrete.lower())
+                        expected.append(concrete)
+            else:
+                pkey = (prefix.lower(), ext.lower())
+                if pkey not in seen_pat:
+                    seen_pat.add(pkey)
+                    patterns.append(
+                        {
+                            "template": fname,
+                            "prefix": prefix.lower(),
+                            "ext": ext.lower(),
+                            "var": var_name,
+                        }
+                    )
             continue
         if fn_low not in seen_low:
             seen_low.add(fn_low)
             expected.append(fname)
+    return expected, patterns, require_zip_root
+
+
+def _extract_expected_zip_members(instruction: str) -> tuple[list[str], bool]:
+    """Theorems 102 & 108 wrapper returning (expected_literal_and_expanded_members, require_zip_root)."""
+    expected, _, require_zip_root = _extract_expected_zip_spec(instruction)
     return expected, require_zip_root
 
 
@@ -255,13 +304,14 @@ async def _audit_archive_and_templates_via_bridge(
     output_dirs: list[str],
     inspected_refs: list[str] | None = None,
     expected_zip_members: list[str] | None = None,
+    expected_zip_patterns: list[dict[str, str]] | None = None,
     require_zip_root: bool = False,
     allow_soft_register_breadth: bool = True,
 ) -> list[str]:
-    """Theorems 24-25, 27-28, 48, 53, 61, 71, 77, 79, 90 & 101-103: Audit ZIP validity, native parser
-    round-trips (.xlsx/.docx/.pdf/.dxf), prompt-named archive members & zip-root layout, SHA-256 template
-    mutation, dynamic register completeness & superseded-authority quarantine, multi-mode demand<=capacity
-    pairs, and line-item arithmetic reconciliation."""
+    """Theorems 24-25, 27-28, 48, 53, 61, 71, 77, 79, 90, 101-103 & 108: Audit ZIP validity, native parser
+    round-trips (.xlsx/.docx/.pdf/.dxf), prompt-named literal & parameterized archive members + companion
+    symmetry & zip-root layout, SHA-256 template mutation, dynamic register completeness & superseded-authority
+    quarantine, multi-mode demand<=capacity pairs, and line-item arithmetic reconciliation."""
     issues: list[str] = []
     candidate_roots: list[str] = []
     for zp in zip_paths:
@@ -277,6 +327,7 @@ async def _audit_archive_and_templates_via_bridge(
     roots = list(dict.fromkeys(r for r in candidate_roots if r))
     refs_blob = "\n".join(inspected_refs or []).lower()
     exp_members = list(expected_zip_members or [])
+    exp_patterns = list(expected_zip_patterns or [])
 
     py_audit = (
         "import csv, hashlib, io, json, math, os, re, zipfile\n"
@@ -284,6 +335,7 @@ async def _audit_archive_and_templates_via_bridge(
         f"roots = {roots!r}\n"
         f"refs_blob = {refs_blob!r}\n"
         f"expected_zip_members = {exp_members!r}\n"
+        f"expected_zip_patterns = {exp_patterns!r}\n"
         f"require_zip_root = {bool(require_zip_root)!r}\n"
         f"allow_soft_register_breadth = {bool(allow_soft_register_breadth)!r}\n"
         "issues = []\n"
@@ -383,6 +435,28 @@ async def _audit_archive_and_templates_via_bridge(
         "  for em in expected_zip_members:\n"
         "    if em.lower() not in zip_members:\n"
         "      issues.append(f'missing prompt-required deliverable {em} inside {zip_paths[0]}')\n"
+        "if expected_zip_patterns and zip_paths:\n"
+        "  var_matched_items = {}\n"
+        "  for pat in expected_zip_patterns:\n"
+        "    pref = str(pat.get('prefix') or '').lower()\n"
+        "    ext_p = str(pat.get('ext') or '').lower()\n"
+        "    tpl_n = str(pat.get('template') or f'{pref}*{ext_p}')\n"
+        "    v_n = str(pat.get('var') or 'X')\n"
+        "    matched_suffixes = set()\n"
+        "    for zm_bn in zip_members:\n"
+        "      if zm_bn.startswith(pref) and zm_bn.endswith(ext_p) and len(zm_bn) > len(pref) + len(ext_p):\n"
+        "        matched_suffixes.add(zm_bn[len(pref):len(zm_bn) - len(ext_p)])\n"
+        "    if not matched_suffixes:\n"
+        "      issues.append(f'missing prompt-required parameterized deliverable matching {tpl_n} inside {zip_paths[0]}')\n"
+        "    else:\n"
+        "      var_matched_items.setdefault(v_n, []).append((tpl_n, pref, ext_p, matched_suffixes))\n"
+        "  for v_n, grp in var_matched_items.items():\n"
+        "    if len(grp) >= 2:\n"
+        "      union_s = set().union(*(g[3] for g in grp))\n"
+        "      for tpl_n, pref, ext_p, ms in grp:\n"
+        "        missing_s = sorted(union_s - ms)\n"
+        "        if missing_s:\n"
+        "          issues.append(f'companion parametric deliverable mismatch for {tpl_n} in {zip_paths[0]}: missing items {missing_s[:5]} present in sibling deliverables')\n"
         "for root in roots:\n"
         "  tdir = os.path.join(root, 'templates')\n"
         "  odir = os.path.join(root, 'output')\n"
@@ -871,7 +945,8 @@ async def _audit_archive_and_templates_via_bridge(
             import subprocess
 
             proc = subprocess.run(
-                [sys.executable, "-c", py_audit],
+                [sys.executable, "-"],
+                input=py_audit,
                 cwd=str(bridge.workdir),
                 capture_output=True,
                 text=True,
@@ -882,7 +957,10 @@ async def _audit_archive_and_templates_via_bridge(
                 if isinstance(parsed, list):
                     issues.extend(str(x) for x in parsed)
         else:
-            res = await bridge.run_command(f"python3 -c {shlex.quote(py_audit)}")
+            b64_audit = base64.b64encode(zlib.compress(py_audit.encode("utf-8"), level=9)).decode("ascii")
+            res = await bridge.run_command(
+                f'python3 -c "import base64,zlib;exec(zlib.decompress(base64.b64decode({b64_audit!r})))"'
+            )
             if res.exit_code == 0 and res.stdout.strip():
                 parsed = json.loads(res.stdout.strip().splitlines()[-1])
                 if isinstance(parsed, list):
@@ -977,7 +1055,7 @@ async def _extract_binary_via_bridge(bridge: TaskBridge, path: str, raw: bytes) 
             f"\"import pypdf; r=pypdf.PdfReader({path!r}); print('\\n'.join(p.extract_text() or '' for p in r.pages))\""
         )
         res = await bridge.run_command(cmd)
-        text = res.stdout.strip()
+        text = unicodedata.normalize("NFKC", res.stdout.strip())
         if res.exit_code == 0 and text:
             return {
                 "ok": True,
@@ -1026,6 +1104,33 @@ async def _extract_binary_via_bridge(bridge: TaskBridge, path: str, raw: bytes) 
                 "raw_bytes": len(raw),
                 "truncated": len(text) > _MAX_EXTRACTED_CHARS,
                 "content": text[:_MAX_EXTRACTED_CHARS],
+            }
+
+    if raw.startswith(b"PK\x03\x04") and lower.endswith(".zip"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+                bad = zf.testzip()
+                infos = [zi for zi in zf.infolist() if not zi.is_dir()]
+                members = [{"name": zi.filename, "bytes": zi.file_size} for zi in infos[:80]]
+                return {
+                    "ok": True,
+                    "path": path,
+                    "auto_extracted_from": "zip",
+                    "raw_bytes": len(raw),
+                    "valid_zip": bad is None,
+                    "corrupt_member": bad,
+                    "member_count": len(infos),
+                    "members": members,
+                    "content": "\n".join(f"{m['name']} ({m['bytes']} B)" for m in members),
+                }
+        except Exception as zexc:
+            return {
+                "ok": False,
+                "path": path,
+                "auto_extracted_from": "zip",
+                "raw_bytes": len(raw),
+                "valid_zip": False,
+                "error": f"Invalid zip archive: {zexc}",
             }
 
     return {
@@ -1951,7 +2056,7 @@ class PLECoderAgent:
 
         requested_outputs = _extract_requested_output_files(task.instruction)
         requested_output_dirs = _extract_requested_output_dirs(task.instruction)
-        expected_zip_members, require_zip_root = _extract_expected_zip_members(task.instruction)
+        expected_zip_members, expected_zip_patterns, require_zip_root = _extract_expected_zip_spec(task.instruction)
         inspected_refs: list[str] = []
 
         # Theorems 45-46: Single-shot Turn-0 Workspace Dossier Bootstrapper
@@ -1968,12 +2073,16 @@ class PLECoderAgent:
                 inspected_refs.append(tmd_path)
             if tmd_text:
                 base_dir = str(dossier.get("task_root") or "").replace("\\", "/").rstrip("/")
-                tmd_zmembers, tmd_zroot = _extract_expected_zip_members(tmd_text)
+                tmd_zmembers, tmd_zpats, tmd_zroot = _extract_expected_zip_spec(tmd_text)
                 if tmd_zroot:
                     require_zip_root = True
                 for zm in tmd_zmembers:
                     if zm.lower() not in {e.lower() for e in expected_zip_members}:
                         expected_zip_members.append(zm)
+                for zp_pat in tmd_zpats:
+                    pk = (zp_pat.get("prefix", ""), zp_pat.get("ext", ""))
+                    if pk not in {(p.get("prefix", ""), p.get("ext", "")) for p in expected_zip_patterns}:
+                        expected_zip_patterns.append(zp_pat)
                 for d in _extract_requested_output_dirs(tmd_text):
                     if d not in requested_output_dirs:
                         requested_output_dirs.append(d)
@@ -2108,7 +2217,7 @@ class PLECoderAgent:
             nonlocal hard_finish_blocks, soft_finish_blocks, last_deliverable_write_step, last_verify_step
             nonlocal post_write_audit_prompted, mcp_called_count, mcp_audit_prompted
             nonlocal cropped_visual_views, visual_zoom_audit_prompted, requested_outputs, workspace_write_epoch
-            nonlocal stratum_coverage_prompted, register_breadth_prompted
+            nonlocal stratum_coverage_prompted, register_breadth_prompted, require_zip_root
 
             if action.action == "finish":
                 candidate_summary = str(action.args.get("summary", "Completed."))
@@ -2151,6 +2260,7 @@ class PLECoderAgent:
                                 output_dirs=requested_output_dirs,
                                 inspected_refs=inspected_refs,
                                 expected_zip_members=expected_zip_members,
+                                expected_zip_patterns=expected_zip_patterns,
                                 require_zip_root=require_zip_root,
                                 allow_soft_register_breadth=allow_reg_breadth,
                             )
@@ -2384,23 +2494,35 @@ class PLECoderAgent:
                     remote_root = str(leaf_args["root_dir"])
                     max_reqs = int(leaf_args.get("max_requirements", 120))
                     py_miner = (
-                        "import json, os, re, subprocess, zipfile, xml.etree.ElementTree as ET\n"
+                        "import json, os, re, subprocess, unicodedata, zipfile, xml.etree.ElementTree as ET\n"
                         f"root_dir = {remote_root!r}\n"
                         f"max_reqs = {max_reqs!r}\n"
-                        "NORM_RE = re.compile(r'\\b(?:shall|must|required|minimum|maximum|not\\s+exceed|at\\s+least|no\\s+less\\s+than|no\\s+more\\s+than|allowable|limit|code|asce|aisc|aci|nec|ashrae|sdi|aisi|astm|nfpa|ibc)\\b|<=|>=|≤|≥', re.I)\n"
+                        "NORM_RE = re.compile(r'\\b(?:shall|must|required|minimum|maximum|not\\s+exceed|at\\s+least|no\\s+less\\s+than|no\\s+more\\s+than|allowable|prohibited|mandatory|limit|code|asce|aisc|aci|nec|ashrae|sdi|aisi|astm|nfpa|ibc|ieee|ul|osha|gsa|nist|cti|smacna|amca)\\b|<=|>=|≤|≥', re.I)\n"
+                        "DEONTIC_RE = re.compile(r'\\b(?:shall|must|required|not\\s+exceed|at\\s+least|no\\s+less\\s+than|no\\s+more\\s+than|minimum|maximum|allowable|prohibited|mandatory)\\b|<=|>=|≤|≥', re.I)\n"
                         "NUM_RE = re.compile(r'\\b\\d+(?:\\.\\d+)?\\s*(?:psf|plf|kip|kips|ksi|psi|mpa|kpa|kn|mm|cm|m|ft|in|gpm|cfm|hp|kw|kva|mw|v|a|hz|btu|ton|tons|lb|lbs|kg|fps|m/s|ft/s|sf|cf|deg|°f|°c|%|ppm|mg/l|hr|hrs|min|sec|yr|yrs|years|mph|awg|kcmil)?\\b', re.I)\n"
-                        "CLAUSE_RE = re.compile(r'(?:(?:section|clause|article|table|figure|item|req|rule|§)\\s*[A-Za-z0-9][A-Za-z0-9._-]{0,14}|\\b[REH]-?\\d{2,3}[a-z]?\\b|\\b\\d+\\.\\d+(?:\\.\\d+){0,2}\\b)', re.I)\n"
+                        "CLAUSE_RE = re.compile(r'(?:(?:section|clause|article|table|figure|item|req|rule|§)\\s*[A-Za-z0-9][A-Za-z0-9._-]{0,14}|\\b[REH]-?\\d{2,3}[a-z]?\\b|\\b\\d+\\.\\d+(?:\\.\\d+){0,2}\\b|\\b(?:ASCE|AISC|ACI|NEC|ASHRAE|SDI|AISI|ASTM|NFPA|IBC|IEEE|UL|OSHA|GSA|NIST|CTI)\\s*[A-Z0-9.-]{1,12})', re.I)\n"
                         "SUP_RE = re.compile(r'(?:superseded|obsolete|cancell?ed|\\bvoid\\b|do_not_use|for_reference_only)', re.I)\n"
-                        "SKIP_DIRS = {'output', 'templates', '__pycache__', '.git'}\n"
+                        "SUP_HEAD_RE = re.compile(r'(?:status\\s*:\\s*(?:superseded|cancell?ed|obsolete)|^\\s*[*#\\[]*\\s*(?:superseded|cancell?ed|obsolete|do\\s+not\\s+use)\\b)', re.I | re.M)\n"
+                        "HI_DIRS = {'standards', 'specs', 'criteria', 'library', 'water', 'economics', 'addenda', 'codes', 'regulations', 'site', 'correspondence', 'project'}\n"
+                        "SKIP_DIRS = {'output', 'templates', '__pycache__', '.git', 'node_modules'}\n"
                         "files_scanned = []\n"
                         "superseded_files = []\n"
-                        "reqs = []\n"
+                        "per_doc = {}\n"
                         "seen = set()\n"
                         "raw_chars = 0\n"
-                        "def add_lines(rel, loc, text, is_sup):\n"
+                        "per_doc_cap = max(24, max_reqs)\n"
+                        "def score_ln(s, rel):\n"
+                        "  sc = (3 if DEONTIC_RE.search(s) else 0) + (2 if NUM_RE.search(s) else 0) + (2 if CLAUSE_RE.search(s) else 0)\n"
+                        "  if {p.lower() for p in rel.split('/')[:-1]} & HI_DIRS:\n"
+                        "    sc += 1\n"
+                        "  return sc\n"
+                        "def add_lines(rel, loc, text):\n"
                         "  global raw_chars\n"
-                        "  raw_chars += len(text)\n"
-                        "  for ln in text.splitlines():\n"
+                        "  nt = unicodedata.normalize('NFKC', text)\n"
+                        "  raw_chars += len(nt)\n"
+                        "  bucket = per_doc.setdefault(rel, [])\n"
+                        "  bn = os.path.basename(rel)\n"
+                        "  for l_i, ln in enumerate(nt.splitlines()):\n"
                         "    s = ' '.join(ln.strip().split())\n"
                         "    if len(s) < 16 or len(s) > 360:\n"
                         "      continue\n"
@@ -2410,34 +2532,31 @@ class PLECoderAgent:
                         "        seen.add(key)\n"
                         "        nums = list(dict.fromkeys(m.group(0).strip() for m in NUM_RE.finditer(s)))[:6]\n"
                         "        clauses = list(dict.fromkeys(m.group(0).strip() for m in CLAUSE_RE.finditer(s)))[:4]\n"
-                        "        rec = {'source': rel, 'location': loc, 'clauses': clauses, 'numeric_tokens': nums, 'text': s[:260]}\n"
-                        "        if is_sup:\n"
-                        "          rec['superseded_warning'] = True\n"
-                        "        reqs.append(rec)\n"
-                        "        if len(reqs) >= max_reqs:\n"
-                        "          return\n"
+                        "        sc = score_ln(s, rel)\n"
+                        "        bucket.append((sc, l_i, {'source': rel, 'filename': bn, 'location': loc, 'clauses': clauses, 'numeric_tokens': nums, 'density_score': sc, 'text': s[:260]}))\n"
+                        "  if len(bucket) > per_doc_cap:\n"
+                        "    bucket.sort(key=lambda t: (-t[0], t[1]))\n"
+                        "    del bucket[per_doc_cap:]\n"
                         "for dp, dirs, fns in os.walk(root_dir):\n"
                         "  dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d.lower() not in SKIP_DIRS)\n"
                         "  for fn in sorted(fns):\n"
-                        "    if fn.startswith('.') or len(reqs) >= max_reqs:\n"
+                        "    if fn.startswith('.'):\n"
                         "      continue\n"
                         "    fp = os.path.join(dp, fn)\n"
                         "    rel = os.path.relpath(fp, root_dir).replace('\\\\', '/')\n"
                         "    low = fn.lower()\n"
-                        "    is_sup = bool(SUP_RE.search(rel))\n"
-                        "    if is_sup:\n"
+                        "    if SUP_RE.search(rel):\n"
                         "      superseded_files.append(rel)\n"
                         "      continue\n"
                         "    try:\n"
                         "      if low.endswith(('.txt', '.md', '.csv', '.tsv', '.json', '.yaml', '.yml')):\n"
                         "        body = open(fp, 'r', encoding='utf-8', errors='replace').read()[:80000]\n"
-                        "        if re.search(r'(?:status\\s*:\\s*(?:superseded|cancell?ed|obsolete)|^\\s*[*#\\[]*\\s*(?:superseded|cancell?ed|obsolete|do\\s+not\\s+use)\\b)', body[:600], re.I | re.M):\n"
+                        "        if SUP_HEAD_RE.search(body[:800]):\n"
                         "          superseded_files.append(rel)\n"
                         "          continue\n"
                         "        files_scanned.append(rel)\n"
-                        "        add_lines(rel, 'text', body, False)\n"
+                        "        add_lines(rel, 'text', body)\n"
                         "      elif low.endswith('.pdf'):\n"
-                        "        files_scanned.append(rel)\n"
                         "        p = subprocess.run(['pdftotext', fp, '-'], capture_output=True, text=True, timeout=15)\n"
                         "        txt = p.stdout if p.returncode == 0 else ''\n"
                         "        if not txt:\n"
@@ -2447,14 +2566,21 @@ class PLECoderAgent:
                         "            txt = '\\n'.join(pg.extract_text() or '' for pg in r.pages[:40])\n"
                         "          except Exception:\n"
                         "            pass\n"
-                        "        if txt:\n"
-                        "          add_lines(rel, 'pdf', txt[:120000], False)\n"
-                        "      elif low.endswith('.docx'):\n"
+                        "        if txt and SUP_HEAD_RE.search(txt[:800]):\n"
+                        "          superseded_files.append(rel)\n"
+                        "          continue\n"
                         "        files_scanned.append(rel)\n"
+                        "        if txt:\n"
+                        "          add_lines(rel, 'pdf', txt[:120000])\n"
+                        "      elif low.endswith('.docx'):\n"
                         "        with zipfile.ZipFile(fp) as z:\n"
                         "          root_xml = ET.fromstring(z.read('word/document.xml'))\n"
                         "          txt = '\\n'.join(''.join(p.itertext()) for p in root_xml.iter() if p.tag.endswith('}p') and ''.join(p.itertext()).strip())\n"
-                        "        add_lines(rel, 'docx', txt[:100000], False)\n"
+                        "        if SUP_HEAD_RE.search(txt[:800]):\n"
+                        "          superseded_files.append(rel)\n"
+                        "          continue\n"
+                        "        files_scanned.append(rel)\n"
+                        "        add_lines(rel, 'docx', txt[:100000])\n"
                         "      elif low.endswith('.xlsx'):\n"
                         "        files_scanned.append(rel)\n"
                         "        try:\n"
@@ -2462,13 +2588,35 @@ class PLECoderAgent:
                         "          wb = openpyxl.load_workbook(fp, data_only=True)\n"
                         "          for sn in wb.sheetnames[:15]:\n"
                         "            lines = [' | '.join(str(c).strip() for c in r if c is not None and str(c).strip() != '') for r in wb[sn].iter_rows(max_row=80, values_only=True)]\n"
-                        "            add_lines(rel, f'sheet:{sn}', '\\n'.join(l for l in lines if l), False)\n"
+                        "            add_lines(rel, f'sheet:{sn}', '\\n'.join(l for l in lines if l))\n"
                         "        except Exception:\n"
                         "          pass\n"
                         "    except Exception:\n"
                         "      pass\n"
+                        "active_docs = [r for r in sorted(per_doc) if per_doc[r]]\n"
+                        "n_act = len(active_docs)\n"
+                        "reqs = []\n"
+                        "surplus = []\n"
+                        "if n_act > 0:\n"
+                        "  floor_q = 1 if n_act > max_reqs else max(1, min(max(2, max_reqs // max(1, 2 * n_act)), max_reqs))\n"
+                        "  for r in active_docs:\n"
+                        "    b = sorted(per_doc[r], key=lambda t: (-t[0], t[1]))\n"
+                        "    for _, _, rec in b[:floor_q]:\n"
+                        "      if len(reqs) < max_reqs:\n"
+                        "        reqs.append(rec)\n"
+                        "    for sc, idx, rec in b[floor_q:]:\n"
+                        "      surplus.append((sc, r, idx, rec))\n"
+                        "  surplus.sort(key=lambda t: (-t[0], t[1], t[2]))\n"
+                        "  for _, _, _, rec in surplus:\n"
+                        "    if len(reqs) >= max_reqs:\n"
+                        "      break\n"
+                        "    reqs.append(rec)\n"
+                        "pfc = {}\n"
+                        "for rec in reqs:\n"
+                        "  bn = rec.get('filename') or os.path.basename(rec.get('source') or '')\n"
+                        "  pfc[bn] = pfc.get(bn, 0) + 1\n"
                         "out_chars = sum(len(r['text']) for r in reqs) or 1\n"
-                        "print(json.dumps({'root_dir': root_dir, 'files_scanned': files_scanned, 'superseded_files_skipped': superseded_files, 'requirement_count': len(reqs), 'compression_ratio': round(raw_chars / out_chars, 2), 'requirements': reqs, 'bridge_dispatched': True}))\n"
+                        "print(json.dumps({'root_dir': root_dir, 'files_scanned': files_scanned, 'superseded_files_skipped': superseded_files, 'total_governing_files_with_reqs': n_act, 'per_file_counts': pfc, 'stratified_fair_share': True, 'requirement_count': len(reqs), 'compression_ratio': round(raw_chars / out_chars, 2), 'requirements': reqs, 'bridge_dispatched': True}))\n"
                     )
                     chk = await bridge.run_command(f"python3 -c {shlex.quote(py_miner)}")
                     if chk.exit_code == 0 and chk.stdout.strip():
@@ -2718,9 +2866,19 @@ class PLECoderAgent:
                     else:
                         content = raw.decode("utf-8", errors="replace")
                         body_txt = content
-                        # Theorem 23: dynamically harvest deliverable checklist from task.md
+                        # Theorem 23 & Theorem 108: dynamically harvest deliverable checklist & parameterized zip specs from task.md
                         if is_task_md:
                             base_dir = path.rsplit("/", 1)[0] if "/" in path else ""
+                            rm_zmembers, rm_zpats, rm_zroot = _extract_expected_zip_spec(content)
+                            if rm_zroot:
+                                require_zip_root = True
+                            for zm in rm_zmembers:
+                                if zm.lower() not in {e.lower() for e in expected_zip_members}:
+                                    expected_zip_members.append(zm)
+                            for zp_pat in rm_zpats:
+                                pk = (zp_pat.get("prefix", ""), zp_pat.get("ext", ""))
+                                if pk not in {(p.get("prefix", ""), p.get("ext", "")) for p in expected_zip_patterns}:
+                                    expected_zip_patterns.append(zp_pat)
                             for d in _extract_requested_output_dirs(content):
                                 if d not in requested_output_dirs:
                                     requested_output_dirs.append(d)

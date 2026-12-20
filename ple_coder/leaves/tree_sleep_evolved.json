@@ -23,9 +23,9 @@
         "datacenter"
       ],
       "stats": {
-        "visits": 100,
-        "successes": 59,
-        "total_reward": 14.026569000000002
+        "visits": 103,
+        "successes": 61,
+        "total_reward": 14.376891
       }
     },
     {
@@ -54,9 +54,9 @@
         "shoring"
       ],
       "stats": {
-        "visits": 53,
-        "successes": 36,
-        "total_reward": 9.986070999999999
+        "visits": 54,
+        "successes": 37,
+        "total_reward": 10.196392999999999
       }
     },
     {
@@ -1382,7 +1382,7 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 13,
+        "visits": 14,
         "successes": 5,
         "total_reward": 0.741408
       }
@@ -1858,9 +1858,9 @@
         "asce7"
       ],
       "stats": {
-        "visits": 20,
-        "successes": 10,
-        "total_reward": 1.415555
+        "visits": 21,
+        "successes": 11,
+        "total_reward": 1.555555
       }
     },
     {
@@ -2366,9 +2366,9 @@
         "protocol"
       ],
       "stats": {
-        "visits": 100,
-        "successes": 59,
-        "total_reward": 14.026569000000002
+        "visits": 103,
+        "successes": 61,
+        "total_reward": 14.376891
       }
     },
     {
@@ -2391,9 +2391,9 @@
         "units"
       ],
       "stats": {
-        "visits": 100,
-        "successes": 59,
-        "total_reward": 14.026569000000002
+        "visits": 103,
+        "successes": 61,
+        "total_reward": 14.376891
       }
     },
     {
@@ -2690,9 +2690,9 @@
         "requirements"
       ],
       "stats": {
-        "visits": 100,
-        "successes": 59,
-        "total_reward": 14.026569000000002
+        "visits": 103,
+        "successes": 61,
+        "total_reward": 14.376891
       }
     },
     {

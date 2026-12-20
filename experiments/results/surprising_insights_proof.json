@@ -1,10 +1,10 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 100,
+    "total_real_harbor_trials": 103,
     "unique_dev_tasks": 26,
     "dev_task_coverage_pct": 89.7,
-    "ok_trials": 82,
-    "positive_score_trials": 58,
+    "ok_trials": 85,
+    "positive_score_trials": 60,
     "positive_score_tasks": [
       "cooling-water-flush-plan",
       "data-hall-device-takeoff",
@@ -90,11 +90,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 94,
-    "cache_hit_mean": 0.5893,
+    "cache_hit_n_trials": 97,
+    "cache_hit_mean": 0.5938,
     "cache_hit_ci95": [
-      0.5555,
-      0.6212
+      0.561,
+      0.6248
     ],
     "cache_hit_max": 0.8768,
     "theory_150tools_160turns": {
@@ -706,8 +706,8 @@
     "live_ab_cache_win_count": 6
   },
   "judge_calibration_audit": {
-    "positive_rubric_trials_audited": 41,
-    "verbatim_quoted_trials": 38,
+    "positive_rubric_trials_audited": 42,
+    "verbatim_quoted_trials": 39,
     "unquoted_bare_filename_anomalies": [
       {
         "run": "latest-footing-settlement-verification,data-center-site-model",
@@ -2036,6 +2036,74 @@
       "cache_tokens": 3811629,
       "cache_rate": 0.8335,
       "output_tokens": 13204,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.mechanical"
+    },
+    {
+      "run_name": "thm107-109-strat-param-contra-g31",
+      "task_id": "footing-settlement-verification",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.129032,
+      "shaped_reward": 0.210322,
+      "status": "ok",
+      "seconds": 105,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 350573,
+      "cache_tokens": 212229,
+      "cache_rate": 0.6054,
+      "output_tokens": 2891,
+      "inferred_budget": null,
+      "failure_tags": [
+        "CROSS_CHANNEL_PROVENANCE_GAP"
+      ],
+      "discipline": "domains.civil"
+    },
+    {
+      "run_name": "thm107-109-strat-param-contra-g31",
+      "task_id": "roof-deck-design",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.028571,
+      "shaped_reward": 0.14,
+      "status": "ok",
+      "seconds": 689,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 2878967,
+      "cache_tokens": 2398599,
+      "cache_rate": 0.8331,
+      "output_tokens": 15097,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.structural"
+    },
+    {
+      "run_name": "thm107-109-strat-param-contra-g31",
+      "task_id": "heat-rejection-life-cycle-cost",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 896,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 3159238,
+      "cache_tokens": 2424853,
+      "cache_rate": 0.7675,
+      "output_tokens": 18905,
       "inferred_budget": null,
       "failure_tags": [],
       "discipline": "domains.mechanical"
