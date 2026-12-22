@@ -2740,6 +2740,78 @@ def deep_pdf_ocr_recall_lift(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 103-106 — Theorems 113, 114, 115:
+# OOD Unit-Dimension Contradiction Graph, Schema-Induced Closure & Precision Guard
+# ---------------------------------------------------------------------------
+
+
+def ood_unit_contradiction_generalization_lift(
+    k_dom_concepts: int = 60,
+    k_whitelist: int = 8,
+    p_unit_bearing: float = 0.85,
+    eps_parse: float = 0.10,
+) -> dict[str, float]:
+    """Theorem 113: OOD contradiction recall lift of open-vocabulary unit-dimension graph vs static whitelist."""
+    if k_dom_concepts < 2 or not (1 <= k_whitelist <= k_dom_concepts):
+        raise ValueError("Require 1 <= k_whitelist <= k_dom_concepts and k_dom_concepts >= 2")
+    if not (0.0 < p_unit_bearing <= 1.0) or not (0.0 <= eps_parse < 1.0):
+        raise ValueError("Invalid p_unit_bearing or eps_parse")
+    r_white = (k_whitelist / float(k_dom_concepts)) * (1.0 - eps_parse)
+    r_open = (1.0 - eps_parse) * p_unit_bearing
+    return {
+        "ood_recall_static_whitelist": r_white,
+        "ood_recall_open_unit_graph": r_open,
+        "ood_generalization_lift_ratio": r_open / max(1e-12, r_white),
+        "absolute_ood_recall_gain": r_open - r_white,
+    }
+
+
+def schema_induced_deliverable_closure_bound(
+    s_sheets: int = 2,
+    s_sections: int = 2,
+    s_dxf_keys: int = 2,
+    delta_sch: float = 0.25,
+    repair_prob: float = 0.85,
+    repair_rounds: int = 2,
+) -> dict[str, float]:
+    """Theorem 114: Zero-shot OOD deliverable structural compliance lift via dynamic schema induction."""
+    s_tot = s_sheets + s_sections + s_dxf_keys
+    if s_tot < 1 or not (0.0 < delta_sch < 1.0) or not (0.0 < repair_prob <= 1.0) or repair_rounds < 1:
+        raise ValueError("Invalid parameters for schema_induced_deliverable_closure_bound")
+    p0 = (1.0 - delta_sch) ** s_tot
+    p_gated = p0 + (1.0 - p0) * (1.0 - (1.0 - repair_prob) ** repair_rounds)
+    return {
+        "total_schema_obligations": float(s_tot),
+        "p_valid_unchecked": p0,
+        "p_valid_schema_induced": p_gated,
+        "compliance_lift_ratio": p_gated / max(1e-12, p0),
+    }
+
+
+def dual_floor_register_precision_survival(
+    n_grounded: int = 7,
+    n_ungrounded: int = 5,
+    precision_floor: float = 0.60,
+    gate_rejection_eta: float = 0.60,
+) -> dict[str, float]:
+    """Theorem 115: Register precision recovery above the voiding floor via ungrounded-row rejection."""
+    if n_grounded < 1 or n_ungrounded < 0 or not (0.0 < precision_floor < 1.0) or not (0.0 <= gate_rejection_eta <= 1.0):
+        raise ValueError("Invalid parameters for dual_floor_register_precision_survival")
+    p_before = n_grounded / float(n_grounded + n_ungrounded)
+    rem_u = (1.0 - gate_rejection_eta) * n_ungrounded
+    p_after = n_grounded / float(n_grounded + rem_u)
+    max_tolerable_u = math.floor(((1.0 - precision_floor) / precision_floor) * n_grounded)
+    return {
+        "precision_before": p_before,
+        "precision_after": p_after,
+        "voided_before": 1.0 if p_before < precision_floor else 0.0,
+        "voided_after": 1.0 if p_after < precision_floor else 0.0,
+        "max_tolerable_ungrounded_rows": float(max_tolerable_u),
+        "precision_gain": p_after - p_before,
+    }
+
+
 
 
 

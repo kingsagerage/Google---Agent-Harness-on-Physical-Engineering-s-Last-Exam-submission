@@ -1,9 +1,9 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 105,
+    "total_real_harbor_trials": 107,
     "unique_dev_tasks": 26,
     "dev_task_coverage_pct": 89.7,
-    "ok_trials": 87,
+    "ok_trials": 89,
     "positive_score_trials": 60,
     "positive_score_tasks": [
       "cooling-water-flush-plan",
@@ -90,11 +90,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 99,
-    "cache_hit_mean": 0.5972,
+    "cache_hit_n_trials": 101,
+    "cache_hit_mean": 0.6002,
     "cache_hit_ci95": [
-      0.5652,
-      0.6285
+      0.5682,
+      0.6318
     ],
     "cache_hit_max": 0.8768,
     "theory_150tools_160turns": {
@@ -2151,6 +2151,50 @@
       "inferred_budget": null,
       "failure_tags": [],
       "discipline": "domains.structural"
+    },
+    {
+      "run_name": "thm113-115-ood-generalization-g31",
+      "task_id": "wind-diaphragm-shear",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.12,
+      "status": "ok",
+      "seconds": 1553,
+      "valid": true,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 3817849,
+      "cache_tokens": 2709722,
+      "cache_rate": 0.7098,
+      "output_tokens": 25960,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.structural"
+    },
+    {
+      "run_name": "thm113-115-ood-generalization-g31",
+      "task_id": "heat-rejection-life-cycle-cost",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 978,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 3122358,
+      "cache_tokens": 2447725,
+      "cache_rate": 0.7839,
+      "output_tokens": 11456,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.mechanical"
     },
     {
       "run_name": "thm75-77-ab-data-hall-device-takeoff,fill-compaction-acceptance",

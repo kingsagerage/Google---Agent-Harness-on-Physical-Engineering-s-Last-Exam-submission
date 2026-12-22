@@ -14,6 +14,7 @@ from ple_coder.harness.authority_and_catalog import (
     detect_prose_quarantined_files,
     detect_version_dominated_files,
 )
+from ple_coder.harness.generalized_schema import extract_docx_structured_text
 from ple_coder.tree.schema import ContractError
 
 _NORM_RE = re.compile(
@@ -158,13 +159,7 @@ def run(args: dict[str, Any]) -> dict[str, Any]:
                     criteria_texts.append((rel, body))
                 loaded_docs.append((rel, "text", body))
             elif low.endswith(".docx"):
-                with zipfile.ZipFile(fp) as zf:
-                    root_xml = ET.fromstring(zf.read("word/document.xml"))
-                    txt = "\n".join(
-                        "".join(p.itertext())
-                        for p in root_xml.iter()
-                        if p.tag.endswith("}p") and "".join(p.itertext()).strip()
-                    )
+                txt = extract_docx_structured_text(fp, max_chars=100_000)
                 if _SUP_HEAD_RE.search(txt[:800]):
                     superseded_files.append(rel)
                     continue

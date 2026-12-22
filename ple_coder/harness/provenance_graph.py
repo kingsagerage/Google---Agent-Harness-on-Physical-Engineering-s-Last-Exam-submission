@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import subprocess
 import sys
 import zlib
 from typing import Any
@@ -384,15 +385,45 @@ async def scan_workspace_provenance_via_bridge(
         "prov_name_re = re.compile(r'(rfi|addend|register|log|correspond|email|mail|memo|transmit|revis|submittal|verif|track|override|stockpile|borrow|monitor|spec|criteria|geotech|proctor|compaction|spillway|shoring|plan|sheet|draw|calc|lab|report|basis|design|schedule|title|found|struct|bore|boring|water|econ|mech|elec)', re.I)\n"
         "param_specs = [\n"
         "    ('elevation_datum', re.compile(r'(?:(?:founding|footing|bearing|invert|finished\\s+floor|slab|datum|base|bottom\\s+of\\s+footing)\\s+(?:el(?:ev(?:ation)?)?\\.?|level)\\s*(?:of|=|:|at)?\\s*(?:el\\.?\\s*)?|\\bEl\\.?\\s*)(-?\\d{2,5}(?:\\.\\d+)?)\\s*(?:ft|\\'|feet)', re.I), 0.49, 0.0005, 1.15, (50.0, 20000.0)),\n"
-        "    ('liquid_limit', re.compile(r'(?:liquid\\s+limit|\\bLL\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\\u2013\\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.2, (5.0, 150.0)),\n"
-        "    ('plasticity_index', re.compile(r'(?:plasticity\\s+index|\\bPI\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\\u2013\\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.4, (1.0, 120.0)),\n"
-        "    ('plastic_limit', re.compile(r'(?:plastic\\s+limit|\\bPL\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\\u2013\\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.2, (5.0, 100.0)),\n"
-        "    ('design_wet_bulb_f', re.compile(r'(?:design\\s+)?wet[- ]?bulb\\s*(?:temp(?:erature)?|basis)?\\s*(?:of|=|:|is)?\\s*(\\d{2,3}(?:\\.\\d+)?)\\s*(?:\\u00b0?\\s*F|deg\\s*F)?', re.I), 0.4, 0.005, 1.5, (40.0, 100.0)),\n"
+        "    ('liquid_limit', re.compile(r'(?:liquid\\s+limit|\\bLL\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\u2013\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.2, (5.0, 150.0)),\n"
+        "    ('plasticity_index', re.compile(r'(?:plasticity\\s+index|\\bPI\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\u2013\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.4, (1.0, 120.0)),\n"
+        "    ('plastic_limit', re.compile(r'(?:plastic\\s+limit|\\bPL\\b)\\s*(?:of|=|:|is|ranges?\\s+from|\\(?%\\)?\\s*[:=]?)?\\s*(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:to|[-\u2013\u2014])\\s*(\\d{1,3}(?:\\.\\d+)?))?', re.I), 0.9, 0.02, 2.2, (5.0, 100.0)),\n"
+        "    ('design_wet_bulb_f', re.compile(r'(?:design\\s+)?wet[- ]?bulb\\s*(?:temp(?:erature)?|basis)?\\s*(?:of|=|:|is)?\\s*(\\d{2,3}(?:\\.\\d+)?)\\s*(?:\u00b0?\\s*F|deg\\s*F)?', re.I), 0.4, 0.005, 1.5, (40.0, 100.0)),\n"
         "    ('allowable_bearing_ksf', re.compile(r'(?:allowable|net\\s+allowable)\\s+bearing\\s+(?:pressure|capacity)\\s*(?:of|=|:|is)?\\s*(\\d+(?:\\.\\d+)?)\\s*ksf', re.I), 0.15, 0.03, 2.4, (0.5, 40.0)),\n"
-        "    ('cycles_of_concentration', re.compile(r'(?:max(?:imum)?\\s+)?cycles\\s+of\\s+concentration\\s*(?:of|=|:|is|<=|\\u2264)?\\s*(\\d+(?:\\.\\d+)?)', re.I), 0.15, 0.03, 2.4, (1.2, 20.0)),\n"
-        "    ('settlement_limit_in', re.compile(r'(?:allowable|max(?:imum)?|total)\\s+settlement\\s*(?:limit|tolerance|criterion)?\\s*(?:of|=|:|is|<=|\\u2264)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:in(?:ch(?:es)?)?|\\\")', re.I), 0.1, 0.05, 2.5, (0.1, 12.0)),\n"
+        "    ('cycles_of_concentration', re.compile(r'(?:max(?:imum)?\\s+)?cycles\\s+of\\s+concentration\\s*(?:of|=|:|is|<=|\u2264)?\\s*(\\d+(?:\\.\\d+)?)', re.I), 0.15, 0.03, 2.4, (1.2, 20.0)),\n"
+        "    ('settlement_limit_in', re.compile(r'(?:allowable|max(?:imum)?|total)\\s+settlement\\s*(?:limit|tolerance|criterion)?\\s*(?:of|=|:|is|<=|\u2264)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:in(?:ch(?:es)?)?|\\\")', re.I), 0.1, 0.05, 2.5, (0.1, 12.0)),\n"
         "]\n"
         "param_obs = {}\n"
+        "UNIT_TBL = {'mm':('length_m',0.001,0.0),'cm':('length_m',0.01,0.0),'m':('length_m',1.0,0.0),'km':('length_m',1000.0,0.0),'in':('length_m',0.0254,0.0),'inch':('length_m',0.0254,0.0),'inches':('length_m',0.0254,0.0),'ft':('length_m',0.3048,0.0),'feet':('length_m',0.3048,0.0),'pa':('pressure_pa',1.0,0.0),'kpa':('pressure_pa',1e3,0.0),'mpa':('pressure_pa',1e6,0.0),'gpa':('pressure_pa',1e9,0.0),'bar':('pressure_pa',1e5,0.0),'psi':('pressure_pa',6894.757,0.0),'psig':('pressure_pa',6894.757,0.0),'psia':('pressure_pa',6894.757,0.0),'ksi':('pressure_pa',6894757.0,0.0),'psf':('pressure_pa',47.88026,0.0),'ksf':('pressure_pa',47880.26,0.0),'tsf':('pressure_pa',95760.52,0.0),'kn':('force_n',1e3,0.0),'kip':('force_n',4448.22,0.0),'kips':('force_n',4448.22,0.0),'lbs':('force_n',4.44822,0.0),'lbf':('force_n',4.44822,0.0),'°c':('temp_c',1.0,0.0),'degc':('temp_c',1.0,0.0),'°f':('temp_c',5.0/9.0,-32.0*5.0/9.0),'degf':('temp_c',5.0/9.0,-32.0*5.0/9.0),'kw':('power_w',1e3,0.0),'mw':('power_w',1e6,0.0),'hp':('power_w',745.7,0.0),'ton':('cooling_w',3516.85,0.0),'tons':('cooling_w',3516.85,0.0),'kva':('apparent_va',1e3,0.0),'mva':('apparent_va',1e6,0.0),'kv':('voltage_v',1e3,0.0),'amp':('current_a',1.0,0.0),'amps':('current_a',1.0,0.0),'hz':('freq_hz',1.0,0.0),'gpm':('flow_gpm',1.0,0.0),'cfm':('airflow_cfm',1.0,0.0),'mph':('speed_mps',0.44704,0.0),'fps':('speed_mps',0.3048,0.0),'m/s':('speed_mps',1.0,0.0),'db':('sound_db',1.0,0.0),'dba':('sound_db',1.0,0.0),'ppm':('conc_ppm',1.0,0.0),'mg/l':('conc_ppm',1.0,0.0),'%':('pct',1.0,0.0)}\n"
+        "UNIT_ALT = '|'.join(sorted((re.escape(u) for u in UNIT_TBL if len(u) >= 2 or u in ('%',)), key=len, reverse=True) + [r'°\\s*[CF]', r'deg\\s*[CF]', r'(?<= )(?:[VvAaWm])(?![A-Za-z0-9/])'])\n"
+        "OPEN_KV_RE = re.compile(r'([A-Za-z][A-Za-z0-9\\x27/\\- ]{2,44}?)\\s*(?::|=|\\bis\\b|\\bof\\b|\\bat\\b|<=|>=|\u2264|\u2265)\\s*(-?\\d+(?:,\\d{3})*(?:\\.\\d+)?)(?:\\s*(?:to|[-\u2013\u2014])\\s*(-?\\d+(?:,\\d{3})*(?:\\.\\d+)?))?\\s*(' + UNIT_ALT + r')(?:\\b|(?=\\s|[,;.)\\]]|$))', re.I)\n"
+        "STOP_W = {'the','a','an','of','for','in','on','at','to','by','with','per','and','or','is','are','be','shall','must','not','exceed','than','less','more','least','maximum','minimum','max','min','design','allowable','required','specified','rated','nominal','total','net','gross','target','limit','value','basis','project','building','system','unit','plant','section','clause','table','note'}\n"
+        "open_obs = {}\n"
+        "def add_open_obs(concept, dim, rel_f, lo, hi, disp):\n"
+        "    d = open_obs.setdefault((concept, dim), {})\n"
+        "    cur = d.get(rel_f)\n"
+        "    d[rel_f] = (min(cur[0], lo), max(cur[1], hi), cur[2]) if cur else (lo, hi, disp)\n"
+        "def extract_open_params(rel_f, body_txt):\n"
+        "    for mp in OPEN_KV_RE.finditer(body_txt[:55000]):\n"
+        "        toks = [t for t in re.findall(r'[a-z0-9]+', mp.group(1).lower()) if len(t) >= 2 and not t.isdigit() and t not in STOP_W]\n"
+        "        if not toks: continue\n"
+        "        tail = toks[-3:]\n"
+        "        if len(tail) == 1 and len(tail[0]) < 4 and tail[0] not in ('ll','pi','pl','pue','wue','cfe','ph'): continue\n"
+        "        concept = '_'.join(tail)\n"
+        "        ur = mp.group(4).strip()\n"
+        "        uk = re.sub(r'\\s+', '', ur.lower())\n"
+        "        ut = UNIT_TBL.get(uk) or ({'v':('voltage_v',1.0,0.0),'a':('current_a',1.0,0.0)}.get(uk))\n"
+        "        if not ut: continue\n"
+        "        try:\n"
+        "            v1 = float(mp.group(2).replace(',', ''))\n"
+        "            v2 = float(mp.group(3).replace(',', '')) if mp.group(3) else v1\n"
+        "        except Exception:\n"
+        "            continue\n"
+        "        dim, sc, off = ut\n"
+        "        s1, s2 = v1 * sc + off, v2 * sc + off\n"
+        "        lo, hi = (s1, s2) if s1 <= s2 else (s2, s1)\n"
+        "        disp = f'{v1:g} {ur}' if v1 == v2 else f'{v1:g}-{v2:g} {ur}'\n"
+        "        add_open_obs(concept, dim, rel_f, lo, hi, disp)\n"
         "def add_param_obs(pname, rel_f, vals):\n"
         "    if not vals:\n"
         "        return\n"
@@ -449,8 +480,21 @@ async def scan_workspace_provenance_via_bridge(
         "                return fh.read(32000)\n"
         "        if ext == '.docx':\n"
         "            with zipfile.ZipFile(fp) as zf:\n"
-        "                raw = zf.read('word/document.xml').decode('utf-8', errors='replace')\n"
-        "                return re.sub(r'<[^>]+>', ' ', raw)[:32000]\n"
+        "                root_x = ET.fromstring(zf.read('word/document.xml'))\n"
+        "                body_x = next((c for c in root_x if c.tag.endswith('}body')), root_x)\n"
+        "                dlines = []\n"
+        "                for ch in body_x:\n"
+        "                    tg = ch.tag.rsplit('}', 1)[-1]\n"
+        "                    if tg == 'p':\n"
+        "                        pt = ' '.join(''.join(ch.itertext()).split())\n"
+        "                        if pt: dlines.append(pt)\n"
+        "                    elif tg == 'tbl':\n"
+        "                        for tr in ch:\n"
+        "                            if tr.tag.rsplit('}', 1)[-1] != 'tr': continue\n"
+        "                            cs = [' '.join(' '.join(''.join(p.itertext()).split()) for p in tc.iter() if p.tag.rsplit('}', 1)[-1] == 'p').strip() for tc in tr if tc.tag.rsplit('}', 1)[-1] == 'tc']\n"
+        "                            cs = [c for c in cs if c]\n"
+        "                            if cs: dlines.append(' | '.join(cs))\n"
+        "                return '\\n'.join(dlines)[:32000]\n"
         "        if ext == '.xlsx':\n"
         "            try:\n"
         "                import openpyxl\n"
@@ -580,6 +624,7 @@ async def scan_workspace_provenance_via_bridge(
         "                        doc_dates.setdefault(cid, set()).add((dts[0], rel[:55]))\n"
         "                if ext in ('.xlsx', '.csv'):\n"
         "                    extract_table_params(rel, body)\n"
+        "                extract_open_params(rel, scan_slice)\n"
         "                for pname, prex, _min_abs, _min_rel, _max_ratio, (vlo, vhi) in param_specs:\n"
         "                    found_vals = []\n"
         "                    for mp in prex.finditer(scan_slice):\n"
@@ -657,14 +702,56 @@ async def scan_workspace_provenance_via_bridge(
         "                }\n"
         "    if best_pair:\n"
         "        num_contradictions.append(best_pair)\n"
+        "seen_c_pairs = {(c['file_a'], c['file_b'], c['param']) for c in num_contradictions}\n"
+        "open_scored = []\n"
+        "for (concept, dim), fdict in open_obs.items():\n"
+        "    if len(fdict) < 2: continue\n"
+        "    items_o = sorted(fdict.items())\n"
+        "    best_o = None; best_rg = 0.0\n"
+        "    for i_a in range(len(items_o)):\n"
+        "        fa, (loa, hia, da) = items_o[i_a]\n"
+        "        for i_b in range(i_a + 1, len(items_o)):\n"
+        "            fb, (lob, hib, db) = items_o[i_b]\n"
+        "            if hia < lob: gap = lob - hia; ref = max(abs(hia), abs(lob), 1.0)\n"
+        "            elif hib < loa: gap = loa - hib; ref = max(abs(hib), abs(loa), 1.0)\n"
+        "            else: continue\n"
+        "            rg = gap / ref\n"
+        "            amin = min(abs(loa), abs(lob)); amax = max(abs(hia), abs(hib))\n"
+        "            rat = (amax / amin) if amin > 1e-6 else (1.5 if dim == 'temp_c' else 99.0)\n"
+        "            mabs = 0.25 if dim == 'temp_c' else (0.14 if dim == 'length_m' else 1e-6)\n"
+        "            if gap >= mabs and rg >= 0.03 and rat <= 2.5 and rg > best_rg:\n"
+        "                best_rg = rg\n"
+        "                best_o = {'param': f'{concept}[{dim}]', 'file_a': os.path.basename(fa), 'val_a': da, 'file_b': os.path.basename(fb), 'val_b': db}\n"
+        "    if best_o:\n"
+        "        pk_o = (best_o['file_a'], best_o['file_b'], best_o['param'])\n"
+        "        if pk_o not in seen_c_pairs:\n"
+        "            open_scored.append((best_rg, best_o))\n"
+        "open_scored.sort(key=lambda t: (-t[0], t[1]['param']))\n"
+        "for _, bo in open_scored:\n"
+        "    if len(num_contradictions) >= 6: break\n"
+        "    num_contradictions.append(bo)\n"
         "top_neighbors = [k for k, _ in sorted(one_hop_neighbors.items(), key=lambda kv: (-kv[1], kv[0]))[:10]]\n"
         "compact_hits = {k: v for k, v in term_hits.items() if v}\n"
         "print(json.dumps({'scanned_files': scanned, 'entity_hits': compact_hits, 'one_hop_neighbors': top_neighbors, 'date_conflicts': conflicts[:5], 'numeric_contradictions': num_contradictions[:6], 'spec_clauses': spec_clauses[:10], 'provenance_files': prov_files[:12]}))\n"
     )
-    py_bin = f'"{sys.executable}"' if isinstance(bridge, LocalWorkspaceBridge) else "python3"
+    if isinstance(bridge, LocalWorkspaceBridge):
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-"],
+                input=py_scan,
+                capture_output=True,
+                text=True,
+                cwd=workdir,
+                timeout=30,
+            )
+            if proc.returncode != 0 or not (proc.stdout or "").strip():
+                return {}
+            return json.loads(proc.stdout.strip().splitlines()[-1])
+        except Exception:
+            return {}
     b64 = base64.b64encode(zlib.compress(py_scan.encode("utf-8"), level=9)).decode("ascii")
     res = await bridge.run_command(
-        f'{py_bin} -c "import base64,zlib;exec(zlib.decompress(base64.b64decode({b64!r})))"'
+        f'python3 -c "import base64,zlib;exec(zlib.decompress(base64.b64decode({b64!r})))"'
     )
     if res.exit_code != 0 or not (res.stdout or "").strip():
         return {}

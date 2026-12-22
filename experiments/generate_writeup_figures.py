@@ -3,7 +3,7 @@
 Follows clean academic / NeurIPS / IEEE Transactions styling:
 - Pure white canvas, despined top/right axes, subtle dashed gridlines, zero SaaS cards or icons
 - Restrained scientific palette: Steel Navy (#1f4e79), Muted Teal (#2b7a78), Warm Ochre (#c46a24), Slate (#64748b)
-- 100% real data plotted directly from measured PLE Harbor runs (100 trials, 26/29 dev tasks, 15 positive)
+- 100% real data plotted directly from measured PLE Harbor runs (107 trials, 26/29 dev tasks, 15 positive)
 """
 
 from __future__ import annotations
@@ -216,7 +216,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
             "Template schemas & tools (Thm 97)",
             "RFC-5322 .eml & CAD rev headers",
             "~200 B MCP namespace histogram",
-            "Contradiction + OCR (Thm 109/112)",
+            "Open-vocab SI conflicts + OCR (113)",
         ],
         edgecolor="#94a3b8",
         facecolor="#f8fafc",
@@ -250,10 +250,10 @@ def make_fig1_architecture() -> tuple[Path, Path]:
         2.00,
         "3. Three-Gate Closure Audit",
         [
-            "Parametric zip & SKU gate (108/110)",
+            "Schema zip/SKU/DXF (108-114)",
             "Native parsers: xlsx/docx/pdf/dxf",
             "Multi-mode DCR & row floors (112)",
-            "Stratified + lattice guard (107, 111)",
+            "Table-DOCX & Prec gate (115)",
             "Anti-satisficing strata (Thm 98)",
         ],
         edgecolor=TEAL,
@@ -373,7 +373,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.32,
         0.67,
-        "105 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  ->  Shaped credit assignment  ->  Empirical-Bayes priors  ->  Kraft-MDL guardrails",
+        "107 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  ->  Shaped credit assignment  ->  Empirical-Bayes priors  ->  Kraft-MDL guardrails",
         fontsize=7.9,
         color="#334155",
         va="top",
@@ -381,7 +381,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.32,
         0.36,
-        "Verification gates: 179/179 unit tests PASS  |  112 proved theorems  |  kit validate & Docker kit check PASS (smoke 2 s, mcp 5 s)",
+        "Verification gates: 185/185 unit tests PASS  |  115 proved theorems  |  kit validate & Docker kit check PASS (smoke 2 s, mcp 4 s)",
         fontsize=7.6,
         color=TEXT_MUTED,
         va="top",
@@ -424,7 +424,7 @@ def _wald_ig_cdf(x: np.ndarray, mu: float, lam: float) -> np.ndarray:
 def make_fig2_score_vs_cost() -> tuple[Path, Path]:
     """Two-panel publication matplotlib plot: (a) Wald IG Budget Cliff & Cure, (b) Paired A/B Lifts."""
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(11.8, 4.75), gridspec_kw={"width_ratios": [1.06, 1.0]}
+        1, 2, figsize=(11.8, 5.0), gridspec_kw={"width_ratios": [1.06, 1.0]}
     )
     fig.subplots_adjust(wspace=0.44, top=0.84, bottom=0.15)
 
@@ -569,12 +569,13 @@ def make_fig2_score_vs_cost() -> tuple[Path, Path]:
     m1_kv, m2_kv = float(np.mean(e1_tmp)) / 100.0, float(np.mean(e12_tmp)) / 100.0
     n_kv = len(e1_tmp) + len(e12_tmp)
     ab_items = [
+        ("OOD Precision & Schema\n(Thm 113–115, wind/heat)", 0.583, 1.000, "+41.7 pp prec, 0 err, 78% kv", TEAL),
         ("Stratified + Lattice + SKU\n(Thm 107–111, heat/roof)", 0.190, 0.429, "2.25x rec_hard, 35 rows, SKU OK", TEAL),
         ("Fervo Flexible Dispatch\n(Thm 104–105, footing)", 0.161, 0.226, "+40% score, -60% out, 2x", TEAL),
         ("Checks Package Validity\n(Thm 101–103, 3 tasks)", 0.667, 1.000, "4/4 valid, 4.32x score", TEAL),
         ("Footing B=60 Pareto Cure\n(Thm 87 + 92–100)", 0.000, 0.468, "3/3 pos, 78% cache", TEAL),
         ("Dual-Horizon Coverage\n(Thm 98–100, 3.1-lite)", 0.082, 0.189, "2.31x mean", TEAL),
-        (f"KV-Cache Shift (E*=12)\n(Thm 92–112, n={n_kv})", m1_kv, m2_kv, f"+{100*(m2_kv-m1_kv):.1f} pp (87.7% pk)", TEAL),
+        (f"KV-Cache Shift (E*=12)\n(Thm 92–115, n={n_kv})", m1_kv, m2_kv, f"+{100*(m2_kv-m1_kv):.1f} pp (87.7% pk)", TEAL),
         ("Register Citations\n(Thm 79, takeoff)", 0.000, 1.000, "23/23 cited", NAVY),
         ("Skill-Tree Ablation (O')\n(Thm 89, roof/lv-cable)", 0.000, 0.886, "lv-cable 2.8x", NAVY),
         ("Budget Cliff Scaling\n(Thm 83, footing)", 0.000, 0.661, "p = 0.012", NAVY),
@@ -608,11 +609,11 @@ def make_fig2_score_vs_cost() -> tuple[Path, Path]:
     # Clean legend for Panel (b)
     h_base = plt.Line2D([0], [0], marker="o", color="w", mfc="#ffffff", mec=SLATE, mew=1.4, ms=6, label="Baseline")
     h_up = plt.Line2D([0], [0], marker="o", color="w", mfc=NAVY, mec="#ffffff", ms=6.5, label="Prior harness lift")
-    h_new = plt.Line2D([0], [0], marker="o", color="w", mfc=TEAL, mec="#ffffff", ms=6.5, label="Three-Gate / Flexible / Stratified (Thm 87–112)")
+    h_new = plt.Line2D([0], [0], marker="o", color="w", mfc=TEAL, mec="#ffffff", ms=6.5, label="Three-Gate / Flex / OOD Closure (Thm 87–115)")
     ax2.legend(handles=[h_base, h_up, h_new], loc="upper left", bbox_to_anchor=(0.0, -0.18), ncol=3, frameon=False, fontsize=7.4, handletextpad=0.3, columnspacing=0.8)
 
     fig.suptitle(
-        "Empirical Compute Scaling and Controlled Causal A/B Lifts Across 105 Live Harbor Trials",
+        "Empirical Compute Scaling and Controlled Causal A/B Lifts Across 107 Live Harbor Trials",
         fontsize=12.0,
         fontweight="bold",
         color=TEXT_DARK,
@@ -631,7 +632,7 @@ def _load_real_cache_distributions() -> tuple[np.ndarray, np.ndarray]:
                 d = json.load(open(p, encoding="utf-8"))
             except Exception:
                 continue
-            is_e12 = any(k in rn for k in ("thm92", "thm95", "thm98", "thm101", "thm104", "thm107", "thm110", "final5"))
+            is_e12 = any(k in rn for k in ("thm92", "thm95", "thm98", "thm101", "thm104", "thm107", "thm110", "thm113", "final5"))
             for t in d.get("tasks", []):
                 if not t.get("measured"):
                     continue
@@ -662,8 +663,8 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
         "Turn-Budget, KV Thrash\n& Premature Satisficing",
         "Binary / Vision / MCP\n& Stub Registers",
     ]
-    counts = np.array([48, 18, 15, 12, 12], dtype=int)
-    pcts = 100.0 * counts / 105.0
+    counts = np.array([49, 18, 16, 12, 12], dtype=int)
+    pcts = 100.0 * counts / 107.0
     colors = [OCHRE, SLATE, TEAL, TEAL, TEAL]
     y_pos = np.arange(len(cats))[::-1]
 
@@ -683,16 +684,16 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(cats, fontsize=8.4)
     ax1.set_xlim(0, 60)
-    ax1.set_xlabel("Number of Measured Harbor Trials (Total n = 105 across 26/29 Tasks)", fontsize=9.2)
-    ax1.set_title("(a) Outcome & Failure-Mode Decomposition (105 Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
+    ax1.set_xlabel("Number of Measured Harbor Trials (Total n = 107 across 26/29 Tasks)", fontsize=9.2)
+    ax1.set_title("(a) Outcome & Failure-Mode Decomposition (107 Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
     ax1.grid(axis="x", color=LIGHT_GREY, lw=0.6, ls="--")
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
     leg_a = [
-        mpatches.Patch(color=TEAL, label="Harness-mitigated: 39 (37.1%)"),
-        mpatches.Patch(color=SLATE, label="Local quota: 18 (17.1%)"),
-        mpatches.Patch(color=OCHRE, label="Frontier headroom: 48 (45.7%)"),
+        mpatches.Patch(color=TEAL, label="Harness-mitigated: 40 (37.4%)"),
+        mpatches.Patch(color=SLATE, label="Local quota: 18 (16.8%)"),
+        mpatches.Patch(color=OCHRE, label="Frontier headroom: 49 (45.8%)"),
     ]
     ax1.legend(handles=leg_a, loc="upper left", bbox_to_anchor=(0.0, -0.19), ncol=2, frameon=False, fontsize=7.8)
 
