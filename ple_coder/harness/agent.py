@@ -3546,6 +3546,7 @@ class PLECoderAgent:
                 stall_streak=dts_monitor.stall_streak,
                 stall_threshold=dts_monitor.stall_threshold,
                 flex_enabled=flex_dispatch,
+                lyapunov_controller=dts_monitor.lyapunov,
             )
             dts_monitor.record_effort(cur_effort)
             try:
@@ -3665,6 +3666,9 @@ class PLECoderAgent:
                     ok=act_ok,
                     deduped=act_dedup,
                     wrote_deliverable=(action.action == "write_file" and act_ok),
+                    effort_used=cur_effort,
+                    finish_blocked=(action.action == "finish" and not act_ok),
+                    provenance_hit=(action.action == "provenance_search" and act_ok),
                 )
                 last_action_name = action.action
                 last_action_ok = act_ok
@@ -3742,7 +3746,16 @@ class PLECoderAgent:
                     a_ok = bool(obs.get("ok")) if isinstance(obs, dict) else False
                     a_dedup = bool(obs.get("deduplicated") or obs.get("deduplicated_command")) if isinstance(obs, dict) else False
                     a_tgt = str(act.args.get("path") or act.args.get("node_id") or act.args.get("query") or "")[:120]
-                    if dts_monitor.record_step_outcome(act.action, a_tgt, ok=a_ok, deduped=a_dedup):
+                    if dts_monitor.record_step_outcome(
+                        act.action,
+                        a_tgt,
+                        ok=a_ok,
+                        deduped=a_dedup,
+                        wrote_deliverable=(act.action == "write_file" and a_ok),
+                        effort_used=cur_effort,
+                        finish_blocked=(act.action == "finish" and not a_ok),
+                        provenance_hit=(act.action == "provenance_search" and a_ok),
+                    ):
                         any_novel_in_batch = True
                     if act.action == "provenance_search" and a_ok:
                         any_prov_hit = True

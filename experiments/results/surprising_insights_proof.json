@@ -1,9 +1,9 @@
 {
   "corpus_summary": {
-    "total_real_harbor_trials": 107,
+    "total_real_harbor_trials": 108,
     "unique_dev_tasks": 26,
     "dev_task_coverage_pct": 89.7,
-    "ok_trials": 89,
+    "ok_trials": 90,
     "positive_score_trials": 60,
     "positive_score_tasks": [
       "cooling-water-flush-plan",
@@ -90,11 +90,11 @@
     }
   },
   "theorem_82_turn0_context_dilution_and_caching": {
-    "cache_hit_n_trials": 101,
-    "cache_hit_mean": 0.6002,
+    "cache_hit_n_trials": 102,
+    "cache_hit_mean": 0.5998,
     "cache_hit_ci95": [
-      0.5682,
-      0.6318
+      0.5677,
+      0.6304
     ],
     "cache_hit_max": 0.8768,
     "theory_150tools_160turns": {
@@ -2192,6 +2192,28 @@
       "cache_tokens": 2447725,
       "cache_rate": 0.7839,
       "output_tokens": 11456,
+      "inferred_budget": null,
+      "failure_tags": [],
+      "discipline": "domains.mechanical"
+    },
+    {
+      "run_name": "thm116-119-lyapunov-cbf-dc-g31",
+      "task_id": "heat-rejection-life-cycle-cost",
+      "model": "gemini/gemini-3.1-flash-lite",
+      "score": 0.0,
+      "shaped_reward": 0.0,
+      "status": "ok",
+      "seconds": 568,
+      "valid": false,
+      "objective_raw": null,
+      "register_recall": null,
+      "register_precision": null,
+      "satisfied_count": 0,
+      "cited_count": 0,
+      "input_tokens": 1360461,
+      "cache_tokens": 757291,
+      "cache_rate": 0.5566,
+      "output_tokens": 10832,
       "inferred_budget": null,
       "failure_tags": [],
       "discipline": "domains.mechanical"

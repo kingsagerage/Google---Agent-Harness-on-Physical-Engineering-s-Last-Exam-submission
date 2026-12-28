@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-22T17:23:57.106248</dc:date>
+    <dc:date>2026-12-27T23:44:07.792667</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -35,7 +35,7 @@ L 507.092958 267.536206
 L 507.092958 52.080271 
 L 18.096338 52.080271 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #ffffff; stroke: #1f4e79; stroke-width: 1.1; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #ffffff; stroke: #1f4e79; stroke-width: 1.1; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 549.846761 180.262916 
@@ -43,7 +43,7 @@ L 743.307718 180.262916
 L 743.307718 52.080271 
 L 549.846761 52.080271 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #ffffff; stroke: #2b7a78; stroke-width: 1.1; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #ffffff; stroke: #2b7a78; stroke-width: 1.1; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 18.096338 340.627587 
@@ -51,7 +51,7 @@ L 743.307718 340.627587
 L 743.307718 287.172697 
 L 18.096338 287.172697 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #f8fafc; stroke-dasharray: 3.7,1.6; stroke-dashoffset: 0; stroke: #5c6773; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #f8fafc; stroke-dasharray: 3.7,1.6; stroke-dashoffset: 0; stroke: #5c6773; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 30.388056 180.262916 
@@ -64,7 +64,7 @@ Q 27.181521 71.171303 27.181521 74.444052
 L 27.181521 176.990168 
 Q 27.181521 180.262916 30.388056 180.262916 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #f8fafc; stroke: #94a3b8; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #f8fafc; stroke: #94a3b8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 192.852507 180.262916 
@@ -77,7 +77,7 @@ Q 189.645972 71.171303 189.645972 74.444052
 L 189.645972 176.990168 
 Q 189.645972 180.262916 192.852507 180.262916 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #f8fafc; stroke: #94a3b8; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #f8fafc; stroke: #94a3b8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 356.385803 180.262916 
@@ -90,7 +90,7 @@ Q 353.179268 71.171303 353.179268 74.444052
 L 353.179268 176.990168 
 Q 353.179268 180.262916 356.385803 180.262916 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #f4f9f8; stroke: #2b7a78; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #f4f9f8; stroke: #2b7a78; stroke-linejoin: miter"/>
    </g>
    <g id="patch_8">
     <path d="M 30.388056 258.808877 
@@ -103,7 +103,7 @@ Q 27.181521 195.535742 27.181521 198.80849
 L 27.181521 255.536129 
 Q 27.181521 258.808877 30.388056 258.808877 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #ffffff; stroke: #94a3b8; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #ffffff; stroke: #94a3b8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_9">
     <path d="M 560.535211 172.626503 
@@ -116,7 +116,7 @@ Q 557.328676 71.171303 557.328676 74.444052
 L 557.328676 169.353755 
 Q 557.328676 172.626503 560.535211 172.626503 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #f8fafc; stroke: #cbd5e1; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #f8fafc; stroke: #cbd5e1; stroke-linejoin: miter"/>
    </g>
    <g id="patch_10">
     <path d="M 553.053296 267.536206 
@@ -129,13 +129,13 @@ Q 549.846761 195.535742 549.846761 198.80849
 L 549.846761 264.263458 
 Q 549.846761 267.536206 553.053296 267.536206 
 z
-" clip-path="url(#pfdfb18ca1e)" style="fill: #f8fafc; stroke: #64748b; stroke-width: 1.1; stroke-linejoin: miter"/>
+" clip-path="url(#pbc3608a355)" style="fill: #f8fafc; stroke: #64748b; stroke-width: 1.1; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <text style="fill: #111827; font: 700 12.6px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="18.096338" y="29.472276" transform="rotate(-0 18.096338 29.472276)">PLE-Coder Two-Container Wake–Sleep Architecture (Protocol v1)</text>
    </g>
    <g id="text_2">
-    <text style="fill: #4b5563; font: 8.6px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="18.096338" y="42.834268" transform="rotate(-0 18.096338 42.834268)">Container-isolated execution  |  33-leaf Skill Tree (b_max = 5)  |  Three-Gate Closure, Fervo Flexible Dispatch &amp; DAS/DTS</text>
+    <text style="fill: #4b5563; font: 8.6px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="18.096338" y="42.834268" transform="rotate(-0 18.096338 42.834268)">Container-isolated execution  |  35-leaf Skill Tree (b_max = 5)  |  Lyapunov-CBF Control, Fervo Flexible Dispatch &amp; OOD Closure</text>
    </g>
    <g id="text_3">
     <text style="fill: #1f4e79; font: 700 8.4px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="26.112676" y="65.008455" transform="rotate(-0 26.112676 65.008455)">HARNESS CONTAINER  (ple_coder, 113 MiB, egress: model API only)</text>
@@ -146,7 +146,7 @@ z
    <g id="line2d_1">
     <path d="M 32.525746 94.080542 
 L 167.200225 94.080542 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="text_5">
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="107.18783" transform="rotate(-0 34.663437 107.18783)">Prefix-factored dir map (Thm 99)</text>
@@ -169,10 +169,10 @@ L 167.200225 94.080542
    <g id="line2d_2">
     <path d="M 194.990197 94.080542 
 L 330.733521 94.080542 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="text_11">
-    <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="197.127887" y="107.18783" transform="rotate(-0 197.127887 107.18783)">Fervo DAS/DTS + effort (L/M/H)</text>
+    <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="197.127887" y="107.18783" transform="rotate(-0 197.127887 107.18783)">Lyapunov-CBF queues (Thm 116-117)</text>
    </g>
    <g id="text_12">
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="197.127887" y="121.587923" transform="rotate(-0 197.127887 121.587923)">KV-cache block epoch (E* = 12)</text>
@@ -184,7 +184,7 @@ L 330.733521 94.080542
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="197.127887" y="150.388109" transform="rotate(-0 197.127887 150.388109)">Dual turn + wall reserve (Thm 105)</text>
    </g>
    <g id="text_15">
-    <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="197.127887" y="164.788201" transform="rotate(-0 197.127887 164.788201)">SHA-256 dedup, distill &amp; OOB vision</text>
+    <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="197.127887" y="164.788201" transform="rotate(-0 197.127887 164.788201)">SHA-256 dedup, R(D) distill &amp; vision</text>
    </g>
    <g id="text_16">
     <text style="fill: #2b7a78; font: 700 8.4px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="360.661183" y="86.28132" transform="rotate(-0 360.661183 86.28132)">3. Three-Gate Closure Audit</text>
@@ -192,7 +192,7 @@ L 330.733521 94.080542
    <g id="line2d_3">
     <path d="M 358.523493 94.080542 
 L 492.129127 94.080542 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="text_17">
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="360.661183" y="107.18783" transform="rotate(-0 360.661183 107.18783)">Schema zip/SKU/DXF (108-114)</text>
@@ -210,12 +210,12 @@ L 492.129127 94.080542
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="360.661183" y="164.788201" transform="rotate(-0 360.661183 164.788201)">Anti-satisficing strata (Thm 98)</text>
    </g>
    <g id="text_22">
-    <text style="fill: #111827; font: 700 8.4px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="210.645758" transform="rotate(-0 34.663437 210.645758)">4. Progressive-Disclosure Hierarchical Skill Tree  (v0.6.0: 33 verified leaves, depth 3, b_max = 5)</text>
+    <text style="fill: #111827; font: 700 8.4px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="210.645758" transform="rotate(-0 34.663437 210.645758)">4. Progressive-Disclosure Hierarchical Skill Tree  (v0.7.0: 35 verified leaves, depth 3, b_max = 5)</text>
    </g>
    <g id="line2d_4">
     <path d="M 32.525746 218.444981 
 L 492.129127 218.444981 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="text_23">
     <text style="fill: #334155; font: 7.1px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="231.507347" transform="rotate(-0 34.663437 231.507347)">shared (5, d=2): manifest, units, CSV, DXF, spec  |  verify (5, d=2): safety, Pareto, conservation, register, miner</text>
@@ -224,7 +224,7 @@ L 492.129127 218.444981
     <text style="fill: #334155; font: 7.1px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="240.234676" transform="rotate(-0 34.663437 240.234676)">domains (4x5 = 20, d=3): Civil (footing, spillway, Proctor) | Struct (deck, shear) | Elec (NEC, V-drop) | Mech (flush, LCC)</text>
    </g>
    <g id="text_25">
-    <text style="fill: #334155; font: 7.1px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="248.930942" transform="rotate(-0 34.663437 248.930942)">domains.energy_datacenter (3, d=3, Thm 106): Fervo EGS doublet, data-center cooling PUE/WUE &amp; N+1, 24/7 CFE dispatch</text>
+    <text style="fill: #334155; font: 7.1px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="34.663437" y="248.930942" transform="rotate(-0 34.663437 248.930942)">domains.energy_datacenter (5, d=3, Thm 106, 116-118): EGS, PUE/WUE, 24/7 CFE, Coupled PUE* Pareto, Lyapunov-CBF DC</text>
    </g>
    <g id="text_26">
     <text style="fill: #2b7a78; font: 700 8.3px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="557.328676" y="64.932471" transform="rotate(-0 557.328676 64.932471)">TASK CONTAINER  (isolated, offline)</text>
@@ -235,7 +235,7 @@ L 492.129127 218.444981
    <g id="line2d_5">
     <path d="M 562.672901 94.080542 
 L 730.481577 94.080542 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="text_28">
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="564.810592" y="107.18783" transform="rotate(-0 564.810592 107.18783)">Project files: PDF, XLSX, DOCX, DXF, IFC</text>
@@ -255,7 +255,7 @@ L 730.481577 94.080542
    <g id="line2d_6">
     <path d="M 555.190986 218.444981 
 L 737.963493 218.444981 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke: #d1d5db; stroke-width: 0.7; stroke-linecap: square"/>
    </g>
    <g id="text_33">
     <text style="fill: #334155; font: 7.2px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="557.328676" y="231.552269" transform="rotate(-0 557.328676 231.552269)">Competition: google-cloud/gemini-4-argon</text>
@@ -276,10 +276,10 @@ L 737.963493 218.444981
     <text style="fill: #111827; font: 700 8.4px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="27.181521" y="300.100881" transform="rotate(-0 27.181521 300.100881)">5. OFFLINE SLEEP CONSOLIDATION  (Empirical-Bayes Structural RL over Frozen LLM Weights)</text>
    </g>
    <g id="text_39">
-    <text style="fill: #334155; font: 7.9px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="27.181521" y="317.721075" transform="rotate(-0 27.181521 317.721075)">107 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  -&gt;  Shaped credit assignment  -&gt;  Empirical-Bayes priors  -&gt;  Kraft-MDL guardrails</text>
+    <text style="fill: #334155; font: 7.9px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="27.181521" y="317.721075" transform="rotate(-0 27.181521 317.721075)">108 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  -&gt;  Shaped credit assignment  -&gt;  Empirical-Bayes priors  -&gt;  Kraft-MDL guardrails</text>
    </g>
    <g id="text_40">
-    <text style="fill: #4b5563; font: 7.6px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="27.181521" y="334.435572" transform="rotate(-0 27.181521 334.435572)">Verification gates: 185/185 unit tests PASS  |  115 proved theorems  |  kit validate &amp; Docker kit check PASS (smoke 2 s, mcp 4 s)</text>
+    <text style="fill: #4b5563; font: 7.6px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif; text-anchor: start" x="27.181521" y="334.435572" transform="rotate(-0 27.181521 334.435572)">Verification gates: 194/194 unit tests PASS  |  119 proved theorems  |  kit validate &amp; Docker kit check PASS (35 leaves, b_max = 5)</text>
    </g>
    <g id="text_41">
     <text style="fill: #5c6773; font: 7.3px 'DejaVu Sans', 'Arial', 'Helvetica', sans-serif" transform="translate(765.956099 239.642391) rotate(-90)">Harbor traces</text>
@@ -356,7 +356,7 @@ z
     <path d="M 743.307718 116.444323 
 L 757.202704 116.444323 
 L 757.202704 313.900142 
-" clip-path="url(#pfdfb18ca1e)" style="fill: none; stroke-dasharray: 3.885,1.68; stroke-dashoffset: 0; stroke: #5c6773; stroke-width: 1.05"/>
+" clip-path="url(#pbc3608a355)" style="fill: none; stroke-dasharray: 3.885,1.68; stroke-dashoffset: 0; stroke: #5c6773; stroke-width: 1.05"/>
    </g>
    <g id="patch_16">
     <path d="M 757.202704 313.900142 
@@ -381,7 +381,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pfdfb18ca1e">
+  <clipPath id="pbc3608a355">
    <rect x="10.08" y="10.08" width="758.88" height="338.184"/>
   </clipPath>
  </defs>

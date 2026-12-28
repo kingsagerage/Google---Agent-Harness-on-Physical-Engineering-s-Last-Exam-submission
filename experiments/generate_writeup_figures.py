@@ -3,7 +3,7 @@
 Follows clean academic / NeurIPS / IEEE Transactions styling:
 - Pure white canvas, despined top/right axes, subtle dashed gridlines, zero SaaS cards or icons
 - Restrained scientific palette: Steel Navy (#1f4e79), Muted Teal (#2b7a78), Warm Ochre (#c46a24), Slate (#64748b)
-- 100% real data plotted directly from measured PLE Harbor runs (107 trials, 26/29 dev tasks, 15 positive)
+- 100% real data plotted directly from measured PLE Harbor runs (108 trials, 26/29 dev tasks, 15 positive)
 """
 
 from __future__ import annotations
@@ -175,7 +175,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.15,
         5.72,
-        "Container-isolated execution  |  33-leaf Skill Tree (b_max = 5)  |  Three-Gate Closure, Fervo Flexible Dispatch & DAS/DTS",
+        "Container-isolated execution  |  35-leaf Skill Tree (b_max = 5)  |  Lyapunov-CBF Control, Fervo Flexible Dispatch & OOD Closure",
         fontsize=8.6,
         color=TEXT_MUTED,
         va="top",
@@ -231,11 +231,11 @@ def make_fig1_architecture() -> tuple[Path, Path]:
         2.00,
         "2. Wake & Flexible Dispatch",
         [
-            "Fervo DAS/DTS + effort (L/M/H)",
+            "Lyapunov-CBF queues (Thm 116-117)",
             "KV-cache block epoch (E* = 12)",
             "Parallel tool_calls + AST py fix",
             "Dual turn + wall reserve (Thm 105)",
-            "SHA-256 dedup, distill & OOB vision",
+            "SHA-256 dedup, R(D) distill & vision",
         ],
         edgecolor="#94a3b8",
         facecolor="#f8fafc",
@@ -268,11 +268,11 @@ def make_fig1_architecture() -> tuple[Path, Path]:
         1.64,
         8.80,
         1.16,
-        "4. Progressive-Disclosure Hierarchical Skill Tree  (v0.6.0: 33 verified leaves, depth 3, b_max = 5)",
+        "4. Progressive-Disclosure Hierarchical Skill Tree  (v0.7.0: 35 verified leaves, depth 3, b_max = 5)",
         [
             "shared (5, d=2): manifest, units, CSV, DXF, spec  |  verify (5, d=2): safety, Pareto, conservation, register, miner",
             "domains (4x5 = 20, d=3): Civil (footing, spillway, Proctor) | Struct (deck, shear) | Elec (NEC, V-drop) | Mech (flush, LCC)",
-            "domains.energy_datacenter (3, d=3, Thm 106): Fervo EGS doublet, data-center cooling PUE/WUE & N+1, 24/7 CFE dispatch",
+            "domains.energy_datacenter (5, d=3, Thm 106, 116-118): EGS, PUE/WUE, 24/7 CFE, Coupled PUE* Pareto, Lyapunov-CBF DC",
         ],
         edgecolor="#94a3b8",
         facecolor="#ffffff",
@@ -373,7 +373,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.32,
         0.67,
-        "107 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  ->  Shaped credit assignment  ->  Empirical-Bayes priors  ->  Kraft-MDL guardrails",
+        "108 measured Harbor trials (26/29 dev tasks = 89.7%, 15 positive)  ->  Shaped credit assignment  ->  Empirical-Bayes priors  ->  Kraft-MDL guardrails",
         fontsize=7.9,
         color="#334155",
         va="top",
@@ -381,7 +381,7 @@ def make_fig1_architecture() -> tuple[Path, Path]:
     ax.text(
         0.32,
         0.36,
-        "Verification gates: 185/185 unit tests PASS  |  115 proved theorems  |  kit validate & Docker kit check PASS (smoke 2 s, mcp 4 s)",
+        "Verification gates: 194/194 unit tests PASS  |  119 proved theorems  |  kit validate & Docker kit check PASS (35 leaves, b_max = 5)",
         fontsize=7.6,
         color=TEXT_MUTED,
         va="top",
@@ -575,7 +575,7 @@ def make_fig2_score_vs_cost() -> tuple[Path, Path]:
         ("Checks Package Validity\n(Thm 101–103, 3 tasks)", 0.667, 1.000, "4/4 valid, 4.32x score", TEAL),
         ("Footing B=60 Pareto Cure\n(Thm 87 + 92–100)", 0.000, 0.468, "3/3 pos, 78% cache", TEAL),
         ("Dual-Horizon Coverage\n(Thm 98–100, 3.1-lite)", 0.082, 0.189, "2.31x mean", TEAL),
-        (f"KV-Cache Shift (E*=12)\n(Thm 92–115, n={n_kv})", m1_kv, m2_kv, f"+{100*(m2_kv-m1_kv):.1f} pp (87.7% pk)", TEAL),
+        (f"KV-Cache Shift (E*=12)\n(Thm 92–119, n={n_kv})", m1_kv, m2_kv, f"+{100*(m2_kv-m1_kv):.1f} pp (87.7% pk)", TEAL),
         ("Register Citations\n(Thm 79, takeoff)", 0.000, 1.000, "23/23 cited", NAVY),
         ("Skill-Tree Ablation (O')\n(Thm 89, roof/lv-cable)", 0.000, 0.886, "lv-cable 2.8x", NAVY),
         ("Budget Cliff Scaling\n(Thm 83, footing)", 0.000, 0.661, "p = 0.012", NAVY),
@@ -609,11 +609,11 @@ def make_fig2_score_vs_cost() -> tuple[Path, Path]:
     # Clean legend for Panel (b)
     h_base = plt.Line2D([0], [0], marker="o", color="w", mfc="#ffffff", mec=SLATE, mew=1.4, ms=6, label="Baseline")
     h_up = plt.Line2D([0], [0], marker="o", color="w", mfc=NAVY, mec="#ffffff", ms=6.5, label="Prior harness lift")
-    h_new = plt.Line2D([0], [0], marker="o", color="w", mfc=TEAL, mec="#ffffff", ms=6.5, label="Three-Gate / Flex / OOD Closure (Thm 87–115)")
+    h_new = plt.Line2D([0], [0], marker="o", color="w", mfc=TEAL, mec="#ffffff", ms=6.5, label="Three-Gate / Lyapunov-CBF / OOD (Thm 87–119)")
     ax2.legend(handles=[h_base, h_up, h_new], loc="upper left", bbox_to_anchor=(0.0, -0.18), ncol=3, frameon=False, fontsize=7.4, handletextpad=0.3, columnspacing=0.8)
 
     fig.suptitle(
-        "Empirical Compute Scaling and Controlled Causal A/B Lifts Across 107 Live Harbor Trials",
+        "Empirical Compute Scaling and Controlled Causal A/B Lifts Across 108 Live Harbor Trials",
         fontsize=12.0,
         fontweight="bold",
         color=TEXT_DARK,
@@ -632,7 +632,7 @@ def _load_real_cache_distributions() -> tuple[np.ndarray, np.ndarray]:
                 d = json.load(open(p, encoding="utf-8"))
             except Exception:
                 continue
-            is_e12 = any(k in rn for k in ("thm92", "thm95", "thm98", "thm101", "thm104", "thm107", "thm110", "thm113", "final5"))
+            is_e12 = any(k in rn for k in ("thm92", "thm95", "thm98", "thm101", "thm104", "thm107", "thm110", "thm113", "thm116", "final5"))
             for t in d.get("tasks", []):
                 if not t.get("measured"):
                     continue
@@ -663,8 +663,8 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
         "Turn-Budget, KV Thrash\n& Premature Satisficing",
         "Binary / Vision / MCP\n& Stub Registers",
     ]
-    counts = np.array([49, 18, 16, 12, 12], dtype=int)
-    pcts = 100.0 * counts / 107.0
+    counts = np.array([50, 18, 16, 12, 12], dtype=int)
+    pcts = 100.0 * counts / 108.0
     colors = [OCHRE, SLATE, TEAL, TEAL, TEAL]
     y_pos = np.arange(len(cats))[::-1]
 
@@ -684,16 +684,16 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(cats, fontsize=8.4)
     ax1.set_xlim(0, 60)
-    ax1.set_xlabel("Number of Measured Harbor Trials (Total n = 107 across 26/29 Tasks)", fontsize=9.2)
-    ax1.set_title("(a) Outcome & Failure-Mode Decomposition (107 Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
+    ax1.set_xlabel("Number of Measured Harbor Trials (Total n = 108 across 26/29 Tasks)", fontsize=9.2)
+    ax1.set_title("(a) Outcome & Failure-Mode Decomposition (108 Trials)", fontsize=10.3, fontweight="bold", loc="left", pad=8)
     ax1.grid(axis="x", color=LIGHT_GREY, lw=0.6, ls="--")
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
     leg_a = [
-        mpatches.Patch(color=TEAL, label="Harness-mitigated: 40 (37.4%)"),
-        mpatches.Patch(color=SLATE, label="Local quota: 18 (16.8%)"),
-        mpatches.Patch(color=OCHRE, label="Frontier headroom: 49 (45.8%)"),
+        mpatches.Patch(color=TEAL, label="Harness-mitigated: 40 (37.0%)"),
+        mpatches.Patch(color=SLATE, label="Local quota: 18 (16.7%)"),
+        mpatches.Patch(color=OCHRE, label="Frontier headroom: 50 (46.3%)"),
     ]
     ax1.legend(handles=leg_a, loc="upper left", bbox_to_anchor=(0.0, -0.19), ncol=2, frameon=False, fontsize=7.8)
 
@@ -756,11 +756,161 @@ def make_fig3_failure_breakdown() -> tuple[Path, Path]:
     return _save_fig(fig, "fig3_failure_breakdown")
 
 
+def make_fig4_cyberphysical_duality() -> tuple[Path, Path]:
+    """Two-panel publication plot: (a) Coupled Neumann PUE*-WUE Frontier & Cold-UTES, (b) Ville DT-CBF 10k MC."""
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(11.8, 4.65), gridspec_kw={"width_ratios": [1.04, 1.0]}
+    )
+    fig.subplots_adjust(wspace=0.34, top=0.83, bottom=0.19)
+
+    # ---- Panel (a): Theorem 118 Exact Coupled Neumann PUE* vs Naive Decoupled & Geothermal Cold-UTES ----
+    it_mw, a_in, a_out, g_aux = 50.0, 0.045, 0.025, 0.045
+    cop_dry, d_evap, d_geo, coc = 3.6, 1.6, 1.4, 4.5
+
+    def _pue_wue(cop_v: float, fev: float) -> tuple[float, float, float]:
+        phi = (1.0 / cop_v) + g_aux * (1.0 + 1.0 / cop_v)
+        rho = a_out + a_in * (1.0 + phi)
+        p_star = (1.0 + phi) / (1.0 - rho)
+        p_naive = 1.0 + a_out + a_in + phi
+        q_rej_ratio = (1.0 + 1.0 / cop_v) * (1.0 + a_in * p_star)
+        wue = (3.6 / 2.26) * (coc / (coc - 1.0)) * fev * q_rej_ratio
+        return p_star, p_naive, wue
+
+    f_grid = np.linspace(0.0, 1.0, 80)
+    p_coupled, p_naive, w_grid = [], [], []
+    for fk in f_grid:
+        ps, pn, wk = _pue_wue(cop_dry + fk * d_evap, fk)
+        p_coupled.append(ps)
+        p_naive.append(pn)
+        w_grid.append(wk)
+    p_coupled_a = np.array(p_coupled)
+    p_naive_a = np.array(p_naive)
+    w_grid_a = np.array(w_grid)
+
+    p_geo, _, w_geo = _pue_wue(cop_dry + d_geo, 0.0)
+    p_dry, _, _ = _pue_wue(cop_dry, 0.0)
+    p_mid, pn_mid, w_mid = _pue_wue(cop_dry + 0.5 * d_evap, 0.5)
+
+    ax1.fill_between(w_grid_a, p_naive_a, p_coupled_a, color="#fde6d2", alpha=0.55, label="Unbudgeted cascade error (+2.28 MW)")
+    ax1.plot(w_grid_a, p_coupled_a, color=NAVY, lw=2.1, label="Exact coupled Neumann PUE* (Thm 118)")
+    ax1.plot(w_grid_a, p_naive_a, color=SLATE, lw=1.4, ls="--", label="Naive decoupled PUE (biased low)")
+
+    # Highlight 50% evaporative gap & Geothermal Cold-UTES Pareto-dominating point
+    ax1.annotate(
+        "",
+        xy=(w_mid, p_mid),
+        xytext=(w_mid, pn_mid),
+        arrowprops=dict(arrowstyle="<->", color=OCHRE, lw=1.4, mutation_scale=9),
+        zorder=5,
+    )
+    ax1.annotate(
+        f"+{p_mid - pn_mid:.3f} PUE\n(+2.28 MW / 2.48 MVA)",
+        xy=(w_mid + 0.02, 0.5 * (p_mid + pn_mid) + 0.006),
+        xytext=(w_mid + 0.22, p_mid + 0.036),
+        fontsize=7.6,
+        fontweight="bold",
+        color=OCHRE,
+        va="center",
+        ha="left",
+        arrowprops=dict(arrowstyle="-|>", color=OCHRE, lw=0.9, mutation_scale=8),
+    )
+
+    ax1.scatter([0.0], [p_dry], s=42, color=NAVY, edgecolor="#ffffff", lw=0.9, zorder=5)
+    ax1.scatter([w_geo], [p_geo], marker="*", s=150, color=TEAL, edgecolor="#ffffff", lw=0.8, zorder=6, label="Geothermal Cold-UTES (WUE = 0)")
+    ax1.annotate(
+        "",
+        xy=(0.03, p_geo + 0.003),
+        xytext=(0.03, p_dry - 0.003),
+        arrowprops=dict(arrowstyle="-|>", color=TEAL, lw=1.5, mutation_scale=10),
+        zorder=5,
+    )
+    ax1.annotate(
+        f"Cold-UTES: -{p_dry - p_geo:.3f} PUE\nat WUE = 0 (dominates dry)",
+        xy=(0.03, p_geo - 0.002),
+        xytext=(0.24, 1.320),
+        fontsize=7.6,
+        fontweight="bold",
+        color=TEAL,
+        va="center",
+        ha="left",
+        arrowprops=dict(arrowstyle="-|>", color=TEAL, lw=0.9, mutation_scale=8),
+    )
+
+    ax1.set_xlim(-0.12, 2.72)
+    ax1.set_ylim(1.29, 1.48)
+    ax1.set_xlabel("Water Usage Effectiveness, WUE (L / kWh_IT)", fontsize=9.2)
+    ax1.set_ylabel("Coupled Data-Center PUE (P_fac / P_IT)", fontsize=9.2)
+    ax1.set_title("(a) Coupled PUE*–WUE Frontier & Cold-UTES (50 MW IT)", fontsize=10.2, fontweight="bold", loc="left", pad=8)
+    ax1.grid(color=LIGHT_GREY, lw=0.6, ls="--")
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.legend(loc="upper left", bbox_to_anchor=(0.0, -0.19), ncol=2, frameon=False, fontsize=7.5)
+
+    # ---- Panel (b): Theorem 117 Ville Supermartingale Bound vs 10,000-Trial Monte Carlo ----
+    h0, sigma, horizon = 2.5, 0.85, 100
+    mu_dense = np.linspace(0.02, 0.50, 120)
+    ville_dense = np.minimum(1.0, np.exp(-(2.0 * mu_dense * h0) / (sigma ** 2)))
+    zero_drift_ub = math.exp(-(h0 ** 2) / (2.0 * (sigma ** 2) * horizon))
+
+    # Load exact 10,000-trial MC results from JSON if available
+    mc_path = REPO_ROOT / "experiments" / "results" / "cyberphysical_duality_proof.json"
+    if mc_path.is_file():
+        mc_data = json.loads(mc_path.read_text(encoding="utf-8")).get("theorem_117_ville_monte_carlo_10k", [])
+        mu_mc = np.array([r["mu_cbf"] for r in mc_data], dtype=float)
+        emp_mc = np.array([r["empirical_breach_prob_10k"] for r in mc_data], dtype=float)
+    else:
+        mu_mc = np.array([0.0, 0.15, 0.30, 0.45])
+        emp_mc = np.array([0.7285, 0.2857, 0.0844, 0.0219])
+
+    ax2.plot(mu_dense, ville_dense, color=NAVY, lw=2.0, label="Ville supermartingale UB: exp(-2*mu*h0/sigma^2)")
+    ax2.axhline(zero_drift_ub, color=OCHRE, lw=1.2, ls=":", label=f"Zero-drift finite-horizon UB (T={horizon}: {zero_drift_ub:.2f})")
+    ax2.scatter(mu_mc, emp_mc, s=52, color=TEAL, edgecolor="#ffffff", lw=1.0, zorder=5, label="10,000-trial Monte Carlo empirical breach")
+    ax2.plot(mu_mc, emp_mc, color=TEAL, lw=1.3, ls="-", alpha=0.8, zorder=4)
+
+    for mx, ex in zip(mu_mc, emp_mc):
+        if mx == 0.0:
+            ax2.text(mx - 0.004, ex - 0.070, f"{100*ex:.1f}%", fontsize=7.8, fontweight="bold", color=TEAL, ha="left", va="top")
+        elif mx >= 0.40:
+            ax2.text(mx - 0.006, ex + 0.065, f"{100*ex:.1f}%", fontsize=7.8, fontweight="bold", color=TEAL, ha="center", va="bottom")
+        else:
+            ax2.text(mx - 0.010, ex - 0.032, f"{100*ex:.1f}%", fontsize=7.8, fontweight="bold", color=TEAL, ha="right", va="top")
+
+    ax2.annotate(
+        "33.3x breach reduction\n(72.9% -> 2.2%, all <= Ville UB)",
+        xy=(0.45, emp_mc[-1]),
+        xytext=(0.18, 0.52),
+        fontsize=7.7,
+        fontweight="bold",
+        color=NAVY,
+        arrowprops=dict(arrowstyle="-|>", color=NAVY, lw=0.9, mutation_scale=9),
+    )
+
+    ax2.set_xlim(-0.02, 0.52)
+    ax2.set_ylim(-0.02, 1.03)
+    ax2.set_xlabel("Active DT-CBF Restorative Drift, mu_cbf", fontsize=9.2)
+    ax2.set_ylabel("Hard-Constraint Breach Probability", fontsize=9.2)
+    ax2.set_title("(b) DT-CBF Ville Safety Bound vs. 10,000-Trial MC (Thm 117)", fontsize=10.2, fontweight="bold", loc="left", pad=8)
+    ax2.grid(color=LIGHT_GREY, lw=0.6, ls="--")
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    ax2.legend(loc="upper left", bbox_to_anchor=(0.0, -0.19), ncol=1, frameon=False, fontsize=7.5)
+
+    fig.suptitle(
+        "Cyber-Physical Control Duality: Coupled Data-Center PUE*/WUE and Ville DT-CBF Safety",
+        fontsize=11.9,
+        fontweight="bold",
+        color=TEXT_DARK,
+        y=0.96,
+    )
+    return _save_fig(fig, "fig4_cyberphysical_duality")
+
+
 def main() -> None:
     for name, fn in [
         ("fig1_architecture", make_fig1_architecture),
         ("fig2_score_vs_cost", make_fig2_score_vs_cost),
         ("fig3_failure_breakdown", make_fig3_failure_breakdown),
+        ("fig4_cyberphysical_duality", make_fig4_cyberphysical_duality),
     ]:
         png_p, svg_p = fn()
         print(f"Generated {png_p.name} ({png_p.stat().st_size:,} B) + {svg_p.name} ({svg_p.stat().st_size:,} B)")

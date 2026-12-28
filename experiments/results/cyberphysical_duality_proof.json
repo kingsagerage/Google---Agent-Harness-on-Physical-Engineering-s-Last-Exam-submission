@@ -1,0 +1,205 @@
+{
+  "theorem_116_lyapunov_v_sweep": [
+    {
+      "V": 5.0,
+      "theory_penalty_gap_ub": 0.62525,
+      "theory_queue_ub": 16.105,
+      "sim_total_usd_60_turns": 1.154,
+      "sim_max_q": 1.15,
+      "effort_counts": {
+        "low": 37,
+        "medium": 21,
+        "high": 2
+      }
+    },
+    {
+      "V": 10.0,
+      "theory_penalty_gap_ub": 0.31263,
+      "theory_queue_ub": 19.705,
+      "sim_total_usd_60_turns": 1.13,
+      "sim_max_q": 1.15,
+      "effort_counts": {
+        "low": 39,
+        "medium": 19,
+        "high": 2
+      }
+    },
+    {
+      "V": 20.0,
+      "theory_penalty_gap_ub": 0.15631,
+      "theory_queue_ub": 26.905,
+      "sim_total_usd_60_turns": 1.111,
+      "sim_max_q": 1.15,
+      "effort_counts": {
+        "low": 39,
+        "medium": 20,
+        "high": 1
+      }
+    },
+    {
+      "V": 40.0,
+      "theory_penalty_gap_ub": 0.07816,
+      "theory_queue_ub": 41.305,
+      "sim_total_usd_60_turns": 1.111,
+      "sim_max_q": 1.15,
+      "effort_counts": {
+        "low": 39,
+        "medium": 20,
+        "high": 1
+      }
+    },
+    {
+      "V": 80.0,
+      "theory_penalty_gap_ub": 0.03908,
+      "theory_queue_ub": 70.105,
+      "sim_total_usd_60_turns": 1.111,
+      "sim_max_q": 1.15,
+      "effort_counts": {
+        "low": 39,
+        "medium": 20,
+        "high": 1
+      }
+    }
+  ],
+  "theorem_117_ville_monte_carlo_10k": [
+    {
+      "mu_cbf": 0.0,
+      "empirical_breach_prob_10k": 0.7285,
+      "ville_theory_ub": 0.95767,
+      "bound_holds": true
+    },
+    {
+      "mu_cbf": 0.15,
+      "empirical_breach_prob_10k": 0.2857,
+      "ville_theory_ub": 0.35414,
+      "bound_holds": true
+    },
+    {
+      "mu_cbf": 0.3,
+      "empirical_breach_prob_10k": 0.0844,
+      "ville_theory_ub": 0.12542,
+      "bound_holds": true
+    },
+    {
+      "mu_cbf": 0.45,
+      "empirical_breach_prob_10k": 0.0219,
+      "ville_theory_ub": 0.04441,
+      "bound_holds": true
+    }
+  ],
+  "theorem_118_coupled_50mw_datacenter": {
+    "spectral_radius_rho_dc": 0.08271,
+    "pue_coupled_exact": 1.39814,
+    "pue_naive_decoupled": 1.3525,
+    "cascade_pue_underestimation": 0.04564,
+    "unbudgeted_facility_mw": 2.2822,
+    "unbudgeted_transformer_mva": 2.4807,
+    "total_facility_mw": 69.9072,
+    "hall_thermal_load_mw": 53.1458,
+    "total_heat_rejection_mw": 65.2244,
+    "wue_l_per_kwh": 1.3358,
+    "dpue_dcop_sensitivity": -0.06255,
+    "dwue_dcoc_sensitivity": -0.08481,
+    "kkt_optimal_evap_fraction": 0.0,
+    "kkt_optimal_pue": 1.4595,
+    "kkt_optimal_wue": 0.0,
+    "geo_cold_utes_pue": 1.3652,
+    "geo_cold_utes_wue": 0.0,
+    "geo_utes_pue_gain_vs_dry": 0.0943,
+    "geo_utes_water_saved_l_per_kwh": 1.3358,
+    "pareto_frontier_sample": [
+      {
+        "f_evap": 0.0,
+        "pue_coupled": 1.4595,
+        "wue_l_per_kwh": 0.0,
+        "facility_mw": 72.973
+      },
+      {
+        "f_evap": 0.25,
+        "pue_coupled": 1.4257,
+        "wue_l_per_kwh": 0.6811,
+        "facility_mw": 71.285
+      },
+      {
+        "f_evap": 0.5,
+        "pue_coupled": 1.3981,
+        "wue_l_per_kwh": 1.3358,
+        "facility_mw": 69.907
+      },
+      {
+        "f_evap": 0.75,
+        "pue_coupled": 1.3752,
+        "wue_l_per_kwh": 1.9709,
+        "facility_mw": 68.762
+      },
+      {
+        "f_evap": 1.0,
+        "pue_coupled": 1.3559,
+        "wue_l_per_kwh": 2.5909,
+        "facility_mw": 67.794
+      }
+    ],
+    "max_conservation_residual_mw": 0.0,
+    "spectral_stable": true,
+    "energy_conserved": true,
+    "geo_dominates_dry": true,
+    "pue_feasible": true,
+    "wue_feasible": true,
+    "all_checks_passed": true
+  },
+  "theorems_116_117_24h_microgrid_dispatch": {
+    "hours_simulated": 24,
+    "average_coupled_pue": 1.3068,
+    "cfe_24x7_fraction": 0.76032,
+    "blended_lcoe_usd_per_mwh": 63.25,
+    "total_grid_import_mwh": 389.635,
+    "total_cold_utes_thermal_mwh": 154.1,
+    "max_hall_temp_c": 22.75,
+    "min_cbf_thermal_margin_c": 4.25,
+    "cbf_interventions": 0,
+    "final_thermal_queue_q": 0.0,
+    "final_budget_queue_z": 15.0516,
+    "ville_thermal_breach_ub": 2.4e-05,
+    "max_electrical_balance_residual_mw": 0.0,
+    "ashrae_cbf_invariant_held": true,
+    "energy_conserved": true,
+    "all_checks_passed": true
+  },
+  "theorem_119_rate_distortion_curve": [
+    {
+      "target_D": 0.25,
+      "min_bits_R_D": 17.3023,
+      "uniform_D": 1.4124,
+      "distortion_gain_x": 5.65,
+      "leaf_net_voi": 0.3377
+    },
+    {
+      "target_D": 0.5,
+      "min_bits_R_D": 13.6241,
+      "uniform_D": 2.6716,
+      "distortion_gain_x": 5.343,
+      "leaf_net_voi": 0.3377
+    },
+    {
+      "target_D": 1.0,
+      "min_bits_R_D": 10.3587,
+      "uniform_D": 4.7046,
+      "distortion_gain_x": 4.705,
+      "leaf_net_voi": 0.3377
+    },
+    {
+      "target_D": 2.0,
+      "min_bits_R_D": 7.749,
+      "uniform_D": 7.3947,
+      "distortion_gain_x": 3.697,
+      "leaf_net_voi": 0.3377
+    },
+    {
+      "target_D": 4.0,
+      "min_bits_R_D": 5.4865,
+      "uniform_D": 10.9444,
+      "distortion_gain_x": 2.736,
+      "leaf_net_voi": 0.3377
+    }
+  ]
+}

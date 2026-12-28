@@ -2812,6 +2812,173 @@ def dual_floor_register_precision_survival(
     }
 
 
+# ---------------------------------------------------------------------------
+# Iterations 107-110 — Theorems 116, 117, 118, 119:
+# Cyber-Physical Duality: Lyapunov Drift-Plus-Penalty, DT-CBF Ville Safety,
+# Spectral Coupled Data-Center PUE*/WUE, and Rate-Distortion VoI Stopping
+# ---------------------------------------------------------------------------
+
+
+def lyapunov_drift_plus_penalty_bounds(
+    v_param: float = 20.0,
+    gamma: float = 1.0,
+    mu_max: float = 2.0,
+    a_max: float = 1.5,
+    c_max: float = 0.08,
+    r_budget: float = 0.03,
+    slater_eps: float = 0.25,
+    f_max: float = 0.08,
+    j_star: float = -0.10,
+) -> dict[str, float]:
+    """Theorem 116: Exact [O(1/V), O(V)] Lyapunov Drift-Plus-Penalty suboptimality and queue stability bounds."""
+    if v_param <= 0.0 or gamma <= 0.0 or slater_eps <= 0.0 or mu_max < 0.0 or a_max < 0.0 or c_max < 0.0 or r_budget <= 0.0:
+        raise ValueError("Invalid parameters for lyapunov_drift_plus_penalty_bounds")
+    b0 = 0.5 * (mu_max ** 2 + a_max ** 2 + gamma * (max(c_max - r_budget, r_budget) ** 2))
+    penalty_gap_ub = b0 / v_param
+    queue_sum_ub = (b0 + v_param * max(0.0, f_max - j_star)) / slater_eps
+    return {
+        "drift_constant_b0": b0,
+        "penalty_suboptimality_ub": penalty_gap_ub,
+        "expected_penalty_ub": j_star + penalty_gap_ub,
+        "time_avg_queue_ub": queue_sum_ub,
+        "dual_shadow_scale": gamma / v_param,
+    }
+
+
+def stochastic_cbf_ville_safety_bound(
+    h0_margin: float = 3.5,
+    mu_cbf_drift: float = 0.35,
+    noise_sigma: float = 0.80,
+    horizon_t: int = 80,
+    o_prime: float = 0.85,
+) -> dict[str, float]:
+    """Theorem 117: Time-uniform Ville supermartingale DT-CBF safety certificate vs zero-drift finite exit."""
+    if h0_margin <= 0.0 or mu_cbf_drift <= 0.0 or noise_sigma <= 0.0 or horizon_t < 1:
+        raise ValueError("Require h0_margin > 0, mu_cbf_drift > 0, noise_sigma > 0, horizon_t >= 1")
+    theta_star = (2.0 * mu_cbf_drift) / (noise_sigma ** 2)
+    breach_ub_cbf = math.exp(-theta_star * h0_margin)
+    breach_ub_zero_drift = math.exp(-(h0_margin ** 2) / (2.0 * (noise_sigma ** 2) * float(horizon_t)))
+    return {
+        "cramer_tilt_theta_star": theta_star,
+        "time_uniform_breach_ub": breach_ub_cbf,
+        "zero_drift_horizon_breach_ub": breach_ub_zero_drift,
+        "safety_survival_lb": max(0.0, 1.0 - breach_ub_cbf),
+        "protected_objective_bonus_lb": 0.60 * o_prime * max(0.0, 1.0 - breach_ub_cbf),
+        "risk_reduction_ratio": breach_ub_zero_drift / max(1e-15, breach_ub_cbf),
+    }
+
+
+def spectral_datacenter_coupled_pue_wue(
+    it_load_mw: float = 50.0,
+    alpha_in: float = 0.045,
+    alpha_out: float = 0.025,
+    cop_dry: float = 3.6,
+    delta_cop_evap: float = 1.6,
+    delta_cop_geo_utes: float = 1.4,
+    gamma_aux: float = 0.045,
+    f_evap: float = 0.50,
+    coc: float = 4.5,
+) -> dict[str, float]:
+    """Theorem 118: Exact Neumann-series coupled PUE*, cascading error vs naive, WUE, & Cold-UTES dominance."""
+    if it_load_mw <= 0.0 or cop_dry <= 0.2 or coc <= 1.0 or not (0.0 <= f_evap <= 1.0):
+        raise ValueError("Invalid parameters for spectral_datacenter_coupled_pue_wue")
+    if alpha_in < 0.0 or alpha_out < 0.0 or gamma_aux < 0.0:
+        raise ValueError("Loss and auxiliary fractions must be >= 0")
+
+    def _solve_point(cop_val: float, fev: float) -> dict[str, float]:
+        phi = (1.0 / cop_val) + gamma_aux * (1.0 + 1.0 / cop_val)
+        rho_dc = alpha_out + alpha_in * (1.0 + phi)
+        if rho_dc >= 1.0:
+            raise ValueError(f"Unstable coupled feedback: spectral radius rho_dc={rho_dc:.4f} >= 1")
+        pue_star = (1.0 + phi) / (1.0 - rho_dc)
+        pue_naive = 1.0 + alpha_out + alpha_in + phi
+        q_rej_mw = (1.0 + 1.0 / cop_val) * (1.0 + alpha_in * pue_star) * it_load_mw
+        # WUE in L/kWh_IT (h_fg = 2.26 MJ/kg, 3600 s/h / 1000 kW/MW = 3.6)
+        wue = (3.6 / 2.26) * (coc / (coc - 1.0)) * fev * (q_rej_mw / it_load_mw)
+        dpue_dcop = -((1.0 + gamma_aux) * (1.0 - alpha_out)) / ((cop_val ** 2) * ((1.0 - rho_dc) ** 2))
+        dwue_dcoc = -wue / (coc * (coc - 1.0))
+        return {
+            "phi": phi,
+            "rho_dc": rho_dc,
+            "pue_star": pue_star,
+            "pue_naive": pue_naive,
+            "cascade_pue_error": pue_star - pue_naive,
+            "unbudgeted_mw": (pue_star - pue_naive) * it_load_mw,
+            "facility_mw": pue_star * it_load_mw,
+            "q_rej_mw": q_rej_mw,
+            "wue_l_per_kwh": wue,
+            "dpue_dcop": dpue_dcop,
+            "dwue_dcoc": dwue_dcoc,
+        }
+
+    cop_cur = cop_dry + f_evap * delta_cop_evap
+    base = _solve_point(cop_cur, f_evap)
+    dry_only = _solve_point(cop_dry, 0.0)
+    geo_utes = _solve_point(cop_dry + delta_cop_geo_utes, 0.0)
+    return {
+        "spectral_radius_rho_dc": base["rho_dc"],
+        "pue_coupled_exact": base["pue_star"],
+        "pue_naive_decoupled": base["pue_naive"],
+        "cascade_pue_underestimation": base["cascade_pue_error"],
+        "unbudgeted_facility_mw": base["unbudgeted_mw"],
+        "wue_hybrid_l_per_kwh": base["wue_l_per_kwh"],
+        "dpue_dcop_sensitivity": base["dpue_dcop"],
+        "dwue_dcoc_sensitivity": base["dwue_dcoc"],
+        "pue_dry_only": dry_only["pue_star"],
+        "pue_geo_cold_utes": geo_utes["pue_star"],
+        "wue_geo_cold_utes": geo_utes["wue_l_per_kwh"],
+        "geo_utes_pue_reduction_vs_dry": dry_only["pue_star"] - geo_utes["pue_star"],
+        "geo_utes_water_saved_l_per_kwh": base["wue_l_per_kwh"] - geo_utes["wue_l_per_kwh"],
+    }
+
+
+def rate_distortion_voi_stopping_metrics(
+    eigenvalues: tuple[float, ...] = (12.0, 8.0, 5.0, 3.0, 0.15, 0.10, 0.05, 0.02),
+    target_distortion: float = 1.0,
+    o_prime: float = 0.85,
+    delta_tol: float = 0.05,
+    sigma_llm: float = 0.12,
+    shadow_price_lambda: float = 1.5,
+    leaf_cost_delta: float = 0.005,
+) -> dict[str, float]:
+    """Theorem 119: Exact Gaussian reverse water-filling R(D) + Snell/VoI deterministic leaf dominance."""
+    eigs = [float(x) for x in eigenvalues if float(x) > 0.0]
+    if not eigs or target_distortion <= 0.0 or sigma_llm <= 0.0 or delta_tol < 0.0:
+        raise ValueError("Invalid parameters for rate_distortion_voi_stopping_metrics")
+    total_var = sum(eigs)
+    if target_distortion >= total_var:
+        theta = max(eigs)
+        r_bits = 0.0
+    else:
+        lo, hi = 0.0, max(eigs)
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            d_mid = sum(min(lam, mid) for lam in eigs)
+            if d_mid < target_distortion:
+                lo = mid
+            else:
+                hi = mid
+        theta = 0.5 * (lo + hi)
+        r_bits = 0.5 * sum(math.log2(lam / theta) for lam in eigs if lam > theta)
+
+    # Uniform naive allocation splits total rate R equally across all m modes: r_i = R / m -> d_i = lam_i * 2^(-2 R / m)
+    m = len(eigs)
+    d_uniform = sum(lam * (2.0 ** (-2.0 * r_bits / float(m))) for lam in eigs)
+    llm_fail_prob = math.erfc(delta_tol / (math.sqrt(2.0) * sigma_llm))
+    leaf_voi_net = 0.60 * o_prime * llm_fail_prob - shadow_price_lambda * leaf_cost_delta
+    return {
+        "waterfill_level_theta": theta,
+        "min_rate_bits_r_d": r_bits,
+        "sufficient_stat_distortion": target_distortion,
+        "uniform_compaction_distortion": d_uniform,
+        "distortion_reduction_ratio": d_uniform / max(1e-12, target_distortion),
+        "llm_freehand_error_prob": llm_fail_prob,
+        "deterministic_leaf_net_voi": leaf_voi_net,
+        "leaf_strictly_dominates": 1.0 if leaf_voi_net > 0.0 else 0.0,
+    }
+
+
+
 
 
 

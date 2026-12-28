@@ -17,6 +17,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from ple_coder.harness.lyapunov_controller import (
+    LyapunovEffortController,
+    StochasticBarrierCertificate,
+)
+
 
 @dataclass(frozen=True)
 class ModelPricing:
@@ -112,6 +117,9 @@ class TrajectoryTelemetryMonitor:
     stall_breakouts: int = 0
     effort_counts: dict[str, int] = field(default_factory=lambda: {"low": 0, "medium": 0, "high": 0})
     _seen_targets: set[str] = field(default_factory=set)
+    lyapunov: LyapunovEffortController = field(default_factory=LyapunovEffortController)
+    cbf: StochasticBarrierCertificate = field(default_factory=StochasticBarrierCertificate)
+    last_turn_usd: float = 0.0
 
     @property
     def pricing(self) -> ModelPricing:
@@ -145,6 +153,7 @@ class TrajectoryTelemetryMonitor:
         self.total_cache_tokens += min(max(0, inp), max(0, cached))
         self.total_output_tokens += max(0, out)
         turn_usd = compute_turn_cost_usd(self.pricing, inp, cached, out)
+        self.last_turn_usd = turn_usd
         self.total_usd += turn_usd
         return turn_usd
 
@@ -155,8 +164,11 @@ class TrajectoryTelemetryMonitor:
         ok: bool,
         deduped: bool = False,
         wrote_deliverable: bool = False,
+        effort_used: str = "medium",
+        finish_blocked: bool = False,
+        provenance_hit: bool = False,
     ) -> bool:
-        """Update DAS/DTS novelty and thermal-drawdown stall streak. Returns True if step added novel info."""
+        """Update DAS/DTS novelty, thermal-drawdown stall streak, and Lyapunov virtual queues (Thm 116)."""
         norm_key = f"{action_name}:{(target or '').strip().lower()}"
         is_novel = False
         if wrote_deliverable and ok:
@@ -175,6 +187,22 @@ class TrajectoryTelemetryMonitor:
             self.stall_streak += 1
             if self.stall_streak == self.stall_threshold:
                 self.stall_breakouts += 1
+
+        # Theorem 116: Lindley virtual-queue update for obligation backlog Q_t & budget deficit Z_t
+        arrivals_a = 0.0
+        if finish_blocked:
+            arrivals_a += 1.6
+        elif provenance_hit:
+            arrivals_a += 0.9
+        elif not ok:
+            arrivals_a += 0.5
+        cleared_mu = 1.05 if (wrote_deliverable and ok) else (0.55 if is_novel else 0.0)
+        self.lyapunov.update(
+            effort_used=effort_used,
+            turn_usd=self.last_turn_usd,
+            arrivals_a=arrivals_a,
+            cleared_mu=cleared_mu,
+        )
         return is_novel
 
     def cache_hit_pct(self) -> float:
@@ -189,6 +217,8 @@ class TrajectoryTelemetryMonitor:
             "usd": round(self.total_usd, 4),
             "cache_pct": round(self.cache_hit_pct(), 1),
             "wall_rem_s": int(round(self.wall_remaining_sec(now_monotonic))),
+            "lam": round(self.lyapunov.shadow_price(), 3),
+            "q_backlog": round(self.lyapunov.obligation_queue, 2),
         }
         if self.stall_streak >= self.stall_threshold:
             info["stall_streak"] = self.stall_streak
@@ -211,22 +241,29 @@ def select_reasoning_effort(
     stall_streak: int = 0,
     stall_threshold: int = 3,
     flex_enabled: bool = True,
+    lyapunov_controller: LyapunovEffortController | None = None,
 ) -> str:
-    """Theorem 104: Phase-Adaptive Flexible Reasoning-Effort Dispatcher ('low' | 'medium' | 'high').
+    """Theorems 104 & 116: Phase-Adaptive & Primal-Dual Lyapunov Reasoning-Effort Dispatcher.
 
     - When `flex_enabled=False`, always returns `'high'` (baseline constant-high control).
-    - Reserves `'high'` strictly for cognitive inflection turns:
-        (1) Turn 1 architecture planning,
-        (2) Hard-constraint / Three-Gate repair right after a blocked `finish`,
-        (3) `SYNTHESIS_RESERVE` / `FINAL_EMIT` deliverable synthesis,
-        (4) Thermal-drawdown stall breakout (`stall_streak >= stall_threshold`),
-        (5) Cross-channel provenance reconciliation (`last_provenance_hit`).
-    - Throttles routine discovery/inspection turns (`read_file`, `tree_inspect`, `mcp_list_tools`,
-      `inspect_visual`) to `'low'` during exploration, slashing $20/1M thinking-token spend.
-    - Uses `'medium'` for standard calculation scripting, `run_command`, `write_file`, `leaf_run`, `mcp_call`.
+    - When `lyapunov_controller` is provided, solves the exact Theorem 116 Drift-Plus-Penalty
+      argmax over {'low', 'medium', 'high'} balancing obligation backlog Q_t against shadow-priced
+      dollar spend (V + gamma * Z_t) * c_t(e), subject to DT-CBF safety overrides (Theorem 117).
     """
     if not flex_enabled:
         return "high"
+
+    if lyapunov_controller is not None:
+        return lyapunov_controller.select_effort(
+            step_idx=step_idx,
+            budget_phase=budget_phase,
+            action_context=last_action,
+            last_ok=last_ok,
+            last_finish_blocked=last_finish_blocked,
+            last_provenance_hit=last_provenance_hit,
+            stall_streak=stall_streak,
+            stall_threshold=stall_threshold,
+        )
 
     # High-leverage inflection turns -> full high reasoning
     if step_idx <= 1:

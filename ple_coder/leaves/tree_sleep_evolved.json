@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "root_id": "root",
   "nodes": [
     {
@@ -23,7 +23,7 @@
         "datacenter"
       ],
       "stats": {
-        "visits": 107,
+        "visits": 108,
         "successes": 61,
         "total_reward": 14.376891
       }
@@ -1019,12 +1019,14 @@
       "node_id": "domains.energy_datacenter",
       "kind": "branch",
       "title": "Energy, Geothermal EGS & Data-Center Infrastructure Skills",
-      "summary": "Fervo-style horizontal Enhanced Geothermal System (EGS) doublet thermodynamics, hyperscale data-center cooling PUE/WUE & N+1 redundancy, and 24/7 Carbon-Free Energy hourly dispatch (b=3, Theorem 106).",
+      "summary": "Fervo-style horizontal EGS doublet thermodynamics, hyperscale data-center cooling PUE/WUE, 24/7 CFE hourly dispatch, exact Neumann-series coupled PUE*/WUE Pareto with Cold-UTES, and Lyapunov-CBF cyber-physical dispatch (b=5, Theorems 106, 116-118).",
       "parent_id": "domains",
       "children": [
         "domains.energy_datacenter.geothermal_egs_doublet",
         "domains.energy_datacenter.datacenter_cooling_pue_wue",
-        "domains.energy_datacenter.cfe_24x7_dispatch"
+        "domains.energy_datacenter.cfe_24x7_dispatch",
+        "domains.energy_datacenter.coupled_pue_wue_pareto",
+        "domains.energy_datacenter.lyapunov_dc_dispatch"
       ],
       "tags": [
         "energy",
@@ -1035,7 +1037,10 @@
         "pue",
         "wue",
         "cfe",
-        "microgrid"
+        "microgrid",
+        "lyapunov",
+        "cbf",
+        "utes"
       ],
       "stats": {
         "visits": 0,
@@ -1133,6 +1138,110 @@
         "microgrid",
         "datacenter",
         "lcoe"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
+      "node_id": "domains.energy_datacenter.coupled_pue_wue_pareto",
+      "kind": "leaf",
+      "title": "Coupled Neumann-Series Data-Center PUE*/WUE & Cold-UTES Pareto Solver",
+      "summary": "Solves exact coupled electrical-thermal-water Neumann fixed point (rho_dc < 1), quantifies cascading underestimation vs naive decoupled models, sweeps the KKT PUE-WUE Pareto frontier, and certifies Geothermal Cold-UTES Pareto dominance (Theorem 118).",
+      "parent_id": "domains.energy_datacenter",
+      "callable_path": "ple_coder.leaves.energy_datacenter.coupled_pue_wue_pareto:run",
+      "contract": {
+        "params": [
+          {
+            "name": "it_load_mw",
+            "expected_type": "float",
+            "required": true,
+            "description": "Critical data-hall IT electrical load in MW.",
+            "min_value": 0.01,
+            "unit": "MW"
+          },
+          {
+            "name": "interior_loss_frac",
+            "expected_type": "float",
+            "required": false,
+            "description": "Interior UPS/PDU loss fraction of facility power dissipated into cooled hall (default 0.045).",
+            "min_value": 0.0,
+            "max_value": 0.4
+          },
+          {
+            "name": "exterior_loss_frac",
+            "expected_type": "float",
+            "required": false,
+            "description": "Exterior substation/MV transformer loss fraction of facility power (default 0.025).",
+            "min_value": 0.0,
+            "max_value": 0.4
+          },
+          {
+            "name": "cop_dry",
+            "expected_type": "float",
+            "required": false,
+            "description": "Baseline dry-cooled plant COP (default 3.6).",
+            "min_value": 0.5
+          },
+          {
+            "name": "delta_cop_evap",
+            "expected_type": "float",
+            "required": false,
+            "description": "Additional COP gain at 100% evaporative heat rejection (default 1.6).",
+            "min_value": 0.0
+          },
+          {
+            "name": "delta_cop_geo_utes",
+            "expected_type": "float",
+            "required": false,
+            "description": "Additional zero-water COP gain from closed-loop Geothermal Cold-UTES (default 1.4).",
+            "min_value": 0.0
+          },
+          {
+            "name": "aux_power_per_mw_rej",
+            "expected_type": "float",
+            "required": false,
+            "description": "Auxiliary pump/fan electric draw per MW_th rejected (default 0.045).",
+            "min_value": 0.0
+          },
+          {
+            "name": "evap_fraction",
+            "expected_type": "float",
+            "required": false,
+            "description": "Design evaporative heat-rejection fraction in [0, 1] (default 0.50).",
+            "min_value": 0.0,
+            "max_value": 1.0
+          },
+          {
+            "name": "cycles_of_concentration",
+            "expected_type": "float",
+            "required": false,
+            "description": "Cooling-tower cycles of concentration (default 4.5).",
+            "min_value": 1.1
+          },
+          {
+            "name": "water_shadow_price",
+            "expected_type": "float",
+            "required": false,
+            "description": "KKT water shadow price lambda_w in PUE + lambda_w * WUE (default 0.12).",
+            "min_value": 0.0
+          }
+        ],
+        "returns": "spectral_radius_rho_dc, pue_coupled_exact, cascade_pue_underestimation, unbudgeted_facility_mw, dpue_dcop_sensitivity, kkt_optimal_evap_fraction, geo_cold_utes_pue, and all_checks_passed.",
+        "safety_critical": true
+      },
+      "tags": [
+        "datacenter",
+        "pue",
+        "wue",
+        "pareto",
+        "spectral",
+        "coupled",
+        "utes",
+        "geothermal",
+        "kkt"
       ],
       "stats": {
         "visits": 0,
@@ -1357,6 +1466,106 @@
       }
     },
     {
+      "node_id": "domains.energy_datacenter.lyapunov_dc_dispatch",
+      "kind": "leaf",
+      "title": "Lyapunov Drift-Plus-Penalty & DT-CBF Data-Center + EGS + Cold-UTES Dispatcher",
+      "summary": "Runs online Lyapunov Drift-Plus-Penalty + Discrete-Time Control Barrier Function (DT-CBF) hourly dispatch over a coupled AI data center, Fervo flexible EGS, BESS, and Cold-UTES thermal buffer with exact ASHRAE TC 9.9 invariance and Ville safety certificate (Theorems 116-117).",
+      "parent_id": "domains.energy_datacenter",
+      "callable_path": "ple_coder.leaves.energy_datacenter.lyapunov_dc_dispatch:run",
+      "contract": {
+        "params": [
+          {
+            "name": "it_load_profile_mw",
+            "expected_type": "list",
+            "required": true,
+            "description": "Hourly IT load profile in MW."
+          },
+          {
+            "name": "renewable_profile_mw",
+            "expected_type": "list",
+            "required": true,
+            "description": "Hourly solar/wind renewable generation profile in MW."
+          },
+          {
+            "name": "grid_price_usd_mwh",
+            "expected_type": "list",
+            "required": false,
+            "description": "Hourly grid electricity price in USD/MWh."
+          },
+          {
+            "name": "ambient_temp_c",
+            "expected_type": "list",
+            "required": false,
+            "description": "Hourly ambient temperature profile in C."
+          },
+          {
+            "name": "egs_min_mw",
+            "expected_type": "float",
+            "required": false,
+            "description": "Minimum flexible EGS dispatch floor in MW (default 10).",
+            "min_value": 0.0,
+            "unit": "MW"
+          },
+          {
+            "name": "egs_max_mw",
+            "expected_type": "float",
+            "required": false,
+            "description": "Maximum flexible EGS dispatch ceiling in MW (default 35).",
+            "min_value": 0.0,
+            "unit": "MW"
+          },
+          {
+            "name": "bess_energy_mwh",
+            "expected_type": "float",
+            "required": false,
+            "description": "BESS energy capacity in MWh (default 80).",
+            "min_value": 0.0,
+            "unit": "MWh"
+          },
+          {
+            "name": "cold_utes_energy_mwh_th",
+            "expected_type": "float",
+            "required": false,
+            "description": "Cold-UTES thermal storage capacity in MWh_th (default 180).",
+            "min_value": 0.0,
+            "unit": "MWh_th"
+          },
+          {
+            "name": "t_ashrae_max_c",
+            "expected_type": "float",
+            "required": false,
+            "description": "ASHRAE TC 9.9 DT-CBF ceiling temperature in C (default 27.0).",
+            "unit": "C"
+          },
+          {
+            "name": "lyapunov_v",
+            "expected_type": "float",
+            "required": false,
+            "description": "Lyapunov drift-plus-penalty trade-off parameter V (default 18.0).",
+            "min_value": 0.1
+          }
+        ],
+        "returns": "average_coupled_pue, cfe_24x7_fraction, blended_lcoe_usd_per_mwh, max_hall_temp_c, min_cbf_thermal_margin_c, ville_thermal_breach_ub, ashrae_cbf_invariant_held, and all_checks_passed.",
+        "safety_critical": true
+      },
+      "tags": [
+        "datacenter",
+        "lyapunov",
+        "cbf",
+        "dispatch",
+        "egs",
+        "bess",
+        "utes",
+        "ashrae",
+        "control"
+      ],
+      "stats": {
+        "visits": 0,
+        "successes": 0,
+        "total_reward": 0.0
+      }
+    },
+    {
       "node_id": "domains.mechanical",
       "kind": "branch",
       "title": "Mechanical Engineering Skills",
@@ -1382,7 +1591,7 @@
         "psychrometrics"
       ],
       "stats": {
-        "visits": 16,
+        "visits": 17,
         "successes": 5,
         "total_reward": 0.741408
       }
@@ -2366,7 +2575,7 @@
         "protocol"
       ],
       "stats": {
-        "visits": 107,
+        "visits": 108,
         "successes": 61,
         "total_reward": 14.376891
       }
@@ -2391,7 +2600,7 @@
         "units"
       ],
       "stats": {
-        "visits": 107,
+        "visits": 108,
         "successes": 61,
         "total_reward": 14.376891
       }
@@ -2690,7 +2899,7 @@
         "requirements"
       ],
       "stats": {
-        "visits": 107,
+        "visits": 108,
         "successes": 61,
         "total_reward": 14.376891
       }
